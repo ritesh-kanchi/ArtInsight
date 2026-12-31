@@ -29,19 +29,29 @@ struct CameraView: View {
     @Environment(\.usesToolbarRail) private var usesToolbarRail
 
     private var didCapturePhoto: ((UIImage?) -> ())?
+    /// VoiceOver focus on the Library button, when the Library closes.
+    private var libraryButtonFocus: AccessibilityFocusState<Bool>.Binding?
+    /// False while the Library covers the camera: the camera stays in the
+    /// window under it, so its controls go, out of VoiceOver's reach
+    /// (hiding them in place didn't take). The Library button's thumbnail
+    /// stays, for the Library to shrink back into.
+    private var showsControls: Bool
 
-    init(model: DataModel, didCapturePhoto: ((UIImage?) -> ())? = nil, selectedTab: Binding<Int>, artworks: Binding<[ImageDescription]>) {
+    init(model: DataModel, didCapturePhoto: ((UIImage?) -> ())? = nil, selectedTab: Binding<Int>, artworks: Binding<[ImageDescription]>,
+         libraryButtonFocus: AccessibilityFocusState<Bool>.Binding? = nil, showsControls: Bool = true) {
         self.model = model
         self.didCapturePhoto = didCapturePhoto
         self._selectedTab = selectedTab
         self._artworks = artworks
+        self.libraryButtonFocus = libraryButtonFocus
+        self.showsControls = showsControls
     }
 
     var body: some View {
         // The controls float at the bottom like the Camera app's, inside the
         // safe area, so they clear the home indicator and iPhone Duo's rail.
         ZStack(alignment: .bottom) {
-            if usesToolbarRail { RailScrim() }
+            if showsControls {
             Rectangle()
                 .fill(.clear)
                 .contentShape(.rect)
@@ -58,6 +68,7 @@ struct CameraView: View {
                         .onEnded { _ in pinchStartZoom = nil }
                 )
                 .ignoresSafeArea()
+            }
             controls()
                 .padding(.horizontal, 28)
                 .padding(.bottom, 6)
@@ -72,15 +83,18 @@ struct CameraView: View {
     
     private func controls() -> some View {
         VStack(spacing: 20) {
-            zoomControl
+            // Above the capture row, which stays put without it.
+            if showsControls { zoomControl }
             captureRow
         }
     }
     
     private var captureRow: some View {
         HStack {
-            LibraryButton(selectedTab: $selectedTab, artworks: $artworks)
+            LibraryButton(selectedTab: $selectedTab, artworks: $artworks,
+                          showsButton: showsControls, focus: libraryButtonFocus)
             Spacer()
+            if showsControls {
             ShutterButton {
                 photoTaken.toggle()
                 model.takePhoto()
@@ -89,13 +103,23 @@ struct CameraView: View {
                 withAnimation(.easeIn(duration: 0.25).delay(0.08)) { model.isFlashing = false }
             }
             .sensoryFeedback(.impact(weight: .medium), trigger: photoTaken)
-            Spacer()
-            // Imported photos take the same path as captured ones.
-            PhotoLibraryImportButton(systemImage: "photo.badge.plus") { image in
-                didCapturePhoto?(image)
+            } else {
+                Color.clear.frame(width: 84, height: 84)
             }
-            .labelStyle(.iconOnly)
-            .buttonStyle(CaptureGlassButtonStyle())
+            Spacer()
+            if usesToolbarRail || !showsControls {
+                // On iPhone Duo's outer display, Import is on the rail.
+                // This keeps the shutter centred (and the layout while the
+                // Library covers the camera).
+                Color.clear.frame(width: 64, height: 64)
+            } else {
+                // Imported photos take the same path as captured ones.
+                PhotoLibraryImportButton(systemImage: "photo.badge.plus") { image in
+                    didCapturePhoto?(image)
+                }
+                .labelStyle(.iconOnly)
+                .buttonStyle(CaptureGlassButtonStyle())
+            }
         }
     }
 }
@@ -109,12 +133,10 @@ extension CameraView {
     /// Zoom as people see it in the capture frame (1 = main camera, 0.5 = ultra wide).
     private var zoom: CGFloat { model.zoom }
     
-    private var zoomRange: ClosedRange<CGFloat> { model.zoomRange }
-    
-    /// Quick-zoom stops, like the Camera app: .5 (if the ultra wide exists), 1, 2.
-    private var zoomPresets: [CGFloat] {
-        [0.5, 1, 2].filter { zoomRange.contains($0) }
-    }
+    /// Quick-zoom stops for the lenses the phone has, like the Camera app's:
+    /// the widest zoom (about .8 on a tall iPhone with an ultra wide), 1, 2,
+    /// and each telephoto's own zoom.
+    private var zoomPresets: [CGFloat] { model.zoomPresets }
     
     /// The preset that the current zoom falls under.
     private var activePreset: CGFloat {
@@ -155,6 +177,8 @@ extension CameraView {
                         .font(.headline)
                         .fontWeight(.bold)
                         .monospacedDigit()
+                        .fixedSize()
+                        .rotationEffect(model.controlRotation)
                         .foregroundStyle(isActive ? .yellow : .white)
                         .frame(width: 40, height: 40)
                         .background {
@@ -185,26 +209,6 @@ extension CameraView {
             @unknown default: break
             }
         }
-    }
-}
-
-/// Keeps iPhone Duo's rail (time, status, Settings) legible over bright
-/// paper (low-vision users): dark under the rail, fading in just before it.
-private struct RailScrim: View {
-    var body: some View {
-        GeometryReader { geometry in
-            let railWidth = geometry.safeAreaInsets.trailing
-            LinearGradient(stops: [.init(color: .clear, location: 0),
-                                   .init(color: .black.opacity(0.6), location: 40 / (railWidth + 40)),
-                                   .init(color: .black.opacity(0.6), location: 1)],
-                           startPoint: .leading, endPoint: .trailing)
-                .frame(width: railWidth + 40)
-                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .trailing)
-                .padding(.trailing, -railWidth)
-        }
-        .ignoresSafeArea(edges: .vertical)
-        .allowsHitTesting(false)
-        .accessibilityHidden(true)
     }
 }
 
@@ -260,17 +264,53 @@ private struct ShutterPressStyle: ButtonStyle {
         .environment(\.colorScheme, .dark)
 }
 
+/// The latest artwork in a glass circle, like the Camera app's thumbnail,
+/// which the Library grows out of and shrinks back into.
+///
+/// The thumbnail is drawn apart from the button and never goes away: the
+/// zoom transition keeps hold of the view it grew from, so if that view
+/// were removed while the Library covers the camera, the Library would
+/// have nothing to shrink back into. The button, which VoiceOver reads,
+/// goes meanwhile (`showsButton`).
 struct LibraryButton: View {
     
     @Binding var selectedTab: Int
     @Binding var artworks: [ImageDescription]
+    var showsButton = true
+    /// VoiceOver focus, returned here when the Library closes.
+    var focus: AccessibilityFocusState<Bool>.Binding?
+    
+    @Environment(\.controlRotation) private var controlRotation
+    
+    /// The Library grows out of this thumbnail with a zoom transition.
+    static let transitionID = "LibraryButton"
+    @Environment(\.libraryTransition) private var libraryTransition
     
     var body: some View {
-        Button(action: {
-            withAnimation {
-                selectedTab = 0
+        thumbnail
+            .accessibilityHidden(true)
+            .modifier(TransitionSource(id: Self.transitionID, namespace: libraryTransition))
+            .overlay {
+                if showsButton {
+                    button
+                }
             }
-        }) {
+    }
+    
+    private var button: some View {
+        Button {
+            selectedTab = 0
+        } label: {
+            Color.clear
+                .frame(width: 64, height: 64)
+                .contentShape(.circle)
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel("Artwork Library")
+        .modifier(AccessibilityFocus(focus: focus))
+    }
+    
+    private var thumbnail: some View {
             Group {
                 if let latest = artworks.first {
                     // Like the Camera app: the latest artwork in a circle.
@@ -284,11 +324,41 @@ struct LibraryButton: View {
                 }
             }
             .frame(width: 56, height: 56)
+            .rotationEffect(controlRotation)
             .clipShape(.circle)
             .padding(4)
-            .glassEffect(.regular.interactive(), in: .circle)
+            .glassEffect(.regular, in: .circle)
+    }
+}
+
+private struct AccessibilityFocus: ViewModifier {
+    let focus: AccessibilityFocusState<Bool>.Binding?
+
+    func body(content: Content) -> some View {
+        if let focus {
+            content.accessibilityFocused(focus)
+        } else {
+            content
         }
-        .buttonStyle(.plain)
-        .accessibilityLabel("Artwork Library")
+    }
+}
+
+extension EnvironmentValues {
+    /// How far the camera's controls turn their glyphs to face the way the
+    /// phone is held (see `DataModel.controlRotation`).
+    @Entry var controlRotation: Angle = .zero
+}
+
+/// Marks a view as the source of a zoom transition, when there is a namespace.
+private struct TransitionSource: ViewModifier {
+    let id: String
+    let namespace: Namespace.ID?
+
+    func body(content: Content) -> some View {
+        if let namespace {
+            content.matchedTransitionSource(id: id, in: namespace)
+        } else {
+            content
+        }
     }
 }

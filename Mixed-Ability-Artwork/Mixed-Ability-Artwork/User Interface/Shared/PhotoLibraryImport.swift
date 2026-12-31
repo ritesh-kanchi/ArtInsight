@@ -116,6 +116,8 @@ struct PhotoLibraryImportButton: View {
     @State private var isPresented = false
     @State private var isLoading = false
     @AccessibilityFocusState private var isFocused: Bool
+    /// Set by the camera, whose glyphs turn to face the way the phone is held.
+    @Environment(\.controlRotation) private var controlRotation
 
     var body: some View {
         Button {
@@ -129,6 +131,7 @@ struct PhotoLibraryImportButton: View {
                         .controlSize(.small)
                 } else {
                     Image(systemName: systemImage)
+                        .rotationEffect(controlRotation)
                 }
             }
         }
