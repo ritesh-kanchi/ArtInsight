@@ -15,7 +15,6 @@ struct CameraContainerView: View {
     @Binding var selectedTab: Int
     @Binding var artworks: [ImageDescription]
     
-    @AccessibilityFocusState private var isHeaderFocused: Bool
     @Environment(\.showSettings) private var showSettings
     
     /// iPhone Duo's outer display: screen controls belong on the system rail.
@@ -25,20 +24,15 @@ struct CameraContainerView: View {
     var previewFeed: Image? = nil
     
     var body: some View {
-        // The camera runs edge to edge; the header floats over it, like the
+        // The camera runs edge to edge; Settings floats over it, like the
         // Camera app's top controls.
         cameraView
         .overlay(alignment: .top) {
-            ZStack {
-                Text("ArtInsight")
-                    .font(.title3)
-                    .fontWeight(.bold)
-                    .accessibilityLabel("Art Insight")
-                    .accessibilityAddTraits(.isHeader)
-                    .accessibilityFocused($isHeaderFocused)
-                HStack {
+            // No title, like the Camera app: only Settings, top trailing. On
+            // iPhone Duo's outer display Settings is on the rail instead.
+            if !usesToolbarRail {
+            HStack {
                 Spacer()
-                if !usesToolbarRail {
                 Button {
                     showSettings()
                 } label: {
@@ -52,14 +46,12 @@ struct CameraContainerView: View {
                 }
                 .buttonStyle(.plain)
                 .accessibilityLabel("Settings")
-                }
-                }
             }
             .frame(minHeight: 44)
             .padding(.horizontal)
             .padding(.top, 4)
             .foregroundStyle(.white)
-            // Keeps the title legible over bright paper (low-vision users).
+            // Keeps the status bar and Settings legible over bright paper (low-vision users).
             .background(alignment: .top) {
                 LinearGradient(stops: [.init(color: .black.opacity(0.7), location: 0),
                                        .init(color: .black.opacity(0.45), location: 0.5),
@@ -69,6 +61,7 @@ struct CameraContainerView: View {
                     .ignoresSafeArea(edges: [.top, .horizontal])
                     .allowsHitTesting(false)
                     .accessibilityHidden(true)
+            }
             }
         }
         .toolbar {
@@ -101,8 +94,10 @@ struct CameraContainerView: View {
                 }
         }
         .onChange(of: selectedTab) {
-            if (selectedTab == 1) {
-                isHeaderFocused = true
+            // Swiping to the camera moves VoiceOver to the top of the screen,
+            // as swiping to the Library does.
+            if selectedTab == 1 {
+                AccessibilityNotification.ScreenChanged(nil).post()
             }
         }
         .onChange(of: AppRouter.shared.returnToRootCount) {
