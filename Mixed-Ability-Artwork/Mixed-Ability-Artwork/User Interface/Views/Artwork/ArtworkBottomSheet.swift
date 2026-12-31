@@ -14,6 +14,10 @@ struct ArtworkBottomSheet: View {
     
     @State private var selectedDetent: PresentationDetent = .medium
     
+    /// Owned here rather than by the Recording page, so a recording keeps
+    /// going (and playback keeps its place) when you switch tabs.
+    @State private var recording: RecordingSession
+    
     @Binding private var isAlertPresented: Bool
     @Binding private var regenError: Bool
     @Binding private var imageDescription: ImageDescription
@@ -40,11 +44,13 @@ struct ArtworkBottomSheet: View {
         _regenerating = regenerating
         _usingRecording = usingRecording
         _toDelete = toDelete
+        _recording = State(initialValue: RecordingSession(artworkID: imageDescription.wrappedValue.id))
     }
     
     
     var body: some View {
         TabViewContainer(sheetTab: $sheetTab,
+                         recording: recording,
                          isAlertPresented: $isAlertPresented,
                          regenError: $regenError,
                          imageDescription: $imageDescription,
@@ -67,7 +73,11 @@ struct ArtworkBottomSheet: View {
         .presentationDetents(regenerating ? [.small] : detents, selection: $selectedDetent)
         // No custom background or corner radius: the system sheet renders as
         // Liquid Glass with corners concentric to the device.
+        .task {
+            recording.load()
+        }
         .onDisappear(perform: {
+            recording.tearDown()
             withAnimation {
                 dismiss()
             }
@@ -131,6 +141,7 @@ struct ArtworkBottomSheet: View {
 
 struct TabViewContainer: View {
     @Binding var sheetTab: Int
+    var recording: RecordingSession
     @Binding var isAlertPresented: Bool
     @Binding var regenError: Bool
     @Binding var imageDescription: ImageDescription
@@ -142,17 +153,11 @@ struct TabViewContainer: View {
     @Binding var usingRecording: Bool
     
     var body: some View {
+        // Bound directly: a swipe animates the page itself, and the header
+        // animates on `sheetTab`. Wrapping the setter in `withAnimation` as well
+        // ran a second, different animation on top of the swipe.
         TabView(
-            selection: Binding<Int>(
-                get: {
-                    sheetTab
-                },
-                set: { targetTab in
-                    withAnimation {
-                        sheetTab = targetTab
-                    }
-                }
-            ),
+            selection: $sheetTab,
             content: {
                 ForEach(0..<buttons.count, id: \.self) { index in
                     ScrollView {
@@ -173,6 +178,7 @@ struct TabViewContainer: View {
     private func viewForIndex(_ index: Int) -> some View {
         if index == 1 {
             RecordingView(
+                session: recording,
                 name: $name,
                 usingRecording: $usingRecording,
                 sheetTab: $sheetTab,

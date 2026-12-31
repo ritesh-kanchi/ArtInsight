@@ -35,10 +35,12 @@
 		00A4A2802BE556CE002B902E /* Preview Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 00A4A27F2BE556CE002B902E /* Preview Assets.xcassets */; };
 		00A4A28A2BE556CF002B902E /* Mixed_Ability_ArtworkTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 00A4A2892BE556CF002B902E /* Mixed_Ability_ArtworkTests.swift */; };
 		00A4A2942BE556CF002B902E /* Mixed_Ability_ArtworkUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 00A4A2932BE556CF002B902E /* Mixed_Ability_ArtworkUITests.swift */; };
+		A1EC00000000000000000002 /* RecordingFlowUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1EC00000000000000000001 /* RecordingFlowUITests.swift */; };
 		00A4A2962BE556CF002B902E /* Mixed_Ability_ArtworkUITestsLaunchTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 00A4A2952BE556CF002B902E /* Mixed_Ability_ArtworkUITestsLaunchTests.swift */; };
 		2817B6E72C64B91C00616815 /* SettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2817B6E52C64B91C00616815 /* SettingsView.swift */; };
 		282CF4462C2E38EB009EC98F /* AudioRecorder.swift in Sources */ = {isa = PBXBuildFile; fileRef = 282CF4452C2E38EB009EC98F /* AudioRecorder.swift */; };
 		282CF4482C2E394C009EC98F /* AudioPlayer.swift in Sources */ = {isa = PBXBuildFile; fileRef = 282CF4472C2E394C009EC98F /* AudioPlayer.swift */; };
+		A1EC00000000000000000004 /* RecordingSession.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1EC00000000000000000003 /* RecordingSession.swift */; };
 		285B775A2C56DF8B0092C02B /* ContentView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 285B77392C56DF8B0092C02B /* ContentView.swift */; };
 		285B775B2C56DF8B0092C02B /* Mixed_Ability_ArtworkApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 285B773A2C56DF8B0092C02B /* Mixed_Ability_ArtworkApp.swift */; };
 		285B775D2C56DF8B0092C02B /* ButtonStyles.swift in Sources */ = {isa = PBXBuildFile; fileRef = 285B773F2C56DF8B0092C02B /* ButtonStyles.swift */; };
@@ -145,10 +147,12 @@
 		00A4A2892BE556CF002B902E /* Mixed_Ability_ArtworkTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Mixed_Ability_ArtworkTests.swift; sourceTree = "<group>"; };
 		00A4A28F2BE556CF002B902E /* Mixed-Ability-ArtworkUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = "Mixed-Ability-ArtworkUITests.xctest"; sourceTree = BUILT_PRODUCTS_DIR; };
 		00A4A2932BE556CF002B902E /* Mixed_Ability_ArtworkUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Mixed_Ability_ArtworkUITests.swift; sourceTree = "<group>"; };
+		A1EC00000000000000000001 /* RecordingFlowUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RecordingFlowUITests.swift; sourceTree = "<group>"; };
 		00A4A2952BE556CF002B902E /* Mixed_Ability_ArtworkUITestsLaunchTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Mixed_Ability_ArtworkUITestsLaunchTests.swift; sourceTree = "<group>"; };
 		2817B6E52C64B91C00616815 /* SettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsView.swift; sourceTree = "<group>"; };
 		282CF4452C2E38EB009EC98F /* AudioRecorder.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AudioRecorder.swift; sourceTree = "<group>"; };
 		282CF4472C2E394C009EC98F /* AudioPlayer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AudioPlayer.swift; sourceTree = "<group>"; };
+		A1EC00000000000000000003 /* RecordingSession.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RecordingSession.swift; sourceTree = "<group>"; };
 		285B77392C56DF8B0092C02B /* ContentView.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = ContentView.swift; sourceTree = "<group>"; };
 		285B773A2C56DF8B0092C02B /* Mixed_Ability_ArtworkApp.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = Mixed_Ability_ArtworkApp.swift; sourceTree = "<group>"; };
 		285B773F2C56DF8B0092C02B /* ButtonStyles.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = ButtonStyles.swift; sourceTree = "<group>"; };
@@ -348,6 +352,7 @@
 			isa = PBXGroup;
 			children = (
 				00A4A2932BE556CF002B902E /* Mixed_Ability_ArtworkUITests.swift */,
+				A1EC00000000000000000001 /* RecordingFlowUITests.swift */,
 				00A4A2952BE556CF002B902E /* Mixed_Ability_ArtworkUITestsLaunchTests.swift */,
 			);
 			path = "Mixed-Ability-ArtworkUITests";
@@ -393,6 +398,7 @@
 			children = (
 				282CF4452C2E38EB009EC98F /* AudioRecorder.swift */,
 				282CF4472C2E394C009EC98F /* AudioPlayer.swift */,
+				A1EC00000000000000000003 /* RecordingSession.swift */,
 			);
 			path = Audio;
 			sourceTree = "<group>";
@@ -688,6 +694,7 @@
 				005C0BA92BEBF4B8009704DD /* ViewfinderView.swift in Sources */,
 				285B775A2C56DF8B0092C02B /* ContentView.swift in Sources */,
 				282CF4482C2E394C009EC98F /* AudioPlayer.swift in Sources */,
+				A1EC00000000000000000004 /* RecordingSession.swift in Sources */,
 				285B77692C56DF8B0092C02B /* CameraContainerView.swift in Sources */,
 				285B776E2C56DF8B0092C02B /* TabInterfaceView.swift in Sources */,
 				2817B6E72C64B91C00616815 /* SettingsView.swift in Sources */,
@@ -749,6 +756,7 @@
 			files = (
 				00A4A2962BE556CF002B902E /* Mixed_Ability_ArtworkUITestsLaunchTests.swift in Sources */,
 				00A4A2942BE556CF002B902E /* Mixed_Ability_ArtworkUITests.swift in Sources */,
+				A1EC00000000000000000002 /* RecordingFlowUITests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
