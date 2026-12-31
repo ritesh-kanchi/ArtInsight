@@ -16,8 +16,8 @@ import UIKit
 ///
 /// `@Generable` lets the on-device model fill this in directly via guided
 /// generation, so there is no free-form text to parse. Properties generate in
-/// declaration order; the title comes first (as in the assistant's format) so
-/// the model doesn't write it into the end of a description.
+/// declaration order; the title comes first so the model doesn't write it into
+/// the end of a description.
 @Generable
 struct ArtworkInsight: Equatable {
     @Guide(description: "A short, warm title for the artwork, two to six words, without quotation marks.")
@@ -38,36 +38,69 @@ extension ImageDescription {
     }
 }
 
-// MARK: - Providers
+// MARK: - Availability
 
-/// Which model generates artwork content.
-enum DescriptionProvider: String, CaseIterable, Identifiable {
-    case appleIntelligence
-    case openAI
+/// Why Apple Intelligence can't describe artwork right now.
+///
+/// Apple Intelligence is the only way the app makes descriptions, so every place
+/// that generates one shows `message` instead of failing silently. The text is
+/// written to be read by VoiceOver and spoken by Siri, so it spells out the
+/// Settings path in words rather than with symbols.
+enum ArtworkAIUnavailable: LocalizedError, Equatable, CustomLocalizedStringResourceConvertible {
+    /// This device doesn't support Apple Intelligence.
+    case deviceNotEligible
+    /// The device supports Apple Intelligence, but it's turned off in Settings.
+    case appleIntelligenceNotEnabled
+    /// Apple Intelligence is on, but the model is still downloading or getting ready.
+    case modelNotReady
+    /// The system reported a reason this version of the app doesn't know about.
+    case other
 
-    static let storageKey = "descriptionProvider"
+    /// The reason Apple Intelligence is unavailable, or `nil` when it's ready to use.
+    static var current: ArtworkAIUnavailable? {
+        switch SystemLanguageModel.default.availability {
+        case .available:
+            return nil
+        case .unavailable(let reason):
+            switch reason {
+            case .deviceNotEligible: return .deviceNotEligible
+            case .appleIntelligenceNotEnabled: return .appleIntelligenceNotEnabled
+            case .modelNotReady: return .modelNotReady
+            @unknown default: return .other
+            }
+        }
+    }
 
-    var id: String { rawValue }
-
-    var displayName: String {
+    /// A short alert title.
+    var title: String {
         switch self {
-        case .appleIntelligence: "Apple Intelligence (on device)"
-        case .openAI: "OpenAI Assistant"
+        case .deviceNotEligible: String(localized: "Apple Intelligence Isn't Supported")
+        case .appleIntelligenceNotEnabled: String(localized: "Apple Intelligence Is Turned Off")
+        case .modelNotReady: String(localized: "Apple Intelligence Isn't Ready Yet")
+        case .other: String(localized: "Apple Intelligence Isn't Available")
         }
     }
 
-    /// The provider chosen in the Internal screen. Apple Intelligence unless changed.
-    static var selected: DescriptionProvider {
-        UserDefaults.standard.string(forKey: storageKey).flatMap(Self.init) ?? .appleIntelligence
+    /// What happened and what the person can do about it.
+    var message: String {
+        switch self {
+        case .deviceNotEligible:
+            String(localized: "Art Insight describes artwork with Apple Intelligence, which this device doesn't support, so it can't make a description here.")
+        case .appleIntelligenceNotEnabled:
+            String(localized: "Art Insight describes artwork with Apple Intelligence. To turn it on, open Settings, choose Apple Intelligence & Siri, then turn on Apple Intelligence.")
+        case .modelNotReady:
+            String(localized: "Apple Intelligence is still getting ready, which can take a while after it's turned on. Keep your device connected to Wi-Fi and power, then try again later.")
+        case .other:
+            String(localized: "Art Insight can't use Apple Intelligence right now. Try again later.")
+        }
     }
 
-    /// The provider that runs: the selected one, falling back to OpenAI when the
-    /// on-device model is unavailable (ineligible device, or model still downloading).
-    static var active: DescriptionProvider {
-        if selected == .appleIntelligence && !AppleIntelligenceDescriber.isAvailable {
-            return .openAI
-        }
-        return selected
+    var errorDescription: String? { title }
+    var recoverySuggestion: String? { message }
+
+    /// What Siri says when an App Intent stops for this reason.
+    var localizedStringResource: LocalizedStringResource {
+        "\(title). \(message)"
     }
 }
 
@@ -85,11 +118,9 @@ protocol ArtworkDescriber {
 }
 
 enum ArtworkAI {
-    /// The describer for the active provider.
+    /// The describer that makes every artwork's content: Apple Intelligence, on device.
+    /// Its methods throw `ArtworkAIUnavailable` when the model can't be used.
     static var current: any ArtworkDescriber {
-        switch DescriptionProvider.active {
-        case .appleIntelligence: AppleIntelligenceDescriber()
-        case .openAI: OpenAIDescriber()
-        }
+        AppleIntelligenceDescriber()
     }
 }

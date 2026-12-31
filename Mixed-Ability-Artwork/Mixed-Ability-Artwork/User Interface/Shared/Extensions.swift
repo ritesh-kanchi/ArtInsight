@@ -56,7 +56,7 @@ extension EnvironmentValues {
 private struct NavigationBarHiddenOffRail: ViewModifier {
     @Environment(\.usesToolbarRail) private var usesToolbarRail
 
-    // Qualified: the OpenAI models declare their own `Content`.
+    // Qualified as `Self.Content` so a top-level `Content` type can't shadow it.
     func body(content: Self.Content) -> some View {
         content.navigationBarHidden(!usesToolbarRail)
     }
