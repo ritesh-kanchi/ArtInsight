@@ -41,48 +41,85 @@ struct PhotoInsightView: View {
     /// Whether to offer saving the picture to Photos when it can't be described.
     /// Off for pictures imported from Photos, which are already there.
     let offersSaveToPhotos: Bool
+    /// Set when this is drawn in place over the camera instead of presented:
+    /// it closes by calling this, and its picture grows out of the camera's
+    /// capture frame, so the feed seems to freeze into the picture.
+    let closeInPlace: (() -> Void)?
     let completion: Completion?
     
-    init(uiImage: UIImage, offersSaveToPhotos: Bool = true, completion: Completion? = nil) {
+    init(uiImage: UIImage, offersSaveToPhotos: Bool = true, closeInPlace: (() -> Void)? = nil,
+         completion: Completion? = nil) {
         self.uiImage = uiImage
         self.offersSaveToPhotos = offersSaveToPhotos
+        self.closeInPlace = closeInPlace
         self.completion = completion
     }
     
+    private var isInPlace: Bool { closeInPlace != nil }
+    
     var body: some View {
-        // A navigation bar is what moves Cancel onto iPhone Duo's rail. The stack
-        // is always present, and its bar hidden elsewhere, so folding or
-        // unfolding mid-analysis keeps this view's state.
-        NavigationStack {
-            InsightStage(
-                image: Image(uiImage: uiImage),
-                status: newImageDescription != nil ? "Described" : "Describing…",
-                finishedTitle: describedName,
-                statusAccessibilityLabel: describedName ?? "Describing artwork",
-                // On iPhone Duo's outer display, Cancel is on the rail instead.
-                onCancel: usesToolbarRail ? nil : cancel
-            )
-            .toolbar {
-                if usesToolbarRail && newImageDescription == nil {
-                    ToolbarItem(placement: .cancellationAction) {
-                        Button("Cancel", systemImage: "xmark", role: .cancel, action: cancel)
-                    }
+        Group {
+            if isInPlace {
+                // Already in the camera's navigation stack, whose rail takes
+                // Cancel on iPhone Duo.
+                stage
+                    .accessibilityAddTraits(.isModal)
+            } else {
+                // A navigation bar is what moves Cancel onto iPhone Duo's rail. The stack
+                // is always present, and its bar hidden elsewhere, so folding or
+                // unfolding mid-analysis keeps this view's state.
+                NavigationStack {
+                    stage
+                        .navigationBarHiddenOffRail()
                 }
             }
-            .navigationBarHiddenOffRail()
         }
         .onAppear {
             saveCaptureIfOn()
             sendRequest()
+            if isInPlace {
+                // A presented screen moves VoiceOver itself; this one is drawn in place.
+                AccessibilityNotification.ScreenChanged(nil).post()
+            }
         }
-        .onDisappear() { dismiss() }
+        .onDisappear() {
+            if !isInPlace { dismiss() }
+        }
         .alert(isPresented: $isAlertPresented, content: { alert })
         .environment(\.colorScheme, .dark)
         .sensoryFeedback(.impact(flexibility: .soft, intensity: 0.5), trigger: newImageDescription != nil)
     }
     
+    private var stage: some View {
+        InsightStage(
+            image: Image(uiImage: uiImage),
+            status: newImageDescription != nil ? "Described" : "Describing…",
+            finishedTitle: describedName,
+            statusAccessibilityLabel: describedName ?? "Describing artwork",
+            // On iPhone Duo's outer display, Cancel is on the rail instead.
+            onCancel: usesToolbarRail ? nil : cancel,
+            growsFromCaptureFrame: isInPlace
+        )
+        .toolbar {
+            if usesToolbarRail && newImageDescription == nil {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button("Cancel", systemImage: "xmark", role: .cancel, action: cancel)
+                }
+            }
+        }
+    }
+    
     private func cancel() {
         withAnimation {
+            close()
+        }
+    }
+    
+    /// Back to the camera, or the Library, that this was shown over.
+    private func close() {
+        if let closeInPlace {
+            closeInPlace()
+        } else {
             dismiss()
         }
     }
@@ -97,7 +134,7 @@ struct PhotoInsightView: View {
         let label = Text("Dismiss")
         return Alert.Button.default(label) {
             //requestCompleted(description: "Failed to generate description")
-            dismiss()
+            close()
         }
     }
     
@@ -128,7 +165,7 @@ struct PhotoInsightView: View {
                 title: title,
                 message: message,
                 primaryButton: .default(Text("Save to Photos"), action: savePhotoWithoutDescription),
-                secondaryButton: .cancel(Text("Dismiss")) { dismiss() }
+                secondaryButton: .cancel(Text("Dismiss")) { close() }
             )
         }
         
@@ -157,7 +194,7 @@ struct PhotoInsightView: View {
             do {
                 try await PhotoLibrarySaver.save(image: uiImage, fileURL: nil)
                 AccessibilityAnnouncer.announce("Saved to Photos.")
-                dismiss()
+                close()
             } catch {
                 photoSaveError = error as? PhotoSaveError ?? .saveFailed(underlying: error)
                 isAlertPresented = true

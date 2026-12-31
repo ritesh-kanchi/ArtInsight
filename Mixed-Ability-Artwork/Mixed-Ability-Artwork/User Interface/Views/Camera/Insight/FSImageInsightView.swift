@@ -24,12 +24,15 @@ struct InsightStage: View {
     /// Shows Cancel beside the status while working. `nil` where Cancel
     /// lives elsewhere, such as iPhone Duo's rail.
     let onCancel: (() -> Void)?
+    /// Starts the picture where the camera's capture frame was, so the feed
+    /// seems to freeze, then grows it to fill the screen.
+    var growsFromCaptureFrame = false
 
     private var isDone: Bool { finishedTitle != nil }
 
     var body: some View {
         ZStack {
-            FSImageInsightView(isScanning: !isDone, image: image)
+            FSImageInsightView(isScanning: !isDone, image: image, growsFromCaptureFrame: growsFromCaptureFrame)
             if isDone {
                 Rectangle()
                     .fill(.ultraThinMaterial)
@@ -82,23 +85,42 @@ struct FSImageInsightView: View {
 
     var image: Image
 
+    /// Starts the picture at the camera's capture frame, exactly over the
+    /// feed it was taken from, then grows it to fill the screen. Without
+    /// motion with Reduce Motion.
+    var growsFromCaptureFrame = false
+
+    @State private var hasGrown = false
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
     var body: some View {
         // Size to the scene's own bounds. UIScreen.main can describe the other
         // display on iPhone Duo, which left this backdrop short of the edges.
+        // The same bounds `ViewfinderView` draws the capture frame in.
         GeometryReader { proxy in
+            let screen = proxy.size
+            let fills = !growsFromCaptureFrame || hasGrown || reduceMotion
+            let size = fills ? screen : DataModel.captureFrameSize(in: screen)
             ZStack {
                 image
                     .resizable()
                     .aspectRatio(contentMode: .fill)
-                    .frame(width: proxy.size.width, height: proxy.size.height)
+                    .frame(width: size.width, height: size.height)
                     .clipped()
                     .scanningLight(isScanning, period: 4)
                     .accessibilityAddTraits(.isImage)
                     .accessibilityValue("Image")
             }
+            .frame(width: screen.width, height: screen.height)
         }
         .ignoresSafeArea()
         .accessibilityAddTraits(.isImage)
+        .task {
+            guard growsFromCaptureFrame, !reduceMotion else { return }
+            // A beat on the frozen frame while the stage fades in, then grow.
+            try? await Task.sleep(for: .milliseconds(250))
+            withAnimation(.smooth(duration: 0.7)) { hasGrown = true }
+        }
     }
 }
 
@@ -111,5 +133,12 @@ struct FSImageInsightView: View {
 #Preview("Done") {
     InsightStage(image: Image("preview-artwork"), status: "Regenerated", finishedTitle: "A Sunny Family Journey",
                  statusAccessibilityLabel: "A Sunny Family Journey", onCancel: {})
+        .environment(\.colorScheme, .dark)
+}
+
+#Preview("After a capture") {
+    // Run it to watch the picture grow out of the capture frame.
+    InsightStage(image: Image("preview-artwork"), status: "Describing…", finishedTitle: nil,
+                 statusAccessibilityLabel: "Describing artwork", onCancel: {}, growsFromCaptureFrame: true)
         .environment(\.colorScheme, .dark)
 }

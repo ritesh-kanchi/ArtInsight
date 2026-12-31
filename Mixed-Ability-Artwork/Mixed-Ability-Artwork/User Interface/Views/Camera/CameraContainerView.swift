@@ -9,6 +9,8 @@ import SwiftUI
 
 struct CameraContainerView: View {
     
+    /// The picture being described, on a stage drawn in place over the
+    /// camera rather than presented, so the feed seems to freeze into it.
     @State private var uiImage: UIImage?
     
     @Binding var selectedTab: Int
@@ -37,13 +39,17 @@ struct CameraContainerView: View {
     /// Returns VoiceOver to the Library button when the Library closes.
     @AccessibilityFocusState private var isLibraryButtonFocused: Bool
     
+    /// The camera's controls, also gone while a picture is described over
+    /// them, so VoiceOver stays on the stage.
+    private var showsCameraControls: Bool { showsControls && uiImage == nil }
+    
     var body: some View {
         // The Library is presented over the camera and grows out of the
         // Library button among these controls.
         controls
         .toolbar {
             // On iPhone Duo's rail, like the Library's: Settings, then Import.
-            if usesToolbarRail && showsControls {
+            if usesToolbarRail && showsCameraControls {
                 ToolbarItem(placement: .topBarLeading) {
                     Button {
                         showSettings()
@@ -62,23 +68,35 @@ struct CameraContainerView: View {
                 ToolbarItem(placement: .topBarTrailing) {
                     // Imported photos take the same path as captured ones.
                     PhotoLibraryImportButton(systemImage: "photo.badge.plus") { image in
-                        uiImage = image
+                        describe(image)
                     }
                     .modifier(RailButtonStyle())
                 }
             }
         }
+        // The stage fades in over the camera, its picture exactly over the
+        // feed it came from, then grows to fill the screen: no sheet.
+        .overlay {
+            if let uiImage {
+                PhotoInsightView(uiImage: uiImage, closeInPlace: closeStage) { imageDescription in
+                    // The Library grows straight out of the Library button
+                    // over the stage, then the artwork slides in.
+                    showNewArtwork(imageDescription)
+                    Task {
+                        // Gone once the Library covers it, so closing the
+                        // Library comes back to the live camera.
+                        try? await Task.sleep(for: .seconds(1))
+                        var transaction = Transaction()
+                        transaction.disablesAnimations = true
+                        withTransaction(transaction) { self.uiImage = nil }
+                    }
+                }
+                .transition(.opacity)
+            }
+        }
         // Always dark, like the Camera app, whatever the system appearance:
         // glass over a live feed reads best as dark glass.
         .environment(\.colorScheme, .dark)
-        .fullScreenCover(item: $uiImage) { uiImage in
-            PhotoInsightView(uiImage: uiImage) { imageDescription in
-                self.uiImage = nil
-                DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) {
-                    showNewArtwork(imageDescription)
-                }
-            }
-        }
         .onChange(of: selectedTab) {
             guard selectedTab == 1 else { return }
             // Closing the Library returns VoiceOver to the Library button,
@@ -104,7 +122,7 @@ struct CameraContainerView: View {
             // exactly where the Library's toolbar has it, so it stays put
             // between the two. On iPhone Duo's outer display Settings is on
             // the rail instead.
-            if !usesToolbarRail && showsControls {
+            if !usesToolbarRail && showsCameraControls {
             HStack {
                 Button {
                     showSettings()
@@ -131,9 +149,20 @@ struct CameraContainerView: View {
 
     private var cameraView: CameraView {
         CameraView(model: model, didCapturePhoto: { uiImage in
-            self.uiImage = uiImage
+            describe(uiImage)
         }, selectedTab: $selectedTab, artworks: $artworks, libraryButtonFocus: $isLibraryButtonFocused,
-           showsControls: showsControls)
+           showsControls: showsCameraControls)
+    }
+    
+    /// Puts a captured or imported picture on the stage.
+    private func describe(_ image: UIImage?) {
+        guard let image, uiImage == nil else { return }
+        withAnimation(.easeOut(duration: 0.3)) { uiImage = image }
+    }
+    
+    /// Back to the live camera, when describing is cancelled or fails.
+    private func closeStage() {
+        withAnimation(.easeOut(duration: 0.3)) { uiImage = nil }
     }
 }
 
