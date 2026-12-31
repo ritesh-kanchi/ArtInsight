@@ -5,9 +5,10 @@
 //  On-disk formats for saved artworks.
 //
 //  Every artwork lives in its own folder, `Documents/Mixed-Ability-Artwork/Descriptions/<id>/`,
-//  where `<id>` is an OpenAI thread id (`thread_...`) or a UUID string. The folder is shared with
-//  other features (for example `recording.m4a` from `AudioRecorder`), so only the files listed
-//  here belong to the artwork store.
+//  where `<id>` is a UUID string. Folders created by older versions of the app use `thread_...`
+//  ids instead, and load and migrate the same way. The folder is shared with other features
+//  (for example `recording.m4a` from `AudioRecorder`), so only the files listed here belong to
+//  the artwork store.
 //
 //  Current format (schema 1):
 //      artwork.json   – `ArtworkRecord`, written atomically

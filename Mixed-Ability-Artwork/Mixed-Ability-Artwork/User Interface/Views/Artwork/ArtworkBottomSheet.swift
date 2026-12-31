@@ -82,10 +82,15 @@ struct ArtworkBottomSheet: View {
         })
     }
     
+    /// Shown when Regenerate or Use recording fails. Says why when Apple Intelligence
+    /// can't be used; the artwork itself is already saved and stays as it was.
     private var regenAlert: Alert {
+        regenerating = false
+        if let unavailable = ArtworkAIUnavailable.current {
+            return Alert(title: Text(unavailable.title), message: Text(unavailable.message), dismissButton: dismissButton)
+        }
         let title = Text("Oops! Something went wrong")
         let message = Text("Try again later")
-        regenerating = false
         return Alert(title: title, message: message, dismissButton: dismissButton)
     }
     

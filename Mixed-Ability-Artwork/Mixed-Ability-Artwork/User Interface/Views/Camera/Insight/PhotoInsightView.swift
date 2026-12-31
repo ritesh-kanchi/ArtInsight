@@ -31,13 +31,20 @@ struct PhotoInsightView: View {
     
     @State private var newImageDescription: ImageDescription? = nil
     
-    private let provider = DescriptionProvider.active
+    /// Set when Apple Intelligence can't be used, so the alert can say why.
+    @State private var unavailable: ArtworkAIUnavailable? = nil
+    /// Set when saving the undescribed picture to Photos fails.
+    @State private var photoSaveError: PhotoSaveError? = nil
     
     let uiImage: UIImage
+    /// Whether to offer saving the picture to Photos when it can't be described.
+    /// Off for pictures imported from Photos, which are already there.
+    let offersSaveToPhotos: Bool
     let completion: Completion?
     
-    init(uiImage: UIImage, completion: Completion? = nil) {
+    init(uiImage: UIImage, offersSaveToPhotos: Bool = true, completion: Completion? = nil) {
         self.uiImage = uiImage
+        self.offersSaveToPhotos = offersSaveToPhotos
         self.completion = completion
     }
     
@@ -93,7 +100,7 @@ struct PhotoInsightView: View {
                         ProgressView()  .progressViewStyle(CircularProgressViewStyle(tint: .white))
                             .controlSize(.regular)
                     }
-                    Text(newImageDescription != nil ? "Image Analyzed!" : provider == .appleIntelligence ? "Analyzing on device" : "Analyzing Image")
+                    Text(newImageDescription != nil ? "Image Analyzed!" : "Analyzing on device")
                         .font(.headline)
                         .accessibilitySortPriority(10.0)
                 }
@@ -102,7 +109,7 @@ struct PhotoInsightView: View {
                 .padding(.horizontal, 28)
                 .glassEffect(in: .capsule)
                 .accessibility(addTraits: [.updatesFrequently])
-                .accessibilityLabel(progress < 100 || newImageDescription == nil ? (provider == .appleIntelligence ? "Analyzing image on device" : "Image \(progress) percent analyzed") : newImageDescription!.name!.replacingOccurrences(of: "-", with: " "))
+                .accessibilityLabel(progress < 100 || newImageDescription == nil ? "Analyzing image on device" : newImageDescription!.name!.replacingOccurrences(of: "-", with: " "))
             }
             .frame(maxWidth: .infinity)
             .padding(.horizontal)
@@ -171,10 +178,43 @@ struct PhotoInsightView: View {
     }
     
     private var alert: Alert {
+        if let photoSaveError {
+            return Alert(title: Text("Couldn't Save to Photos"), message: Text(photoSaveError.localizedDescription), dismissButton: dismissButton)
+        }
+        
+        if let unavailable {
+            let title = Text(unavailable.title)
+            let message = Text(unavailable.message)
+            guard offersSaveToPhotos else {
+                return Alert(title: title, message: message, dismissButton: dismissButton)
+            }
+            // Without a description there's no artwork to add to the library, so
+            // offer to keep the picture in Photos instead of losing it.
+            return Alert(
+                title: title,
+                message: message,
+                primaryButton: .default(Text("Save to Photos"), action: savePhotoWithoutDescription),
+                secondaryButton: .cancel(Text("Dismiss")) { dismiss() }
+            )
+        }
+        
         let title = Text("Oops! Something went wrong")
         let message = Text("Try again later")
         
         return Alert(title: title, message: message, dismissButton: dismissButton)
+    }
+    
+    private func savePhotoWithoutDescription() {
+        Task { @MainActor in
+            do {
+                try await PhotoLibrarySaver.save(image: uiImage, fileURL: nil)
+                AccessibilityAnnouncer.announce("Saved to Photos.")
+                dismiss()
+            } catch {
+                photoSaveError = error as? PhotoSaveError ?? .saveFailed(underlying: error)
+                isAlertPresented = true
+            }
+        }
     }
     
     private func sendRequest() {
@@ -186,6 +226,7 @@ struct PhotoInsightView: View {
                 }
                 requestCompleted(id: id, insight: insight)
             } catch {
+                unavailable = error as? ArtworkAIUnavailable
                 isAlertPresented = true
             }
         }

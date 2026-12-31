@@ -50,7 +50,7 @@ private struct PhotoLibraryImporter: ViewModifier {
     @State private var selection: PhotosPickerItem?
     @State private var failureMessage: String?
 
-    // `Self.Content`, because the OpenAI models declare a global `Content` type that shadows it.
+    // Qualified as `Self.Content` so a top-level `Content` type can't shadow it.
     func body(content: Self.Content) -> some View {
         content
             .photosPicker(isPresented: $isPresented, selection: $selection, matching: .images)

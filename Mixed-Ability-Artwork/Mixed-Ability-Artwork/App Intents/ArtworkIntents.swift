@@ -95,7 +95,7 @@ struct DescribeArtworkIntent: AppIntent {
     static let title: LocalizedStringResource = "Describe Artwork"
 
     static let description = IntentDescription(
-        "Describes a photo of your child's artwork with a title, a literal descriptive description, and an imaginative creative description, then reads the title and description aloud. Uses Apple Intelligence on device when available.",
+        "Describes a photo of your child's artwork with a title, a literal descriptive description, and an imaginative creative description, then reads the title and description aloud. Uses Apple Intelligence on device, so it needs Apple Intelligence turned on.",
         categoryName: "Artwork",
         searchKeywords: ["describe", "drawing", "painting", "picture", "photo", "artwork"]
     )
@@ -147,7 +147,6 @@ struct DescribeArtworkIntent: AppIntent {
             throw ArtInsightIntentError.unreadableImage
         }
 
-        let provider = DescriptionProvider.active
         let (id, insight) = try await describe(uiImage)
 
 
@@ -193,6 +192,9 @@ struct DescribeArtworkIntent: AppIntent {
             return try await ArtworkAI.current.describe(uiImage) { _ in }
         } catch let error as ArtInsightIntentError {
             throw error
+        } catch let reason as ArtworkAIUnavailable {
+            // Siri speaks the reason, including how to turn Apple Intelligence on.
+            throw reason
         } catch {
             throw ArtInsightIntentError.describeFailed
         }

@@ -85,7 +85,7 @@ struct LibraryView: View {
             }
             // Same flow as a camera capture: describe the picture, then open the new artwork.
             .fullScreenCover(item: $importedImage) { uiImage in
-                PhotoInsightView(uiImage: uiImage) { imageDescription in
+                PhotoInsightView(uiImage: uiImage, offersSaveToPhotos: false) { imageDescription in
                     importedImage = nil
                     DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) {
                         importedArtwork = imageDescription

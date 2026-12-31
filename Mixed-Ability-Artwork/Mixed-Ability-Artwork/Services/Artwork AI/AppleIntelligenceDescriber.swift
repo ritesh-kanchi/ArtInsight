@@ -13,11 +13,7 @@ import UIKit
 
 struct AppleIntelligenceDescriber: ArtworkDescriber {
 
-    static var isAvailable: Bool {
-        SystemLanguageModel.default.isAvailable
-    }
-
-    /// A condensed version of the assistant prompts in the project README.
+    /// A condensed version of the description prompts in the project README.
     /// On-device models follow short, specific instructions more reliably than
     /// the long prompts written for server models.
     private static let instructions = """
@@ -80,15 +76,26 @@ struct AppleIntelligenceDescriber: ArtworkDescriber {
         })
     }
 
+    /// Throws `ArtworkAIUnavailable` when the model can't be used, so callers can
+    /// say why instead of showing a generic failure.
     private func respond(to prompt: Prompt, temperature: Double? = nil) async throws -> ArtworkInsight {
+        if let reason = ArtworkAIUnavailable.current {
+            throw reason
+        }
         // A new session per request: each one carries the image and any earlier
         // content it needs, so nothing depends on a session surviving app launches.
         let session = LanguageModelSession(instructions: Self.instructions)
-        let response = try await session.respond(
-            to: prompt,
-            generating: ArtworkInsight.self,
-            options: GenerationOptions(temperature: temperature)
-        )
-        return response.content
+        do {
+            let response = try await session.respond(
+                to: prompt,
+                generating: ArtworkInsight.self,
+                options: GenerationOptions(temperature: temperature)
+            )
+            return response.content
+        } catch SystemLanguageModel.Error.assetsUnavailable {
+            // The model reported available but its assets went away, for example
+            // while an update downloads.
+            throw ArtworkAIUnavailable.current ?? .modelNotReady
+        }
     }
 }
