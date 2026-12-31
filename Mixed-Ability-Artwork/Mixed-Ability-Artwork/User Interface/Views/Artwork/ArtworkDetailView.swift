@@ -10,6 +10,10 @@ import SwiftUI
 struct ArtworkDetailView: View {
     
     @State private var sheetPresent = false
+    /// Whether the person has put the details sheet away to see the whole
+    /// artwork (on iPhone Duo the sheet otherwise covers most of it). Kept
+    /// apart from `sheetPresent`, which Share and Edit hide and restore.
+    @State private var detailsHidden = false
     
     @Environment(\.dismiss) var dismiss
     
@@ -46,10 +50,10 @@ struct ArtworkDetailView: View {
     var body: some View {
         GeometryReader { proxy in
             VStack {
-                ArtworkNavbar(imageDescription: $imageDescription, name: $name, isAlertPresented: $isAlertPresented, regenError: $regenError, sheetPresent: $sheetPresent, currentDescriptive: $currentDescriptive, currentCreative: $currentCreative, descriptionTab: $descriptionTab, regenerating: $regenerating, usingRecording: $usingRecording, openEditView: $openEditView, toDelete: $toDelete, author: $author, date: $date)
+                ArtworkNavbar(imageDescription: $imageDescription, name: $name, isAlertPresented: $isAlertPresented, regenError: $regenError, sheetPresent: $sheetPresent, currentDescriptive: $currentDescriptive, currentCreative: $currentCreative, descriptionTab: $descriptionTab, regenerating: $regenerating, usingRecording: $usingRecording, openEditView: $openEditView, toDelete: $toDelete, detailsHidden: $detailsHidden, author: $author, date: $date)
                 ArtworkImage(regenerating: $regenerating, image: imageDescription.image)
                     .layoutPriority(1)
-                    .sheet(isPresented: $sheetPresent) {
+                    .sheet(isPresented: detailsSheetPresented) {
                         ArtworkBottomSheet(isAlertPresented: $isAlertPresented, regenError: $regenError, imageDescription: $imageDescription, name: $name, currentDescriptive: $currentDescriptive, currentCreative: $currentCreative, descriptionTab: $descriptionTab, regenerating: $regenerating, usingRecording: $usingRecording, toDelete: $toDelete)
                             .onDisappear {
                                 if !openEditView {
@@ -136,6 +140,16 @@ struct ArtworkDetailView: View {
                 .zIndex(2)
             }
         })
+    }
+
+    /// The sheet shows when the screen wants it and the person hasn't hidden it.
+    /// While hidden, writes are ignored, so the sheet re-presenting itself on
+    /// dismissal (or Share and Edit restoring it) can't bring it back.
+    private var detailsSheetPresented: Binding<Bool> {
+        Binding(
+            get: { sheetPresent && !detailsHidden },
+            set: { if !detailsHidden { sheetPresent = $0 } }
+        )
     }
 
     /// The top of an active horizontal fold, or `nil` when the display is flat.

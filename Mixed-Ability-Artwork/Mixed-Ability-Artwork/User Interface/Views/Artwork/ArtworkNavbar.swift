@@ -30,6 +30,7 @@ struct ArtworkNavbar: View {
     
     @Binding var openEditView: Bool
     @Binding var toDelete: Bool
+    @Binding var detailsHidden: Bool
     
     @Binding var author: String
     @Binding var date: Date
@@ -97,6 +98,17 @@ struct ArtworkNavbar: View {
                     PhotoSaveStatusView(result: photoSaveResult)
                         .transition(.opacity)
                 }
+            }
+            ToolbarItem(placement: .topBarTrailing) {
+                // Puts the details sheet away so the whole artwork shows, and brings it back.
+                Button(
+                    detailsHidden ? "Show Details" : "Hide Details",
+                    systemImage: detailsHidden ? "rectangle.portrait" : "inset.filled.bottomthird.rectangle.portrait"
+                ) {
+                    withAnimation { detailsHidden.toggle() }
+                }
+                .accessibilityHint(detailsHidden ? "Shows the description and recording sheet." : "Hides the description and recording sheet so the whole artwork shows.")
+                .disabled(regenerating)
             }
             ToolbarItem(placement: .topBarTrailing) {
                 Menu("Options", systemImage: "ellipsis") {
