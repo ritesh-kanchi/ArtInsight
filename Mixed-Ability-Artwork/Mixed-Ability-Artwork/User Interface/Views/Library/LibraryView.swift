@@ -26,6 +26,10 @@ struct LibraryView: View {
     @State private var searchText = ""
     @State private var artistFilter: ArtistFilter = .all
     
+    // Long-press menu actions.
+    @State private var sharing: ImageWrapper?
+    @State private var photoSaveResult: PhotoSaveResult?
+    
     private var artists: [LibraryFilter.Artist] { LibraryFilter.artists(in: artworks) }
     
     private var shownArtworks: [ImageDescription] {
@@ -73,6 +77,17 @@ struct LibraryView: View {
                 }
             }
         }
+            .environment(\.artworkActions, artworkActions)
+            .overlay(alignment: .bottom) {
+                if let photoSaveResult {
+                    PhotoSaveStatusView(result: photoSaveResult)
+                        .padding(.bottom, 12)
+                        .transition(.move(edge: .bottom).combined(with: .opacity))
+                }
+            }
+            .sheet(item: $sharing) { wrapper in
+                ActivityViewController(imageWrapper: wrapper)
+            }
             .navigationTitle("Library")
             .navigationSubtitle(countText)
             .searchable(text: $searchText, prompt: "Titles, artists, descriptions")
@@ -135,6 +150,46 @@ struct LibraryView: View {
             .navigationDestination(item: $importedArtwork) { imageDescription in
                 ArtworkDetailView(imageDescription: imageDescription, showSave: true)
             }
+    }
+    
+    private var artworkActions: ArtworkActions {
+        ArtworkActions(
+            share: { artwork in
+                sharing = ImageWrapper(text: artwork.currentDescription, image: artwork.uiImage)
+            },
+            saveToPhotos: saveToPhotos,
+            delete: delete
+        )
+    }
+    
+    private func delete(_ artwork: ImageDescription) {
+        ImageManager.shared.deleteDirIfExists(for: artwork.id)
+        withAnimation {
+            artworks.removeAll { $0.id == artwork.id }
+        }
+        AccessibilityAnnouncer.announce("Deleted \(artwork.displayName).")
+        // Take it out of Spotlight and Siri too. Runs after the delete on the store's queue.
+        Task { await ArtworkIndex.refresh() }
+    }
+    
+    private func saveToPhotos(_ artwork: ImageDescription) {
+        let fileURL = ImageManager.shared.imageFileURL(for: artwork.id)
+        Task { @MainActor in
+            let result: PhotoSaveResult
+            do {
+                try await PhotoLibrarySaver.save(image: artwork.uiImage, fileURL: fileURL)
+                result = .saved
+            } catch {
+                result = .failed(error as? PhotoSaveError ?? .saveFailed(underlying: error))
+            }
+            withAnimation { photoSaveResult = result }
+            AccessibilityAnnouncer.announce(result.announcement)
+            // Same timing as the artwork screen: failures stay up longer so there's time to read them.
+            try? await Task.sleep(for: result.isSuccess ? .seconds(3) : .seconds(8))
+            if photoSaveResult == result {
+                withAnimation { photoSaveResult = nil }
+            }
+        }
     }
     
     private var hasUnnamed: Bool {

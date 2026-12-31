@@ -100,6 +100,8 @@ struct ArtworkGridItem: View {
             .contentShape(.rect)
         }
         .buttonStyle(.plain)
+        .contentShape(.contextMenuPreview, .rect(cornerRadius: 12, style: .continuous))
+        .artworkContextMenu(imageDescription, cornerRadius: 12)
         // The link is already one VoiceOver button; just replace what it reads, like the list rows.
         .accessibilityLabel("Open \(name) Artwork")
         .accessibilityValue(author.map { "By \($0)" } ?? "")

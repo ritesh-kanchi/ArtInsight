@@ -12,8 +12,6 @@ struct ArtworkListItem: View {
     @State private var showArtwork: Bool = false
     var imageDescription: ImageDescription
     
-    let formatter = DateFormatter();
-    
     var body: some View {
         NavigationLink(destination:ArtworkDetailView(imageDescription: imageDescription, showSave: false) ) {
             HStack(spacing: 10) {
@@ -43,17 +41,15 @@ struct ArtworkListItem: View {
                         .font(.footnote)
                         .foregroundStyle(.gray)
                 }
-                Spacer()
-                Image(systemName: "chevron.right")
-                    .font(.subheadline)
-                    .foregroundStyle(.secondary)
-                    .fontWeight(.medium)
+                // The List adds the disclosure chevron.
+                Spacer(minLength: 0)
             }
+            .contentShape(.rect)
         }
+        // The highlight and lift come from the whole row, rounded like a grid tile.
+        .contentShape(.contextMenuPreview, .rect(cornerRadius: 12, style: .continuous))
+        .artworkContextMenu(imageDescription, cornerRadius: 12, swipeToDelete: true)
         .accessibilityLabel("Open \(imageDescription.name!) Artwork")
-        .onTapGesture {
-            formatter.dateFormat = "yyyy-MM-dd"
-        }
     }
 }
 
