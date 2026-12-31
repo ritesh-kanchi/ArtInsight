@@ -94,39 +94,25 @@ struct PhotoInsightView: View {
     @ViewBuilder
     private var toolbar: some View {
         VStack(alignment: .center, spacing: 0) {
-            VStack {
-                HStack(spacing: 10) {
-                    if newImageDescription != nil {
-                        Image(systemName: "checkmark.circle.fill")
-                            .foregroundColor(.white)
-                            .imageScale(.medium)
-                    } else {
-                        ProgressView()  .progressViewStyle(CircularProgressViewStyle(tint: .white))
-                            .controlSize(.regular)
-                    }
-                    Text(newImageDescription != nil ? "Image Analyzed!" : "Analyzing on device")
-                        .font(.headline)
-                        .accessibilitySortPriority(10.0)
-                }
-                .fontWeight(.semibold)
-                .padding(.vertical, 16)
-                .padding(.horizontal, 28)
-                .glassEffect(in: .capsule)
-                .accessibility(addTraits: [.updatesFrequently])
-                .accessibilityLabel(progress < 100 || newImageDescription == nil ? "Analyzing image on device" : newImageDescription!.name!.replacingOccurrences(of: "-", with: " "))
-            }
+            ProcessingStatus(
+                title: newImageDescription != nil ? "Described" : "Describing…",
+                isDone: newImageDescription != nil,
+                accessibilityLabel: describedName ?? "Describing artwork",
+                // On iPhone Duo's outer display, Cancel is on the rail instead.
+                onCancel: usesToolbarRail ? nil : cancel
+            )
+            .accessibilitySortPriority(10)
             .frame(maxWidth: .infinity)
             .padding(.horizontal)
             .padding(.top, 70)
             // Top only, so the pill centers in the safe area with Cancel rather
             // than under iPhone Duo's trailing system-controls inset.
             .ignoresSafeArea(edges: .top)
-            
-            if(newImageDescription != nil) {
+
+            if let describedName {
                 Spacer()
-                Text(newImageDescription!.name!.replacingOccurrences(of: "-", with: " "))
+                Text(describedName)
                     .font(.system(size: 80, weight: .semibold))
-                    .fontWeight(.semibold)
                     .transition(.opacity)
                     .multilineTextAlignment(.center)
                     .padding(.horizontal, 20)
@@ -137,29 +123,15 @@ struct PhotoInsightView: View {
             } else {
                 Spacer()
             }
-            VStack(alignment: .center) {
-                // On iPhone Duo's outer display, Cancel is on the rail instead.
-                if(newImageDescription == nil && !usesToolbarRail) {
-                    Button(action: cancel) {
-                        Text("Cancel")
-                    }
-                    .padding(.vertical, 12)
-                    .padding(.horizontal, 20)
-                    .foregroundStyle(.white)
-                    .glassEffect(.regular.interactive(), in: .capsule)
-                    .fontWeight(.medium)
-                    .disabled(newImageDescription != nil)
-                    .opacity(newImageDescription != nil ? 0.5 : 1)
-                    
-                }
-            }
-            .frame(maxWidth: .infinity)
-            .padding(.horizontal)
-            .padding(.bottom, 50)
-            // Pad from the display's bottom edge, but keep horizontal insets.
-            .ignoresSafeArea(edges: .bottom)
+            Color.clear
+                .frame(height: 50)
+                .ignoresSafeArea(edges: .bottom)
         }
+    }
 
+    /// The new artwork's title, once it's described.
+    private var describedName: String? {
+        newImageDescription?.name?.replacingOccurrences(of: "-", with: " ")
     }
     
     

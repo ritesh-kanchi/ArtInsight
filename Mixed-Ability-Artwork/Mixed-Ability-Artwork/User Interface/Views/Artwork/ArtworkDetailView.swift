@@ -34,8 +34,6 @@ struct ArtworkDetailView: View {
     @State private var openEditView: Bool = false
     @State private var toDelete: Bool = false
     
-    @State private var cancelRegen = false
-    
     init(imageDescription: ImageDescription, showSave: Bool) {
         _imageDescription = .init(initialValue: imageDescription)
         _name = .init(initialValue: imageDescription.name!)
@@ -84,62 +82,37 @@ struct ArtworkDetailView: View {
         }
         .background { ArtworkBackdrop(image: imageDescription.image) }
         .navigationBarBackButtonHidden(true)
-        .overlay(content: {
-            if (regenerating) {
-                Color.black.opacity(0.5)
-                    .ignoresSafeArea()
-                    .zIndex(1)
-                VStack(alignment: .center, spacing: 10) {
-                    HStack(spacing: 10) {
-                        ProgressView()
-                            .controlSize(.regular)
-                        Text(regenerating && usingRecording ? "Updating..." : "Regenerating...")
-                            .font(.headline)
-                            .accessibilityLabel("\(regenerating && usingRecording ? "Updating" : "Regenerating"), please wait")
-                            .onAppear {
-                                var buf = 3.0
-                                Timer.scheduledTimer(withTimeInterval: 0.5, repeats: true) { timer in
-                                    buf -= 0.5
-                                    if buf <= 0 {
-                                        timer.invalidate()
-                                        UIAccessibility.post(notification: .announcement, argument: "\(regenerating && usingRecording ? "Updating" : "Regenerating"), please wait")
-                                    }
-                                }
-                            }
-//                            .alert(isPresented: $cancelRegen) {
-//                                Alert(
-//                                    title: Text("Cancel \(regenerating && usingRecording ? "Update" : "Regeneration")"),
-//                                    message: Text("Are you sure you want to cancel the \(regenerating && usingRecording ? "update" : "regeneration process?")"),
-//                                    primaryButton: .default(Text("No"), action:{
-//                                        cancelRegen = false
-//                                    }),
-//                                    secondaryButton: .destructive(Text("Cancel"), action: {
-//                                        regenerating = false
-//                                        usingRecording = false
-//                                        cancelRegen = false
-//                                    }))
-//                            }
-                    }
-                    .fontWeight(.semibold)
-                    .padding(.vertical, 16)
-                    .padding(.horizontal, 28)
-                    .glassEffect(in: .capsule)
-                    .accessibilitySortPriority(3)
-                    Button(action: {
-//                        cancelRegen = true
-                        regenerating = false
-                        usingRecording = false
-                    }) {
-                        Text("Cancel")
-                            .font(.footnote)
-                            .foregroundStyle(Color.primary)
-                    }
-                    .buttonStyle(.glass)
-                    Spacer()
+        .overlay(alignment: .top) {
+            if regenerating {
+                ProcessingStatus(
+                    title: usingRecording ? "Updating…" : "Regenerating…",
+                    accessibilityLabel: regenerationAnnouncement,
+                    onCancel: cancelRegeneration
+                )
+                .padding(.horizontal)
+                .padding(.top, 8)
+                .transition(.opacity)
+                .accessibilitySortPriority(3)
+                .task {
+                    // After the menu that started it has closed, so it isn't cut off.
+                    try? await Task.sleep(for: .seconds(1))
+                    AccessibilityAnnouncer.announce(regenerationAnnouncement)
                 }
-                .zIndex(2)
             }
-        })
+        }
+        // The same soft tap as when a new picture is described.
+        .sensoryFeedback(.impact(flexibility: .soft, intensity: 0.5), trigger: currentDescriptive)
+    }
+
+    private var regenerationAnnouncement: String {
+        usingRecording ? "Updating, please wait" : "Regenerating, please wait"
+    }
+
+    private func cancelRegeneration() {
+        withAnimation {
+            regenerating = false
+            usingRecording = false
+        }
     }
 
     /// The sheet shows when the screen wants it and the person hasn't hidden it.
