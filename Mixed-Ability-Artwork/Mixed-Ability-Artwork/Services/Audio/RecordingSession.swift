@@ -102,8 +102,13 @@ final class RecordingSession {
         speechStatus = SFSpeechRecognizer.authorizationStatus()
         ImageManager.shared.createDirIfNeeded(for: artworkID)
         if recordingExists {
+            guard let length = AudioPlayer.duration(of: fileURL), length > 0 else {
+                // An empty or unreadable file from a recording that never started.
+                try? FileManager.default.removeItem(at: fileURL)
+                return
+            }
             phase = .saved
-            duration = AudioPlayer.duration(of: fileURL) ?? 0
+            duration = length
             transcribeIfAllowed()
         }
     }

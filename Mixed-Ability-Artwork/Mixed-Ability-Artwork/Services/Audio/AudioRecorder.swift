@@ -46,6 +46,14 @@ class AudioRecorder: NSObject, AVAudioRecorderDelegate, ObservableObject {
         } catch {
             isRecording = false
         }
+        if !isRecording {
+            // Don't leave an empty file behind: it would look like a saved recording.
+            audioRecorder?.deleteRecording()
+            audioRecorder = nil
+            if let url = recordingURL {
+                try? FileManager.default.removeItem(at: url)
+            }
+        }
     }
 
     func stopRecording() {
