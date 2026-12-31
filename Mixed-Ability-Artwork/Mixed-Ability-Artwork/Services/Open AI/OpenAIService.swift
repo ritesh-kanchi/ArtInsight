@@ -244,6 +244,7 @@ class OpenAIService {
     func tryDecode<T>(_ type: T.Type, from data: Data?, error: Error?) -> T? where T: Decodable {
         if let error = error {
             print("Error! Request failed with error [\(error.localizedDescription)]")
+            LogManager.shared.save(item: LogItem(name: "openAIServiceDecodeRequestError", parameters: ["error" : error.localizedDescription]));
             return nil
         }
         
@@ -256,6 +257,7 @@ class OpenAIService {
             return try decoder.decode(type, from: data)
         } catch {
             print("Error! Failed to decode data [\(error.localizedDescription)]")
+            LogManager.shared.save(item: LogItem(name: "openAIServiceDecodeDataError", parameters: ["error" : error.localizedDescription]));
             return nil
         }
     }

@@ -11,10 +11,14 @@ struct ArtworkList: View {
     
     @Binding var artworks: [ImageDescription]
     
+    private var sortedArtworks: [ImageDescription] {
+        artworks.sorted { $0.dateTaken! > $1.dateTaken! }
+    }
+    
     var body: some View {
         ScrollView(.vertical) {
             VStack {
-                ForEach(artworks, id: \.id) { imageDesc in
+                ForEach(sortedArtworks, id: \.id) { imageDesc in
                     ArtworkListItem(imageDescription: imageDesc)
                 }
             }

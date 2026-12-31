@@ -12,6 +12,9 @@ struct ArtworkListItem: View {
     @State private var showArtwork: Bool = false
     var imageDescription: ImageDescription
     
+    let instanceID = LogManager.installID
+    let formatter = DateFormatter();
+    
     var body: some View {
         NavigationLink(destination:ArtworkDetailView(imageDescription: imageDescription, showSave: false) ) {
             HStack(spacing: 10) {
@@ -28,8 +31,17 @@ struct ArtworkListItem: View {
                 VStack(alignment: .leading, spacing: 5) {
                     Text(String(imageDescription.name!).replacingOccurrences(of: "-", with: " "))
                         .font(.headline)
+                    if imageDescription.author != nil {
+                        if !imageDescription.author!.isEmpty {
+                            Text("By \(imageDescription.author!)")
+                                .font(.caption)
+                                .foregroundStyle(.secondary)
+                                .fontWeight(.medium)
+                        }
+                    }
+                    
                     Text((imageDescription.dateTaken ?? Date()).formatted(date: .long, time: .shortened))
-                        .font(.caption)
+                        .font(.footnote)
                         .foregroundStyle(.gray)
                 }
                 Spacer()
@@ -40,9 +52,13 @@ struct ArtworkListItem: View {
             }
         }
         .accessibilityLabel("Open \(imageDescription.name!) Artwork")
+        .onTapGesture {
+            formatter.dateFormat = "yyyy-MM-dd"
+            LogManager.shared.save(item: LogItem(name: "previousArtworkOpened", parameters: ["name": imageDescription.name ?? "none", "date": formatter.string(from: imageDescription.dateTaken ?? Date()), "user_id": instanceID]))
+        }
     }
 }
 
 #Preview {
-    ArtworkListItem(imageDescription: ImageDescription(id: "Image-1", uiImage: UIImage(named: "Placeholder")!, descriptiveDescription: "Description 1", creativeDescription: "creative", questions: ""))
+    ArtworkListItem(imageDescription: ImageDescription(id: "Image-1", uiImage: UIImage(named: "Placeholder")!, descriptiveDescription: "Description 1", creativeDescription: "creative", lastTab: 0, name: "demo1", dateTaken: Date()))
 }

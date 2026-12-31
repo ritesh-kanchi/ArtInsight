@@ -10,7 +10,7 @@ import SwiftUI
 struct ArtworkImage: View {
     
     @State var animate: Bool = false
-    @Binding var loadingNewDescription: Bool
+    @Binding var regenerating: Bool
     
     var image: Image
     
@@ -23,7 +23,7 @@ struct ArtworkImage: View {
                 .resizable()
                 .aspectRatio(contentMode: .fit)
                 .accessibilityAddTraits(.isImage)
-            if loadingNewDescription {
+            if regenerating {
                 Rectangle()
                     .fill(.white)
                     .frame(maxWidth: .infinity)
@@ -54,7 +54,7 @@ struct ArtworkImage: View {
     ZStack {
         VStack {
             Spacer()
-            ArtworkImage(loadingNewDescription: .constant(true), image: Image("Placeholder"))
+            ArtworkImage(regenerating: .constant(true), image: Image("Placeholder"))
             Spacer()
         }
         VStack {

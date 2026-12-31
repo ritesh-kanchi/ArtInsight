@@ -54,6 +54,8 @@ struct LibraryNavbar: View {
     
     var count: Int
     
+    @AccessibilityFocusState private var isHeaderFocused: Bool
+    
     var body: some View {
         VStack {
             VStack(spacing: 10) {
@@ -63,6 +65,7 @@ struct LibraryNavbar: View {
                             .font(.largeTitle)
                             .fontWeight(.bold)
                             .accessibilityAddTraits(.isHeader)
+                            .accessibilityFocused($isHeaderFocused)
                         Text("\(count) artwork\(count == 1 ? "" : "s")")
                             .font(.subheadline)
                             .fontWeight(.semibold)
@@ -104,7 +107,11 @@ struct LibraryNavbar: View {
                     searchToggled = false
                 }
         }
-      
+        .onChange(of: selectedTab) {
+            if (selectedTab == 0) {
+                isHeaderFocused = true
+            }
+        }
     }
 }
 

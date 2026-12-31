@@ -11,72 +11,51 @@ struct ArtworkBottomSheet: View {
     @Environment(\.dismiss) var dismiss
     
     @State private var sheetTab = 0
-
-    @State private var selectedDetent: PresentationDetent = .small
+    
+    @State private var selectedDetent: PresentationDetent = .medium
     
     @Binding private var isAlertPresented: Bool
+    @Binding private var regenError: Bool
     @Binding private var imageDescription: ImageDescription
     @Binding var name: String
     
     @Binding var currentDescriptive: String
     @Binding var currentCreative: String
-    @Binding var currentQuestions: String
     
-    @Binding var loadingNewDescription: Bool
-    @Binding var loadingNewQuestions: Bool
+    @Binding var descriptionTab: Int
+    
     @Binding var regenerating: Bool
-    
     @Binding var usingRecording: Bool
+    @Binding var toDelete: Bool
     
-    init(isAlertPresented: Binding<Bool>, imageDescription: Binding<ImageDescription>, name: Binding<String>, currentDescriptive: Binding<String>, currentCreative: Binding<String>, currentQuestions: Binding<String>, loadingNewDescription: Binding<Bool>, loadingNewQuestions: Binding<Bool>, regenerating: Binding<Bool>, usingRecording: Binding<Bool>){
+    let instanceID = LogManager.installID
+    
+    init(isAlertPresented: Binding<Bool>, regenError: Binding<Bool>, imageDescription: Binding<ImageDescription>, name: Binding<String>, currentDescriptive: Binding<String>, currentCreative: Binding<String>, descriptionTab: Binding<Int>, regenerating: Binding<Bool>, usingRecording: Binding<Bool>, toDelete: Binding<Bool>){
         _isAlertPresented = isAlertPresented
+        _regenError = regenError
         _imageDescription = imageDescription
         _name = name
         _currentDescriptive = currentDescriptive
         _currentCreative = currentCreative
-        _currentQuestions = currentQuestions
-        _loadingNewDescription = loadingNewDescription
-        _loadingNewQuestions = loadingNewQuestions
+        _descriptionTab = descriptionTab
         _regenerating = regenerating
         _usingRecording = usingRecording
+        _toDelete = toDelete
     }
     
     
     var body: some View {
         ZStack {
-            TabView(
-                selection: Binding<Int>(
-                    get: {
-                        sheetTab
-                    },
-                    set: { targetTab in
-                        withAnimation {
-                            sheetTab = targetTab
-                        }
-                    }
-                ),
-                content: {
-                    ForEach(0..<buttons.count, id:\.self) { index in
-                        ScrollView {
-                            Group {
-                                switch index {
-                                case 1:
-                                    RecordingView(name: $name, usingRecording: $usingRecording, sheetTab: $sheetTab, loadingNewDescription: $loadingNewDescription, currentDescriptive: $currentDescriptive, currentCreative: $currentCreative, currentQuestions: $currentQuestions,imageDescription: $imageDescription, regenerating: $regenerating)
-                                case 2:
-                                    QuestionsView(loadingNewQuestions: $loadingNewQuestions, currentQuestions: $currentQuestions)
-                                default:
-                                    DescriptionView(loadingNewDescription: $loadingNewDescription, currentDescriptive: $currentDescriptive, currentCreative: $currentCreative, imageDescription: imageDescription)
-                                }
-                            }
-                            .padding(.top, 80)
-                            .padding(.bottom, 40)
-                        }
-                        .tag(index)
-                    }
-                }
-            )
-            .tabViewStyle(.page(indexDisplayMode: .never))
-            .ignoresSafeArea(.container)
+            TabViewContainer(sheetTab: $sheetTab,
+                             isAlertPresented: $isAlertPresented,
+                             regenError: $regenError,
+                             imageDescription: $imageDescription,
+                             name: $name,
+                             currentDescriptive: $currentDescriptive,
+                             currentCreative: $currentCreative,
+                             descriptionTab: $descriptionTab,
+                             regenerating: $regenerating,
+                             usingRecording: $usingRecording)
             Spacer()
             SheetHeader(sheetTab: $sheetTab)
         }
@@ -86,27 +65,48 @@ struct ArtworkBottomSheet: View {
         .accessibilityAddTraits(.isModal)
         .padding(.top, 30)
         .foregroundStyle(.white)
-        .presentationDetents(detents, selection: $selectedDetent)
+        .presentationDetents(regenerating ? [.small] : detents, selection: $selectedDetent)
         .presentationCornerRadius(20)
         .presentationBackground {
             Color(uiColor: .systemBackground).environment(\.colorScheme, .dark)
         }
         .environment(\.colorScheme, .dark)
-        .accessibilityAddTraits(.isModal)
         .onDisappear(perform: {
             withAnimation {
                 dismiss()
             }
         })
         .alert(isPresented: $isAlertPresented, content: {
-            alert
+            if regenError{
+                regenAlert
+            }
+            else{
+                deleteAlert
+            }
         })
     }
     
-    private var alert: Alert {
+    private var regenAlert: Alert {
+        let title = Text("Oops! Something went wrong")
+        let message = Text("Try again later")
+        regenerating = false
+        return Alert(title: title, message: message, dismissButton: dismissButton)
+    }
+    
+    private var dismissButton: Alert.Button {
+        let label = Text("Dismiss")
+        return Alert.Button.default(label){
+            isAlertPresented = false
+            regenError = false
+            usingRecording = false
+            regenerating = false
+        }
+    }
+    
+    private var deleteAlert: Alert {
         let title = Text("Confirm Deletion")
         let message = Text("Are you sure you want to delete your artwork?")
-        
+        regenerating = false
         return Alert(title: title, message: message, primaryButton: keepButton, secondaryButton: discardButton)
     }
     
@@ -114,7 +114,9 @@ struct ArtworkBottomSheet: View {
         let label = Text("Discard")
         
         return Alert.Button.destructive(label) {
+            LogManager.shared.save(item: LogItem(name: "deleteArtwork", parameters: ["artwork" : imageDescription.name ?? "no name", "user_id": instanceID]))
             ImageManager.shared.deleteDirIfExists(for: imageDescription.id)
+            toDelete = true
             dismiss()
         }
     }
@@ -127,8 +129,73 @@ struct ArtworkBottomSheet: View {
 }
 
 
+struct TabViewContainer: View {
+    @Binding var sheetTab: Int
+    @Binding var isAlertPresented: Bool
+    @Binding var regenError: Bool
+    @Binding var imageDescription: ImageDescription
+    @Binding var name: String
+    @Binding var currentDescriptive: String
+    @Binding var currentCreative: String
+    @Binding var descriptionTab: Int
+    @Binding var regenerating: Bool
+    @Binding var usingRecording: Bool
+    
+    var body: some View {
+        TabView(
+            selection: Binding<Int>(
+                get: {
+                    sheetTab
+                },
+                set: { targetTab in
+                    withAnimation {
+                        sheetTab = targetTab
+                    }
+                }
+            ),
+            content: {
+                ForEach(0..<buttons.count, id: \.self) { index in
+                    ScrollView {
+                        viewForIndex(index)
+                            .padding(.top, 80)
+                            .padding(.bottom, 40)
+                    }
+                    .tag(index)
+                }
+            }
+        )
+        .tabViewStyle(.page(indexDisplayMode: .never))
+        .ignoresSafeArea(.container)
+    }
+    
+    // Separate view logic based on index
+    @ViewBuilder
+    private func viewForIndex(_ index: Int) -> some View {
+        if index == 1 {
+            RecordingView(
+                name: $name,
+                usingRecording: $usingRecording,
+                sheetTab: $sheetTab,
+                isAlertPresented: $isAlertPresented,
+                regenError: $regenError,
+                currentDescriptive: $currentDescriptive,
+                currentCreative: $currentCreative,
+                imageDescription: $imageDescription,
+                regenerating: $regenerating
+            )
+        } else {
+            DescriptionView(
+                imageDescription: $imageDescription,
+                descriptionTab: $descriptionTab,
+                regenerating: $regenerating,
+                currentDescriptive: $currentDescriptive,
+                currentCreative: $currentCreative
+            )
+        }
+    }
+}
 
 
 #Preview {
-    ArtworkDetailView(imageDescription: ImageDescription(id: "Image-1", uiImage: UIImage(named: "Placeholder")!, descriptiveDescription: "Description 1", creativeDescription: "creative 1", questions: ""), showSave: true)
+    ArtworkDetailView(imageDescription: ImageDescription(id: "Image-1", uiImage: UIImage(named: "Placeholder")!, descriptiveDescription: "Description 1", creativeDescription: "creative 1", lastTab: 0, name: "demo1", dateTaken: Date()), showSave: true)
 }

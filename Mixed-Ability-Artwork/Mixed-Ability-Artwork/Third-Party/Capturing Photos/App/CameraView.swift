@@ -17,6 +17,8 @@ struct CameraView: View {
     private static let barHeightFactor = 0.15
     private var didCapturePhoto: ((UIImage?) -> ())?
     
+    let instanceID = LogManager.installID
+    
     init(didCapturePhoto: ((UIImage?) -> ())? = nil, selectedTab: Binding<Int>, artworks: Binding<[ImageDescription]>) {
         self.didCapturePhoto = didCapturePhoto
         self._selectedTab = selectedTab
@@ -25,29 +27,22 @@ struct CameraView: View {
     
     var body: some View {
         GeometryReader { geometry in
-            ZStack {
+            VStack {
+                Spacer()
                 ViewfinderView(image: $model.viewfinderImage)
-                    .ignoresSafeArea()
-                VStack {
-                    ZStack {
-                        Color.clear
-                    }
-                    .frame(height: UIScreen.main.bounds.size.width * 4/3)
+                    .frame(width: UIScreen.main.bounds.width, height: UIScreen.main.bounds.width * 4/3)
                     .accessibilityElement()
                     .accessibilityLabel("Camera Viewfinder")
                     .accessibilityAddTraits([.isImage])
                     .border(Color.white.opacity(0.25), width: 1)
-                    VStack {
-                        Spacer()
-                        buttonsView()
-                        Spacer()
-                    }
-                    .background(.black)
-                
+                VStack {
+                    Spacer()
+                    buttonsView()
+                    Spacer()
                 }
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .background(.black)
+                
             }
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
             .task {
                 await model.camera.start()
                 await model.loadPhotos()
@@ -65,6 +60,7 @@ struct CameraView: View {
             Button {
                 withAnimation {
                     photoTaken = true
+                    LogManager.shared.save(item: LogItem(name: "photoTaken", parameters: ["photo": "Captured", "user_id": instanceID]))
                     model.camera.takePhoto()
                     photoTaken = false
                 }

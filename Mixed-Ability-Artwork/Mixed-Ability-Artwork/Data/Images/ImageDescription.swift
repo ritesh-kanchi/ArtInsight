@@ -11,7 +11,7 @@ struct ImageDescription: Hashable {
     let uiImage: UIImage
     var descriptiveDescription: String
     var creativeDescription: String
-    var questions: String
+    var lastTab: Int
     
     // MARK: Artwork Metadata
     

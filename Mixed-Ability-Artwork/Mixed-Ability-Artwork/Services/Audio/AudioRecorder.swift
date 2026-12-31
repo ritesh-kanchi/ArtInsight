@@ -34,9 +34,8 @@ class AudioRecorder: NSObject, AVAudioRecorderDelegate, ObservableObject {
     func startRecording(fileName: String) {
         let audioSession = AVAudioSession.sharedInstance()
         do {
-            try audioSession.setCategory(.playAndRecord, mode: .default)
+            try audioSession.setCategory(.playAndRecord, mode: .default, options: [.mixWithOthers, .defaultToSpeaker])
             try audioSession.setActive(true)
-            
             let settings = [
                 AVFormatIDKey: Int(kAudioFormatMPEG4AAC),
                 AVSampleRateKey: 12000,
@@ -60,10 +59,6 @@ class AudioRecorder: NSObject, AVAudioRecorderDelegate, ObservableObject {
         audioRecorder = nil
         isRecording = false
         print("Recording ended!")
-        
-        if let url = recordingURL {
-            transcribeAudio(url: url)
-        }
     }
 
     func getFileURL(filename: String) -> URL {
@@ -87,6 +82,7 @@ class AudioRecorder: NSObject, AVAudioRecorderDelegate, ObservableObject {
                     self?.transcription = result.bestTranscription.formattedString
                 } else if let error = error {
                     print("Transcription error: \(error.localizedDescription)")
+                    LogManager.shared.save(item: LogItem(name: "transcriptionError", parameters: ["error" : error.localizedDescription]));
                 }
             }
         }

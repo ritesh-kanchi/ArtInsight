@@ -1,5 +1,5 @@
 //
-//  AITestingView.swift
+//  ThreadTesting.swift
 //  Mixed-Ability-Artwork
 //
 //  Created by Ritesh Kanchi on 8/7/24.
@@ -8,7 +8,7 @@
 import SwiftUI
 
 
-struct AITestingView: View {
+struct ThreadTesting: View {
     
     @State private var threadID = ""
     @State private var imageID = ""
@@ -100,7 +100,7 @@ struct AITestingView: View {
             
         }
         .listStyle(.insetGrouped)
-        .navigationTitle("Testbench")
+        .navigationTitle("Threads")
         .toolbar {
             if isFocusedOnText {
                 Button("Close Keyboard") {
@@ -110,17 +110,6 @@ struct AITestingView: View {
                 if loading {
                     ProgressView(value: 0.5)
                         .progressViewStyle(.circular)
-                } else {
-                    HStack(spacing: 5) {
-                        Image(systemName: "wrench.and.screwdriver.fill")
-                        Text("Testing".uppercased())
-                    }
-                    .font(.system(size: 12, weight: .bold, design: .rounded))
-                    .foregroundStyle(.black)
-                    .padding(6)
-                    .background(Color(uiColor: .cyan))
-                    .clipShape(.rect(cornerRadius: 8, style: .continuous))
-                    .accessibilityHidden(true)
                 }
             }
         }
@@ -133,6 +122,7 @@ struct AITestingView: View {
             threadID = threadId
         } failure: { error in
             print("Failed to create thread: \(error.localizedDescription)")
+            LogManager.shared.save(item: LogItem(name: "createThreadError", parameters: ["error" : error.localizedDescription]));
         }
     }
     
@@ -143,6 +133,7 @@ struct AITestingView: View {
             imageID = imageId
         } failure: { error in
             print("Failed to upload image: \(error.localizedDescription)")
+            LogManager.shared.save(item: LogItem(name: "uploadImageError", parameters: ["error" : error.localizedDescription]));
         }
     }
     
@@ -154,6 +145,7 @@ struct AITestingView: View {
             loading = false
         } failure: { error in
             print("Failed to add message: \(error.localizedDescription)")
+            LogManager.shared.save(item: LogItem(name: "addMessageError", parameters: ["error" : error.localizedDescription]));
         }
     }
     
@@ -168,9 +160,11 @@ struct AITestingView: View {
                 getMessages(threadId: threadId)
             }, failure: { error in
                 print("Failed to poll for result: \(error.localizedDescription)")
+                LogManager.shared.save(item: LogItem(name: "pollResultError", parameters: ["error" : error.localizedDescription]));
             })
         } failure: { error in
             print("Failed to run thread: \(error.localizedDescription)")
+            LogManager.shared.save(item: LogItem(name: "runThreadError", parameters: ["error" : error.localizedDescription]));
         }
     }
     
@@ -181,6 +175,7 @@ struct AITestingView: View {
             runProgress = 1.0
         } failure: { error in
             print("Failed to get messages: \(error.localizedDescription)")
+            LogManager.shared.save(item: LogItem(name: "getMessagesError", parameters: ["error" : error.localizedDescription]));
         }
     }
     
@@ -188,5 +183,5 @@ struct AITestingView: View {
 
 
 #Preview {
-    AITestingView()
+    InternalView()
 }

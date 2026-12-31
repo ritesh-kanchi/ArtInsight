@@ -41,17 +41,6 @@ struct FullWidthGlassButtonStyle: ButtonStyle {
     }
 }
 
-struct SmallButtonStyle: ButtonStyle {
-    func makeBody(configuration: Configuration) -> some View {
-        configuration.label
-            .padding(.horizontal, 10)
-            .padding(.vertical, 8)
-            .font(.caption)
-            .fontWeight(.medium)
-            .background(.regularMaterial, in: Capsule())
-            .buttonStyle(PlainButtonStyle())
-    }
-}
 
 struct SmallMenuButtonStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {

@@ -21,18 +21,17 @@ let detents: Set<PresentationDetent> = Set([.small, .medium, .large])
 let buttons: [ButtonVals] = [
     ButtonVals(icon: "text.viewfinder", iconFill: "text.viewfinder", text: "Descriptions", bgColor: .yellow, foreColor: .black, index: 0),
     ButtonVals(icon: "mic", iconFill: "mic.fill", text: "Recording", bgColor: .red, index: 1),
-    ButtonVals(icon: "questionmark.bubble", iconFill: "questionmark.bubble.fill", text: "Questions", bgColor: .purple, index: 2)
 ]
 
 let root = "Mixed-Ability-Artwork/Descriptions"
 
-let samples = [ImageDescription(id: "Image-1", uiImage: UIImage(named: "children1")!, descriptiveDescription: "Description 1", creativeDescription: "creative 1", questions: ""),
-               ImageDescription(id: "Image-2", uiImage: UIImage(named: "children2")!, descriptiveDescription: "Description 2", creativeDescription: "creative 2", questions: ""),]
+let samples = [ImageDescription(id: "Image-1", uiImage: UIImage(named: "children1")!, descriptiveDescription: "Description 1", creativeDescription: "creative 1", lastTab: 0, name: "demo1", dateTaken: Date()),
+               ImageDescription(id: "Image-2", uiImage: UIImage(named: "children2")!, descriptiveDescription: "Description 2", creativeDescription: "creative 2", lastTab: 0, name: "demo2", dateTaken: Date()),]
 
 let transcriptionPrompt = """
-You will now be provided with a transcription of the conversation between the blind parent and the child about the artwork with more accurate information about the child's intentions when creating the artwork.
-Using the information provided in the transcription, your task is to regenerate your response with the 4 parts. Your goal is to use the new information from the transcriptions to modify the original information and add new details based on those insights. The new questions you generate must help continue and enhance the conversation from the transcription.
-Here is the transcription:
+You will now be provided with a transcription of a conversation between the blind parent and the child artist about the artwork with more accurate information about the artist's intentions when creating the artwork.
+Using the information provided in the transcription, your task is to regenerate your response with the 3 parts. Your goal is to use the new information from the transcriptions to modify the original information and add new details based on those insights. 
+Here is the transcription: 
 """
 
 let transSample = """

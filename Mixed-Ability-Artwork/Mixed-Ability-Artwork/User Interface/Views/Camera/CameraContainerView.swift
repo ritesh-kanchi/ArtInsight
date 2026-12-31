@@ -15,6 +15,8 @@ struct CameraContainerView: View {
     @Binding var selectedTab: Int
     @Binding var artworks: [ImageDescription]
     
+    @AccessibilityFocusState private var isHeaderFocused: Bool
+    
     var body: some View {
         ZStack {
             VStack(spacing: 0) {
@@ -23,16 +25,16 @@ struct CameraContainerView: View {
                         .font(.largeTitle)
                         .fontWeight(.bold)
                         .accessibilityAddTraits(.isHeader)
+                        .accessibilityFocused($isHeaderFocused)
                     Spacer()
-                    NavigationLink(destination: AITestingView()) {
-                        Label("Main".uppercased(), systemImage: "checkmark.seal.fill")
+                    NavigationLink(destination: InternalView()) {
+                        Label("development".uppercased(), systemImage: "gear")
                             .font(.system(size: 12, weight: .bold, design: .rounded))
                             .foregroundStyle(.black)
                             .padding(6)
                             .background(.yellow)
                             .clipShape(.rect(cornerRadius: 8, style: .continuous))
                     }
-                    .accessibilityHidden(true)
                 }
                 .padding()
                 .background(.black)
@@ -59,6 +61,11 @@ struct CameraContainerView: View {
                         selectedTab = 0
                     }
                 }
+        }
+        .onChange(of: selectedTab) {
+            if (selectedTab == 1) {
+                isHeaderFocused = true
+            }
         }
     }
 }

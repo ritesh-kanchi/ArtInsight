@@ -23,7 +23,6 @@ struct PhotoInsightView: View {
     @State private var artworkDate: Date = Date()
     
     @State private var addedArtworkInfo = false
-    @State private var continuedOn = false
     @State private var progress = 0
     
     @State private var loading = false
@@ -46,39 +45,15 @@ struct PhotoInsightView: View {
     
     var body: some View {
         ZStack {
-            VStack(alignment: .center, spacing: 20) {
-                Spacer()
-                ImageInsightView(animate: $animate, continuedOn: $continuedOn, newImageDescription: $newImageDescription, image: Image(uiImage: uiImage))
-                if !continuedOn {
-                    VStack(alignment: .center, spacing: 10) {
-                        Text("Add artwork info")
-                            .font(.title)
-                            .fontWeight(.semibold)
-                        Text("If you don’t add a name, one will be automatically generated for you.")
-                            .multilineTextAlignment(.center)
-                            .font(.subheadline)
-                            .foregroundColor(.secondary)
-                            .fixedSize(horizontal: false, vertical: true)
-                    }
-                    ArtworkInfoFormView(artworkName: $artworkName, artworkArtist: $artworkArtist, artworkDate: $artworkDate)
-                    
-                } else {
-                    VStack {
-                        Text(addedArtworkInfo ? artworkName : newImageDescription == nil ? "Artwork" : newImageDescription!.name!.replacingOccurrences(of: "-", with: " "))
-                            .font(.title)
-                            .fontWeight(.semibold)
-                            .transition(.identity)
-                        if !artworkArtist.isEmpty {
-                            Text("By \(artworkArtist)")
-                                .font(.headline)
-                        }
-                    }
-                }
-                Spacer()
-                buttons
+            FSImageInsightView(animate: $animate, newImageDescription: $newImageDescription, image: Image(uiImage: uiImage))
+            if (newImageDescription != nil) {
+                Rectangle()
+                    .fill(.ultraThinMaterial)
+                    .colorScheme(.dark)
+                    .frame(width: UIScreen.main.bounds.width, height: UIScreen.main.bounds.height)
+                    .edgesIgnoringSafeArea(.all)
+                    .transition(.opacity)
             }
-            .padding(.horizontal)
-            
             toolbar
         }
         .background(.black)
@@ -91,71 +66,76 @@ struct PhotoInsightView: View {
     
     @ViewBuilder
     private var toolbar: some View {
-        VStack {
-            HStack {
-                Button("Cancel") {
-                    dismiss()
-                }
-                .foregroundStyle(.white)
-                .disabled(newImageDescription != nil)
-                .opacity(newImageDescription != nil ? 0.5 : 1)
-                Spacer()
-                HStack(spacing: 5) {
+        VStack(alignment: .center, spacing: 0) {
+            VStack {
+                HStack(spacing: 10) {
                     if newImageDescription != nil {
                         Image(systemName: "checkmark.circle.fill")
-                            .foregroundColor(.green)
-                            .imageScale(.small)
+                            .foregroundColor(.white)
+                            .imageScale(.medium)
                     } else {
-                        ProgressView(value: 0.5)  .progressViewStyle(CircularProgressViewStyle(tint: .white))
-                            .controlSize(.small)
+                        ProgressView()  .progressViewStyle(CircularProgressViewStyle(tint: .white))
+                            .controlSize(.regular)
                     }
                     Text(newImageDescription != nil ? "Image Analyzed!" : "Analyzing Image")
+                        .font(.headline)
+                        .accessibilitySortPriority(10.0)
                 }
-                .font(.caption)
                 .fontWeight(.semibold)
-                .padding(8)
-                .background(.ultraThinMaterial)
+                .padding(.vertical, 16)
+                .padding(.horizontal, 28)
+                .background(.regularMaterial)
                 .clipShape(.capsule)
                 .accessibility(addTraits: [.updatesFrequently])
-                .accessibilityLabel(progress < 100 ? "Image \(progress) percent analyzed" : "Image Analyzed")
+                .accessibilityLabel(progress < 100 || newImageDescription == nil ? "Image \(progress) percent analyzed" : newImageDescription!.name!.replacingOccurrences(of: "-", with: " "))
             }
-            .padding(10)
-            .background(LinearGradient(colors: [.black, .black.opacity(0.5), .clear], startPoint: .top, endPoint: .bottom))
-            Spacer()
+            .frame(maxWidth: .infinity)
+            .padding(.horizontal)
+            .padding(.top, 70)
+            .edgesIgnoringSafeArea(.all)
+            
+            if(newImageDescription != nil) {
+                Spacer()
+                Text(newImageDescription!.name!.replacingOccurrences(of: "-", with: " "))
+                    .font(.system(size: 80, weight: .semibold))
+                    .fontWeight(.semibold)
+                    .transition(.opacity)
+                    .multilineTextAlignment(.center)
+                    .frame(width: UIScreen.main.bounds.width-40)
+                    .fixedSize(horizontal: true, vertical: false)
+                    .accessibilitySortPriority(5)
+                    .padding(.top, -160)
+                Spacer()
+            } else {
+                Spacer()
+            }
+            VStack(alignment: .center) {
+                if(newImageDescription == nil) {
+                    Button(action: {
+                        withAnimation {
+                            dismiss()
+                        }
+                    }) {
+                        Text("Cancel")
+                    }
+                    .padding(.vertical, 12)
+                    .padding(.horizontal, 20)
+                    .background(.regularMaterial)
+                    .foregroundStyle(.white)
+                    .clipShape(Capsule())
+                    .fontWeight(.medium)
+                    .disabled(newImageDescription != nil)
+                    .opacity(newImageDescription != nil ? 0.5 : 1)
+                    
+                }
+            }
+            .frame(maxWidth: .infinity)
+            .padding(.horizontal)
+            .padding(.bottom, 50)
         }
+        
     }
     
-    @ViewBuilder
-    private var buttons: some View {
-        VStack(spacing: 10) {
-            if !continuedOn {
-                Button("Save info") {
-                    withAnimation {
-                        if !artworkName.isEmpty || !artworkArtist.isEmpty {
-                            addedArtworkInfo = true
-                        } else {
-                            addedArtworkInfo = false
-                        }
-                        
-                        continuedOn = true
-                        
-                        finishInsight()
-                    }
-                }
-                .buttonStyle(FullWidthWhiteButtonStyle())
-            }
-            if newImageDescription == nil || !continuedOn {
-                Button("\(continuedOn ? "Edit" : "Skip") artwork information") {
-                    withAnimation {
-                        continuedOn.toggle()
-                        
-                        finishInsight()
-                    }
-                }
-                .buttonStyle(FullWidthGlassButtonStyle())
-            }
-        }
-    }
     
     private var dismissButton: Alert.Button {
         let label = Text("Dismiss")
@@ -167,13 +147,7 @@ struct PhotoInsightView: View {
     
     private func finishInsight() {
         withAnimation {
-            if continuedOn {
-                if addedArtworkInfo && !artworkName.isEmpty {
-                    newImageDescription?.name = artworkName
-                }
-            }
-            
-            if continuedOn && newImageDescription != nil {
+            if newImageDescription != nil {
                 DispatchQueue.main.asyncAfter(deadline: .now() + 3) {
                     completion?(newImageDescription!)
                 }
@@ -202,115 +176,137 @@ struct PhotoInsightView: View {
     }
     
     private func createThread(completion: @escaping (Bool) -> Void) {
-        loading = true
-        progress = 10
-        OpenAIHelpers.shared.createThread { threadId in
-            loading = false
-            threadID = threadId
-            completion(true)
-        } failure: { error in
-            isAlertPresented = true
-            print("Failed to create thread: \(error.localizedDescription)")
-            completion(false)
+        withAnimation {
+            loading = true
+            progress = 10
+            OpenAIHelpers.shared.createThread { threadId in
+                loading = false
+                threadID = threadId
+                completion(true)
+            } failure: { error in
+                isAlertPresented = true
+                print("Failed to create thread: \(error.localizedDescription)")
+                LogManager.shared.save(item: LogItem(name: "createThreadError", parameters: ["error" : error.localizedDescription]));
+                completion(false)
+            }
         }
     }
     
     private func uploadImage(uiImage: UIImage, completion: @escaping (Bool) -> Void) {
-        loading = true
-        progress = 20
-        OpenAIHelpers.shared.uploadImage(uiImage: uiImage) { imageId in
-            loading = false
-            imageID = imageId
-            completion(true)
-        } failure: { error in
-            isAlertPresented = true
-            print("Failed to upload image: \(error.localizedDescription)")
-            completion(false)
+        withAnimation {
+            loading = true
+            progress = 20
+            OpenAIHelpers.shared.uploadImage(uiImage: uiImage) { imageId in
+                loading = false
+                imageID = imageId
+                completion(true)
+            } failure: { error in
+                isAlertPresented = true
+                print("Failed to upload image: \(error.localizedDescription)")
+                LogManager.shared.save(item: LogItem(name: "uploadImageError", parameters: ["error" : error.localizedDescription]));
+                completion(false)
+            }
         }
     }
     
     private func addMessage(threadId: String, imageId: String = "", userMessage: String, completion: @escaping (Bool) -> Void) {
-        messageAdded = false
-        loading = true
-        progress = 30
-        OpenAIHelpers.shared.addMessage(threadId: threadId, message: userMessage, imageId: imageId) {
-            messageAdded = true
-            loading = false
-            completion(true)
-        } failure: { error in
-            isAlertPresented = true
-            print("Failed to add message: \(error.localizedDescription)")
-            completion(false)
+        withAnimation {
+            messageAdded = false
+            loading = true
+            progress = 30
+            OpenAIHelpers.shared.addMessage(threadId: threadId, message: userMessage, imageId: imageId) {
+                messageAdded = true
+                loading = false
+                completion(true)
+            } failure: { error in
+                isAlertPresented = true
+                print("Failed to add message: \(error.localizedDescription)")
+                LogManager.shared.save(item: LogItem(name: "addMessageError", parameters: ["error" : error.localizedDescription]));
+                completion(false)
+            }
         }
     }
     
     private func runThread(threadId: String) {
-        loading = true
-        progress = 50
-        OpenAIHelpers.shared.runThread(threadId: threadId) { runId in
-            runID = runId
-            OpenAIHelpers.shared.pollForResult(threadId: threadId, runId: runId, messages: { _ in
-                progress = 70
-                getMessages(threadId: threadId)
-            }, failure: { error in
+        withAnimation {
+            loading = true
+            progress = 50
+            OpenAIHelpers.shared.runThread(threadId: threadId) { runId in
+                runID = runId
+                OpenAIHelpers.shared.pollForResult(threadId: threadId, runId: runId, messages: { _ in
+                    progress = 70
+                    getMessages(threadId: threadId)
+                }, failure: { error in
+                    isAlertPresented = true
+                    print("Failed to poll for result: \(error.localizedDescription)")
+                    LogManager.shared.save(item: LogItem(name: "pollResultError", parameters: ["error" : error.localizedDescription]));
+                })
+            } failure: { error in
                 isAlertPresented = true
-                print("Failed to poll for result: \(error.localizedDescription)")
-            })
-        } failure: { error in
-            isAlertPresented = true
-            print("Failed to run thread: \(error.localizedDescription)")
+                print("Failed to run thread: \(error.localizedDescription)")
+                LogManager.shared.save(item: LogItem(name: "runThreadError", parameters: ["error" : error.localizedDescription]));
+            }
         }
     }
     
     private func getMessages(threadId: String) {
-        OpenAIHelpers.shared.getMessages(threadId: threadId) { message in
-            loading = false
-            progress = 90
-            self.requestCompleted(description: message)
-        } failure: { error in
-            isAlertPresented = true
-            print("Failed to get messages: \(error.localizedDescription)")
+        withAnimation {
+            OpenAIHelpers.shared.getMessages(threadId: threadId) { message in
+                loading = false
+                progress = 90
+                self.requestCompleted(description: message)
+            } failure: { error in
+                isAlertPresented = true
+                print("Failed to get messages: \(error.localizedDescription)")
+                LogManager.shared.save(item: LogItem(name: "getMessagesError", parameters: ["error" : error.localizedDescription]));
+            }
         }
     }
     
     private func requestCompleted(description: String) {
-        // Print the raw response for debugging
-        //print("Raw response: \(description)")
-        
-        // Split the description into components
-        let components = description.components(separatedBy: "%%%")
-        guard components.count == 4 else {
-            fatalError("Description content format is incorrect.")
-        }
-        
-        // Extract and format each component
-        let title = components[0].replacingOccurrences(of: "Title: ", with: "").trimmingCharacters(in: .whitespacesAndNewlines)
-        let descriptiveDescription = components[1].replacingOccurrences(of: "Descriptive Description: ", with: "").trimmingCharacters(in: .whitespacesAndNewlines)
-        let creativeDescription = components[2].replacingOccurrences(of: "Creative Description: ", with: "").trimmingCharacters(in: .whitespacesAndNewlines)
-        let questions = components[3].replacingOccurrences(of: "Questions:", with: "").trimmingCharacters(in: .whitespaces)
-        
         withAnimation {
-            // Create an ImageDescription instance
+            progress = 100
+            // Print the raw response for debugging
+            print("Raw response: \(description)")
             
-            let result = ImageDescription(
-                id: threadID, // Use the title as the ID
-                uiImage: uiImage,
-                descriptiveDescription: descriptiveDescription,
-                creativeDescription: creativeDescription,
-                questions: questions,
-                name: title,
-                author: artworkArtist,
-                dateTaken: artworkDate
-            )
+            // Split the description into components
+            let components = description.components(separatedBy: "%%%")
+            guard components.count == 3 else {
+                isAlertPresented = true
+                return print("Description content format is incorrect.")
+                //fatalError("Description content format is incorrect.")
+            }
             
-            newImageDescription = result
+            // Extract and format each component
+            let title = components[0].replacingOccurrences(of: "Title: ", with: "").trimmingCharacters(in: .whitespacesAndNewlines)
+            let descriptiveDescription = components[1].replacingOccurrences(of: "Descriptive Description: ", with: "").trimmingCharacters(in: .whitespacesAndNewlines)
+            let creativeDescription = components[2].replacingOccurrences(of: "Creative Description: ", with: "").trimmingCharacters(in: .whitespacesAndNewlines)
             
+            LogManager.shared.save(item: LogItem(name: "artworkGenerated", parameters: ["descriptive": descriptiveDescription, "creative":creativeDescription, "title": title]))
+            
+            withAnimation {
+                // Create an ImageDescription instance
+                
+                let result = ImageDescription(
+                    id: threadID,
+                    uiImage: uiImage,
+                    descriptiveDescription: descriptiveDescription,
+                    creativeDescription: creativeDescription,
+                    lastTab: 0,
+                    name: title,
+                    author: artworkArtist,
+                    dateTaken: artworkDate
+                )
+                
+                newImageDescription = result
+                
+            }
+            
+            
+            
+            // Call the completion handler with the result
+            finishInsight()
         }
-        
-        progress = 100
-        
-        // Call the completion handler with the result
-        finishInsight()
         
     }
 }

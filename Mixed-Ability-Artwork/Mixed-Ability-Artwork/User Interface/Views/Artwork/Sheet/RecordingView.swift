@@ -9,17 +9,18 @@ import SwiftUI
 
 var audioRecorder = AudioRecorder()
 var audioPlayer = AudioPlayer()
+let instanceID = LogManager.installID
 
 struct RecordingView: View {
     
     @Binding var name: String
     @Binding var usingRecording: Bool
     @Binding var sheetTab: Int
-    @Binding var loadingNewDescription: Bool
+    @Binding var isAlertPresented: Bool
+    @Binding var regenError: Bool
     
     @Binding var currentDescriptive: String
     @Binding var currentCreative: String
-    @Binding var currentQuestions: String
     @Binding var imageDescription: ImageDescription
     
     @Binding var regenerating: Bool
@@ -33,9 +34,6 @@ struct RecordingView: View {
                 RecorderWidget(imageDescription: imageDescription)
                 Divider()
                     .padding(.vertical)
-                Transcript()
-                Divider()
-                    .padding(.vertical)
                 VStack(alignment: .leading, spacing: 10) {
                     Text("Update Description")
                         .font(.title3)
@@ -44,8 +42,10 @@ struct RecordingView: View {
                     if !usingRecording {
                         Button("Use recording") {
                             withAnimation {
-                                loadingNewDescription = true
+                                //loadingNewDescription = true
+                                regenerating = true
                                 sheetTab = 0
+                                LogManager.shared.save(item: LogItem(name: "audioRecordingUpdateRequested", parameters: ["audio_transcription_update": "Requested", "user_id": instanceID]))
                                 addMessage(threadId: imageDescription.id)
                                 usingRecording = true
                             }
@@ -57,6 +57,9 @@ struct RecordingView: View {
                     }
                     
                 }
+                Divider()
+                    .padding(.vertical)
+                Transcript()
             }
         }
         .padding(.horizontal)
@@ -66,8 +69,12 @@ struct RecordingView: View {
     private func addMessage(threadId: String) {
         OpenAIHelpers.shared.addMessage(threadId: threadId, message: transcriptionPrompt + audioRecorder.transcription) {
             runThread(threadId: threadId)
+            LogManager.shared.save(item: LogItem(name: "addTranscriptionMessage", parameters: ["transcription" : audioRecorder.transcription, "user_id": instanceID]))
         } failure: { error in
+            regenError = true
+            isAlertPresented = true
             print("Failed to add message: \(error.localizedDescription)")
+            LogManager.shared.save(item: LogItem(name: "addMessageError", parameters: ["error" : error.localizedDescription]));
         }
     }
 
@@ -76,10 +83,16 @@ struct RecordingView: View {
             OpenAIHelpers.shared.pollForResult(threadId: threadId, runId: runId, messages: { _ in
                 getMessages(threadId: threadId)
             }, failure: { error in
+                regenError = true
+                isAlertPresented = true
                 print("Failed to poll for result: \(error.localizedDescription)")
+                LogManager.shared.save(item: LogItem(name: "pollResultError", parameters: ["error" : error.localizedDescription]));
             })
         } failure: { error in
+            regenError = true
+            isAlertPresented = true
             print("Failed to run thread: \(error.localizedDescription)")
+            LogManager.shared.save(item: LogItem(name: "runThreadError", parameters: ["error" : error.localizedDescription]));
         }
     }
 
@@ -87,7 +100,10 @@ struct RecordingView: View {
         OpenAIHelpers.shared.getMessages(threadId: threadId) { message in
             requestCompleted(description: message)
         } failure: { error in
+            regenError = true
+            isAlertPresented = true
             print("Failed to get messages: \(error.localizedDescription)")
+            LogManager.shared.save(item: LogItem(name: "getMessagesError", parameters: ["error" : error.localizedDescription]));
         }
     }
     
@@ -101,29 +117,37 @@ struct RecordingView: View {
 
             // Split the description into components
             let components = description.components(separatedBy: "%%%")
-            guard components.count == 4 else {
-                fatalError("Description content format is incorrect.")
+            print("There are \(components.count) components")
+            guard components.count == 3 else {
+                isAlertPresented = true
+                LogManager.shared.save(item: LogItem(name: "descriptionContentError", parameters: ["components": "\(components.count)"]))
+                return print("Description content format is incorrect.")
+                //fatalError("Description content format is incorrect.")
             }
             
             // Extract and format each component
             name = components[0].replacingOccurrences(of: "Title: ", with: "").trimmingCharacters(in: .whitespacesAndNewlines)
             currentDescriptive = components[1].replacingOccurrences(of: "Descriptive Description: ", with: "").trimmingCharacters(in: .whitespacesAndNewlines)
             currentCreative = components[2].replacingOccurrences(of: "Creative Description: ", with: "").trimmingCharacters(in: .whitespacesAndNewlines)
-            currentQuestions = components[3].trimmingCharacters(in: .whitespacesAndNewlines)
             
             imageDescription.name = name
             imageDescription.descriptiveDescription = currentDescriptive
             imageDescription.creativeDescription = currentCreative
-            imageDescription.questions = currentQuestions
             ImageManager.shared.save(item: imageDescription)
             
-            loadingNewDescription = false
+            LogManager.shared.save(item: LogItem(name: "artworkUpdatedAudio", parameters: ["descriptive": currentDescriptive, "creative":currentCreative, "title": name]))
+            
+            usingRecording = false
+            regenerating = false
+            
+            LogManager.shared.save(item: LogItem(name: "audioRecordingUpdateSuccessful", parameters: ["audio_transcription_update": "Successful", "user_id": instanceID]))
         }
     }
 }
 
 struct Transcript: View {
     @State private var showTranscript = false
+    @State private var currentTranscription = "No transcription yet"
     
     var body: some View {
         VStack(spacing: 20) {
@@ -150,34 +174,47 @@ struct Transcript: View {
             })
             if showTranscript {
                 
-                Text(audioRecorder.transcription.isEmpty ? "No transcription yet" : audioRecorder.transcription)
+                Text(currentTranscription)
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .lineSpacing(10)
                     .multilineTextAlignment(.leading)
-                
-                
             }
         }
-        .onReceive(audioRecorder.$transcription, perform: { isEmpty in
-            showTranscript.toggle()
-        })
+        .onReceive(audioRecorder.$transcription) { newTranscription in
+            currentTranscription = newTranscription.isEmpty ? "No transcription yet" : newTranscription
+        }
     }
 }
 
 enum RecorderStates {
-    case none, recording, existing, playing, stopped
+    case initial, preparation, recording, existing, playing
 }
 
 struct RecorderWidget: View {
-    
-    @State private var currentState: RecorderStates = .none
+    @State private var currentState: RecorderStates = .initial
     @State private var filename: String = ""
     @State private var accessibilityLabel: String = "Start recording"
+    @State private var countdown: Int = 3
+    @AccessibilityFocusState private var isCountdownFocused: Bool
     
     var imageDescription: ImageDescription
     
     private let root = "Mixed-Ability-Artwork/Descriptions"
     
+    private var displayText: String {
+        switch currentState {
+        case .initial:
+            return "Audio Recording"
+        case .preparation:
+            return "Get ready: \(countdown)"
+        case .recording:
+            return "Recording..."
+        case .existing:
+            return "Play recording"
+        case .playing:
+            return "Playing Recording..."
+        }
+    }
     
     init(imageDescription: ImageDescription) {
         self.imageDescription = imageDescription
@@ -195,118 +232,50 @@ struct RecorderWidget: View {
             audioRecorder.transcribeAudio(url: recordingURL)
         }
         else{
-            currentState = .none
+            currentState = .initial
         }
     }
     
     var body: some View {
         HStack {
-            //            if currentState == .none {
-            //                Text("Tap to start recording")
-            //                    .fontWeight(.semibold)
-            //                    .padding(.leading, 10)
-            //            } else if currentState == .recording {
-            //                Text("Recording...")
-            //                    .font(.system(size: 32, weight: .regular, design: .default))
-            //                    .padding(.leading, 10)
-            //                    .foregroundColor(.red)
-            //            } else if !audioRecorder.isRecording, currentState == .existing {
-            //                Text("Play Recording")
-            //                    .fontWeight(.semibold)
-            //                    .padding(.leading, 10)
-            //                    .padding(.trailing, 15)
-            //            }
-            //            else if audioPlayer.isPlaying {
-            //                Text("Playing Recording...")
-            //                    .fontWeight(.semibold)
-            //                    .padding(.leading, 10)
-            //                    .padding(.trailing, 15)
-            //            }
-            Text(currentState == .none ? "Tap to start recording" : currentState == .recording ? "Recording..." : (!audioRecorder.isRecording && currentState == .existing) ? "Play recording" : audioPlayer.isPlaying ? "Playing Recording..." : "Tap to start recording")
+            Text(displayText)
                 .fontWeight(.semibold)
                 .padding(.leading, 10)
                 .foregroundColor(currentState == .recording ? .red : .white)
             
             Spacer()
-            Button(action: {
-                withAnimation {
-                    let recordingURL = audioRecorder.getFileURL(filename: filename)
-                    if currentState == .none {
-                        accessibilityLabel = "Stop recording"
-                        audioRecorder.startRecording(fileName: imageDescription.id)
-                        if audioRecorder.isRecording {
-                            currentState = .recording
-                        }
-                    } else if currentState == .recording {
-                        accessibilityLabel = "Play recording"
-                        audioRecorder.stopRecording()
-                        currentState = .existing
-                        audioRecorder.transcribeAudio(url: recordingURL)
-                    } else if currentState == .existing {
-                        accessibilityLabel = "Stop playback"
-                        audioPlayer.playAudio(url: recordingURL)
-                        if audioPlayer.isPlaying {
-                            currentState = .playing
-                        }
-                    } else if currentState == .playing, audioPlayer.isPlaying{
-                        currentState = .existing
-                        audioPlayer.stopAudio()
-                    } else if currentState == .playing, !audioPlayer.isPlaying{
-                        currentState = .existing
-                    }
-                    else {
-                        currentState = .none
-                    }
-                }
-            })  {
-                ZStack {
-                    ZStack {
-                        Circle()
-                            .strokeBorder(.white, lineWidth: 3)
-                            .frame(width: 48, height: 48)
-                        if currentState == .recording || currentState == .none {
-                            Rectangle()
-                                .fill(.red)
-                                .clipShape(.rect(cornerRadius: currentState == .none ? 100 : 5, style: .continuous))
-                                .frame(width: currentState == .none ? 40 : 23, height: currentState == .none ? 40 : 23)
-                        } else {
-                            Image(systemName: currentState == .playing ? "stop.fill" : "play.fill")
-                                .imageScale(.large)
-                                .foregroundStyle(.red)
-                        }
-                        
-                    }
-                }
+            
+            Button(action: handleButtonAction) {
+                buttonContent(for: currentState)
             }
             .accessibilityLabel(accessibilityLabel)
-            .onReceive(audioPlayer.$isPlaying, perform: { isPlaying in
-                if !isPlaying, recordingExists(filename: filename) {
-                    currentState = .existing
-                    accessibilityLabel = "Play recording"
+            .onReceive(audioPlayer.$isPlaying) { isPlaying in
+                if !isPlaying {
+                    currentState = recordingExists(filename: filename) ? .existing : .initial
+                    accessibilityLabel = currentState == .existing ? "Play recording" : "Start recording"
                 }
-                if !isPlaying, !recordingExists(filename: filename) {
-                    currentState = .none
-                    accessibilityLabel = "Start recording"
-                }
-            })
-            if currentState == .existing || currentState == .playing  {
+            }
+            
+            if currentState == .existing {
                 Button(action: {
                     withAnimation {
                         deleteRecordingFile(filename: filename)
                         audioRecorder.transcription = ""
-                        currentState = .none
+                        if audioPlayer.isPlaying {
+                            audioPlayer.stopAudio()
+                        }
+                        currentState = .initial
+                        print("Current state: \(currentState)")
                         accessibilityLabel = "Start recording"
                     }
-                })  {
+                }) {
                     ZStack {
-                        ZStack {
-                            Circle()
-                                .strokeBorder(.white, lineWidth: 3)
-                                .frame(width: 48, height: 48)
-                            Image(systemName: "arrow.counterclockwise")
-                                .imageScale(.large)
-                                .foregroundStyle(.white)
-                        }
+                        Circle()
+                            .strokeBorder(.white, lineWidth: 3)
+                            .frame(width: 48, height: 48)
+                        Image(systemName: "arrow.counterclockwise")
+                            .imageScale(.large)
+                            .foregroundStyle(.white)
                     }
                 }
                 .accessibilityLabel("Re-record voice recording")
@@ -316,7 +285,7 @@ struct RecorderWidget: View {
         .padding(10)
         .frame(maxWidth: .infinity)
         .background(Color(uiColor: .secondarySystemGroupedBackground))
-        .clipShape(.rect(cornerRadius: 12, style: .continuous))
+        .clipShape(RoundedRectangle(cornerRadius: 12))
         .padding(.top)
     }
     
@@ -335,12 +304,118 @@ struct RecorderWidget: View {
                 try FileManager.default.removeItem(atPath: filePath)
             } catch {
                 print("Error deleting recording file: \(error.localizedDescription)")
+                LogManager.shared.save(item: LogItem(name: "deleteRecordingError", parameters: ["error" : error.localizedDescription]));
             }
         } else {
             print("Recording file does not exist.")
         }
     }
     
+    func startPreparation() {
+        if currentState != .preparation{
+            currentState = .preparation
+        }
+        var buf = 0.3
+        Timer.scheduledTimer(withTimeInterval: 0.1, repeats: true) { timer in
+            currentState = .preparation
+            buf -= 0.1
+            if buf <= 0 {
+                timer.invalidate()
+            }
+        }
+        countdown = 3
+        Timer.scheduledTimer(withTimeInterval: 1.0, repeats: true) { timer in
+            if countdown <= 0 {
+                UIAccessibility.post(notification: .announcement, argument: "Recording Started")
+                timer.invalidate()
+                buf = 1.0
+                Timer.scheduledTimer(withTimeInterval: 0.1, repeats: true) { timer in
+                    buf -= 0.1
+                    if buf <= 0 {
+                        timer.invalidate()
+                        startRecording()
+                    }
+                }
+            }
+            else{
+                currentState = .preparation
+                UIAccessibility.post(notification: .announcement, argument: "\(countdown)")
+                countdown -= 1
+            }
+        }
+    }
+
+    func startRecording() {
+        if currentState != .preparation{
+            currentState = .preparation
+        }
+        currentState = .recording
+        accessibilityLabel = "Stop recording"
+        audioRecorder.startRecording(fileName: imageDescription.id)
+    }
+    
+    func buttonContent(for state: RecorderStates) -> some View {
+        ZStack {
+            Circle()
+                .strokeBorder(.white, lineWidth: 3)
+                .frame(width: 48, height: 48)
+            
+            switch state {
+            case .recording:
+                Rectangle()
+                    .fill(.red)
+                    .cornerRadius(5)
+                    .frame(width: 23, height: 23)
+            case .playing:
+                Image(systemName: "stop.fill")
+                    .imageScale(.large)
+                    .foregroundStyle(.red)
+            case .existing:
+                Image(systemName: "play.fill")
+                    .imageScale(.large)
+                    .foregroundStyle(.red)
+            case .preparation:
+                Text("\(countdown)")
+                    .font(.system(size: 24, weight: .bold))
+                    .foregroundColor(.white)
+            default:
+                Rectangle()
+                    .fill(.red)
+                    .cornerRadius(100)
+                    .frame(width: 40, height: 40)
+            }
+        }
+    }
+    
+    private func handleButtonAction() {
+        withAnimation {
+            let recordingURL = audioRecorder.getFileURL(filename: filename)
+            switch currentState {
+            case .initial:
+                currentState = .preparation
+                audioRecorder.transcription = ""
+                startPreparation()
+            case .recording:
+                currentState = .existing
+                accessibilityLabel = "Play recording"
+                audioRecorder.stopRecording()
+                audioRecorder.transcribeAudio(url: recordingURL)
+                LogManager.shared.save(item: LogItem(name: "createdRecording", parameters: ["audio_recording": "created", "user_id": instanceID]))
+            case .existing:
+                currentState = .playing
+                accessibilityLabel = "Stop playback"
+                audioPlayer.playAudio(url: recordingURL)
+            case .playing:
+                currentState = .existing
+                if audioPlayer.isPlaying {
+                    audioPlayer.stopAudio()
+                }
+            default:
+                currentState = .initial
+                audioRecorder.transcription = ""
+            }
+        }
+    }
 }
 //
 //#Preview {

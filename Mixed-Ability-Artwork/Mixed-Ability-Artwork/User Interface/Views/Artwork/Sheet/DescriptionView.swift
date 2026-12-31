@@ -7,18 +7,23 @@
 
 import SwiftUI
 
-
 struct DescriptionView: View {
-    
-    @State private var descriptionTab = 0
-    
-    @Binding var loadingNewDescription: Bool
+    @Binding var imageDescription: ImageDescription
+    @Binding private var descriptionTab: Int
+    @Binding var regenerating: Bool
     @Binding var currentDescriptive: String
     @Binding var currentCreative: String
-    
-    var imageDescription: ImageDescription
-    
+        
     let pasteboard = UIPasteboard.general
+    let instanceID = LogManager.installID
+    
+    init(imageDescription: Binding<ImageDescription>, descriptionTab: Binding<Int>, regenerating: Binding<Bool>, currentDescriptive: Binding<String>, currentCreative: Binding<String>) {
+        _imageDescription = imageDescription
+        _descriptionTab = descriptionTab
+        _regenerating = regenerating
+        _currentDescriptive = currentDescriptive
+        _currentCreative = currentCreative
+    }
     
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
@@ -27,10 +32,31 @@ struct DescriptionView: View {
                 Text("Creative").tag(1)
             }
             .pickerStyle(SegmentedPickerStyle())
+            .onChange(of: descriptionTab, {
+                imageDescription.lastTab = descriptionTab
+                LogManager.shared.save(item: LogItem(name: "descriptionTabChanged", parameters: ["description_kind": descriptionTab == 0 ? "Descriptive" : "Creative", "artwork_title" : imageDescription.name  ?? "N/A","user_id": instanceID]))
+                ImageManager.shared.save(item: imageDescription)
+            })
             Text(descriptionTab == 0 ? currentDescriptive : currentCreative)
-                .redacted(reason: loadingNewDescription ?  .placeholder : [])
-                .lineSpacing(10)
+                .redacted(reason: regenerating ?  .placeholder : [])
+                .lineSpacing(5)
                 .padding(.top, 5)
+                .accessibilityAddTraits(.updatesFrequently)
+                .onChange(of: regenerating, { _, newValue in
+                    if (newValue == false) {
+                        UIAccessibility.post(notification: .announcement, argument: "Regeneration Complete. \(descriptionTab == 0 ? currentDescriptive : currentCreative)")
+                    }
+                })
+                .onAppear {
+                    var buf = 3.0
+                    Timer.scheduledTimer(withTimeInterval: 0.5, repeats: true) { timer in
+                        buf -= 0.5
+                        if buf <= 0 {
+                            timer.invalidate()
+                            UIAccessibility.post(notification: .announcement, argument: descriptionTab == 0 ? currentDescriptive : currentCreative)
+                        }
+                    }
+                }
             Button(action: {
                 withAnimation {
                     if descriptionTab == 0 {
@@ -41,11 +67,15 @@ struct DescriptionView: View {
                 }
             }) {
                 Label("Copy \(descriptionTab == 0 ? "Descriptive" : "Creative") Description", systemImage: "doc.on.doc")
+                    .padding(.horizontal, 10)
+                    .padding(.vertical, 8)
+                    .font(.caption)
+                    .fontWeight(.medium)
+                    .background(.regularMaterial, in: Capsule())
             }
-            .buttonStyle(SmallButtonStyle())
             .frame(maxWidth: .infinity, alignment: .center)
-            .disabled(loadingNewDescription)
-            .opacity(loadingNewDescription ? 0.5 : 1)
+            .disabled(regenerating)
+            .opacity(regenerating ? 0.5 : 1)
             .padding(.top)
             
         }

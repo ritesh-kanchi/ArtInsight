@@ -69,6 +69,6 @@ struct ButtonTabItemView: View {
         .accessibilityLabel(button.text)
         .accessibilityAddTraits(.isButton)
         .accessibilityAddTraits(active ? .isSelected : [])
-        .accessibilityValue("\(button.index + 1) of \(buttons.count)")
+        .accessibilityValue("\(button.text) Tab")
     }
 }

@@ -18,6 +18,8 @@ class ImageManager {
     
     static let shared = ImageManager()
     
+    private let descriptionsFile = "descriptions.txt"
+    
     // MARK: Initiazliation
     
     private init() {
@@ -32,7 +34,7 @@ class ImageManager {
         let name = item.name ?? ""
         let descriptiveDescription = item.descriptiveDescription
         let creativeDescription = item.creativeDescription
-        let questions = item.questions
+        let lastTab = item.lastTab
         let author = item.author ?? ""
         let dateTaken = dateFormatter.string(from: item.dateTaken ?? Date())
 
@@ -43,7 +45,7 @@ class ImageManager {
         let imageURL = getImageURL(for: fileName)
         let descriptiveURL = getDescriptiveDescriptionURL(for: fileName)
         let creativeURL = getCreativeDescriptionURL(for: fileName)
-        let questionsURL = getQuestionsURL(for: fileName)
+        let lastTabURL = getLastTabURL(for: fileName)
         let authorURL = getAuthorURL(for: fileName)
         let dateURL = getDateURL(for: fileName)
         
@@ -52,14 +54,59 @@ class ImageManager {
             try name.write(to: nameURL, atomically: true, encoding: .utf8)
             try descriptiveDescription.write(to: descriptiveURL, atomically: true, encoding: .utf8)
             try creativeDescription.write(to: creativeURL, atomically: true, encoding: .utf8)
-            try questions.write(to: questionsURL, atomically: true, encoding: .utf8)
+            try String(lastTab).write(to: lastTabURL, atomically: true, encoding: .utf8)
             try author.write(to: authorURL, atomically: true, encoding: .utf8)
             try dateTaken.write(to: dateURL, atomically: true, encoding: .utf8)
 
             print("Saved image and description to \(root)/\(fileName)")
+            print("lastTab: \(lastTab)")
         } catch {
             print("Failed to save image and description: \(error)")
         }
+    }
+    
+    func generateDescriptions() {
+        let fileURL = getFileURL(for: descriptionsFile)
+        let images: [ImageDescription] = getAllImageDescriptions()
+        
+        do {
+            var entries = ""
+            for image in images {
+                guard let name = image.name, let dateTaken = image.dateTaken else {
+                    continue
+                }
+                
+                let date = dateFormatter.string(from: dateTaken)
+                let imgEntry = """
+                Image ID: \(image.id)
+                Name: \(name)
+                Date Taken: \(date)
+                Descriptive: \(image.descriptiveDescription)
+                Creative: \(image.creativeDescription)
+                ------------------------------
+                
+                """
+                entries.append(imgEntry)
+            }
+            
+            try entries.write(to: fileURL, atomically: true, encoding: .utf8)
+        } catch {
+            print("Error writing to file: \(error.localizedDescription)")
+        }
+    }
+
+    func getDescriptionsFileURL() -> URL? {
+        generateDescriptions()
+        let fileURL = getFileURL(for: descriptionsFile)
+        if FileManager.default.fileExists(atPath: fileURL.path) {
+            return fileURL
+        }
+        return nil
+    }
+    
+    
+    private func getFileURL(for filename: String) -> URL {
+        return getDocumentsDirectory().appendingPathComponent("\(root)/\(filename)")
     }
     
     func getImageDescription(fileName: String) -> ImageDescription? {
@@ -67,7 +114,7 @@ class ImageManager {
         let nameURL = getNameURL(for: fileName)
         let descriptiveURL = getDescriptiveDescriptionURL(for: fileName)
         let creativeURL = getCreativeDescriptionURL(for: fileName)
-        let questionsURL = getQuestionsURL(for: fileName)
+        let lastTabURL = getLastTabURL(for: fileName)
         let authorURL = getAuthorURL(for: fileName)
         let dateURL = getDateURL(for: fileName)
         
@@ -75,31 +122,33 @@ class ImageManager {
             return nil
         }
         
-        guard let name = try? String(contentsOf: nameURL) else {
+        guard let name = try? String(contentsOf: nameURL, encoding: .utf8) else {
             return nil
         }
         
-        guard let author = try? String(contentsOf: authorURL) else {
+        guard let author = try? String(contentsOf: authorURL, encoding: .utf8) else {
             return nil
         }
         
-        guard let dateTaken = try? dateFormatter.date(from: String(contentsOf: dateURL)) else {
+        guard let dateTaken = try? dateFormatter.date(from: String(contentsOf: dateURL, encoding: .utf8)) else {
             return nil
         }
         
-        guard let descriptiveDescription = try? String(contentsOf: descriptiveURL) else {
+        guard let descriptiveDescription = try? String(contentsOf: descriptiveURL, encoding: .utf8) else {
             return nil
         }
         
-        guard let creativeDescription = try? String(contentsOf: creativeURL) else {
+        guard let creativeDescription = try? String(contentsOf: creativeURL, encoding: .utf8) else {
             return nil
         }
         
-        guard let questions = try? String(contentsOf: questionsURL) else {
+        guard let lastTab = try? Int(String(contentsOf: lastTabURL, encoding: String.Encoding.utf8)) else {
             return nil
         }
         
-        return ImageDescription(id: fileName, uiImage: uiImage, descriptiveDescription: descriptiveDescription, creativeDescription: creativeDescription, questions: questions, name: name, author: author, dateTaken: dateTaken)
+        print("lastTab: \(lastTab)")
+        
+        return ImageDescription(id: fileName, uiImage: uiImage, descriptiveDescription: descriptiveDescription, creativeDescription: creativeDescription, lastTab: lastTab, name: name, author: author, dateTaken: dateTaken)
     }
     
     func getAllImageDescriptions() -> [ImageDescription] {
@@ -160,9 +209,9 @@ class ImageManager {
         return getDocumentsDirectory().appendingPathComponent("\(root)/\(filename)/creativeDescription.txt")
     }
     
-    private func getQuestionsURL(for filename: String) -> URL
+    private func getLastTabURL(for filename: String) -> URL
     {
-        return getDocumentsDirectory().appendingPathComponent("\(root)/\(filename)/questions.txt")
+        return getDocumentsDirectory().appendingPathComponent("\(root)/\(filename)/lastTab.txt")
     }
     
     func createDirIfNeeded(for filename: String) {
