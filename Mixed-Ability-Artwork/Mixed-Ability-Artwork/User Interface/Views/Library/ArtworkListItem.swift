@@ -25,7 +25,7 @@ struct ArtworkListItem: View {
                     .clipShape(.rect(cornerRadius: 4, style: .continuous))
                     .overlay {
                         RoundedRectangle(cornerRadius: 8, style: .continuous)
-                            .stroke(.white.opacity(0.1), lineWidth: 1)
+                            .stroke(.primary.opacity(0.1), lineWidth: 1)
                     }
                     .accessibilityLabel("An image titled \(imageDescription.name!)")
                 VStack(alignment: .leading, spacing: 5) {

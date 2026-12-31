@@ -62,7 +62,7 @@ struct ButtonTabItemView: View {
             .frame(height: 50)
             .frame(maxWidth: active ? .infinity : 70)
             .padding(.horizontal, active ? 10 : 0)
-            .foregroundStyle(active ? button.foreColor : .white)
+            .foregroundStyle(active ? button.foreColor : .primary)
             .fontWeight(.semibold)
             // Glass isn't part of the accessibility shape (the old solid
             // background was), so VoiceOver's frame shrank to the icon and

@@ -65,11 +65,9 @@ struct ArtworkBottomSheet: View {
         .interactiveDismissDisabled()
         .accessibilityAddTraits(.isModal)
         .padding(.top, 30)
-        .foregroundStyle(.white)
         .presentationDetents(regenerating ? [.small] : detents, selection: $selectedDetent)
         // No custom background or corner radius: the system sheet renders as
         // Liquid Glass with corners concentric to the device.
-        .preferredColorScheme(.dark)
         .onDisappear(perform: {
             withAnimation {
                 dismiss()

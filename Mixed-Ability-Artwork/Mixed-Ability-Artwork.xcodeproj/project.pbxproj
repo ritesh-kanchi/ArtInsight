@@ -7,6 +7,11 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		5A1C0D012F00000000A1000A /* ArtworkGrid.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5A1C0D012F00000000A1000B /* ArtworkGrid.swift */; };
+		5A1C0D012F00000000A10001 /* ArtworkStorage.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5A1C0D012F00000000A10002 /* ArtworkStorage.swift */; };
+		5A1C0D012F00000000A10003 /* PhotoLibraryService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5A1C0D012F00000000A10004 /* PhotoLibraryService.swift */; };
+		5A1C0D012F00000000A10005 /* PhotoLibraryImport.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5A1C0D012F00000000A10006 /* PhotoLibraryImport.swift */; };
+		5A1C0D012F00000000A10007 /* ArtworkStorageMigrationTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5A1C0D012F00000000A10008 /* ArtworkStorageMigrationTests.swift */; };
 		005C0B9C2BEBF4B8009704DD /* CachedImageManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = 005C0B8A2BEBF4B8009704DD /* CachedImageManager.swift */; };
 		005C0B9D2BEBF4B8009704DD /* Camera.swift in Sources */ = {isa = PBXBuildFile; fileRef = 005C0B8B2BEBF4B8009704DD /* Camera.swift */; };
 		005C0B9E2BEBF4B8009704DD /* CameraApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 005C0B8C2BEBF4B8009704DD /* CameraApp.swift */; };
@@ -119,6 +124,11 @@
 /* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
+		5A1C0D012F00000000A1000B /* ArtworkGrid.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ArtworkGrid.swift; sourceTree = "<group>"; };
+		5A1C0D012F00000000A10002 /* ArtworkStorage.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ArtworkStorage.swift; sourceTree = "<group>"; };
+		5A1C0D012F00000000A10004 /* PhotoLibraryService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PhotoLibraryService.swift; sourceTree = "<group>"; };
+		5A1C0D012F00000000A10006 /* PhotoLibraryImport.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PhotoLibraryImport.swift; sourceTree = "<group>"; };
+		5A1C0D012F00000000A10008 /* ArtworkStorageMigrationTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ArtworkStorageMigrationTests.swift; sourceTree = "<group>"; };
 		005C0B8A2BEBF4B8009704DD /* CachedImageManager.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = CachedImageManager.swift; sourceTree = "<group>"; };
 		005C0B8B2BEBF4B8009704DD /* Camera.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = Camera.swift; sourceTree = "<group>"; };
 		005C0B8C2BEBF4B8009704DD /* CameraApp.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = CameraApp.swift; sourceTree = "<group>"; };
@@ -296,6 +306,7 @@
 			children = (
 				008157E82BFFE9840058E13E /* ImageManager.swift */,
 				008157EB2BFFEA180058E13E /* ImageDescription.swift */,
+				5A1C0D012F00000000A10002 /* ArtworkStorage.swift */,
 			);
 			path = Images;
 			sourceTree = "<group>";
@@ -352,6 +363,7 @@
 			isa = PBXGroup;
 			children = (
 				00A4A2892BE556CF002B902E /* Mixed_Ability_ArtworkTests.swift */,
+				5A1C0D012F00000000A10008 /* ArtworkStorageMigrationTests.swift */,
 			);
 			path = "Mixed-Ability-ArtworkTests";
 			sourceTree = "<group>";
@@ -392,8 +404,17 @@
 			children = (
 				A68927D82D3E3D10000C3717 /* Logging */,
 				008157E72BFFE9750058E13E /* Images */,
+				5A1C0D012F00000000A10009 /* Photos */,
 			);
 			path = Data;
+			sourceTree = "<group>";
+		};
+		5A1C0D012F00000000A10009 /* Photos */ = {
+			isa = PBXGroup;
+			children = (
+				5A1C0D012F00000000A10004 /* PhotoLibraryService.swift */,
+			);
+			path = Photos;
 			sourceTree = "<group>";
 		};
 		2817B6E62C64B91C00616815 /* Internal */ = {
@@ -431,6 +452,7 @@
 				285B773F2C56DF8B0092C02B /* ButtonStyles.swift */,
 				285B77402C56DF8B0092C02B /* Extensions.swift */,
 				285B77412C56DF8B0092C02B /* Variables.swift */,
+				5A1C0D012F00000000A10006 /* PhotoLibraryImport.swift */,
 			);
 			path = Shared;
 			sourceTree = "<group>";
@@ -480,6 +502,7 @@
 			isa = PBXGroup;
 			children = (
 				285B77512C56DF8B0092C02B /* ArtworkList.swift */,
+				5A1C0D012F00000000A1000B /* ArtworkGrid.swift */,
 				285B77522C56DF8B0092C02B /* ArtworkListItem.swift */,
 				285B77532C56DF8B0092C02B /* LibraryView.swift */,
 				285B77542C56DF8B0092C02B /* SearchView.swift */,
@@ -738,6 +761,7 @@
 				285B77682C56DF8B0092C02B /* PhotoInsightView.swift in Sources */,
 				285B77602C56DF8B0092C02B /* DescriptionView.swift in Sources */,
 				285B776B2C56DF8B0092C02B /* ArtworkListItem.swift in Sources */,
+				5A1C0D012F00000000A1000A /* ArtworkGrid.swift in Sources */,
 				A696892F2C60B8C1006EFF92 /* ArtworkNavbar.swift in Sources */,
 				A68927DB2D3E3D20000C3717 /* LogManager.swift in Sources */,
 				00D07D642C07A66E0035CFEC /* OpenAI+Codable.swift in Sources */,
@@ -759,6 +783,9 @@
 				005C0BA42BEBF4B8009704DD /* PhotoCollectionView.swift in Sources */,
 				005C0BBB2BFBDBF8009704DD /* OpenAIService.swift in Sources */,
 				008157E92BFFE9840058E13E /* ImageManager.swift in Sources */,
+				5A1C0D012F00000000A10001 /* ArtworkStorage.swift in Sources */,
+				5A1C0D012F00000000A10003 /* PhotoLibraryService.swift in Sources */,
+				5A1C0D012F00000000A10005 /* PhotoLibraryImport.swift in Sources */,
 				285B77622C56DF8B0092C02B /* RecordingView.swift in Sources */,
 				285B775D2C56DF8B0092C02B /* ButtonStyles.swift in Sources */,
 				005C0BA02BEBF4B8009704DD /* DataModel.swift in Sources */,
@@ -772,6 +799,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				00A4A28A2BE556CF002B902E /* Mixed_Ability_ArtworkTests.swift in Sources */,
+				5A1C0D012F00000000A10007 /* ArtworkStorageMigrationTests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -945,6 +973,7 @@
 				INFOPLIST_KEY_CFBundleDisplayName = "Art Insight";
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.utilities";
 				INFOPLIST_KEY_NSCameraUsageDescription = "Allow access to your camera to take photos of artwork and generate AI descriptions";
+				INFOPLIST_KEY_NSPhotoLibraryAddUsageDescription = "Allow Art Insight to save pictures of artwork to your Photos library.";
 				INFOPLIST_KEY_NSMicrophoneUsageDescription = "Accessibility feature for blind and low-vision families to modify the AI generated description of an image to enhance discussion regarding children's artwork.";
 				INFOPLIST_KEY_NSPhotoLibraryUsageDescription = "Allow access to your photo library to save photos and AI descriptions for later use";
 				INFOPLIST_KEY_NSSpeechRecognitionUsageDescription = "Allow access for speech recognition to be used to update enhanced artwork understanding.";
@@ -991,6 +1020,7 @@
 				INFOPLIST_KEY_CFBundleDisplayName = "Art Insight";
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.utilities";
 				INFOPLIST_KEY_NSCameraUsageDescription = "Allow access to your camera to take photos of artwork and generate AI descriptions";
+				INFOPLIST_KEY_NSPhotoLibraryAddUsageDescription = "Allow Art Insight to save pictures of artwork to your Photos library.";
 				INFOPLIST_KEY_NSMicrophoneUsageDescription = "Accessibility feature for blind and low-vision families to modify the AI generated description of an image to enhance discussion regarding children's artwork.";
 				INFOPLIST_KEY_NSPhotoLibraryUsageDescription = "Allow access to your photo library to save photos and AI descriptions for later use";
 				INFOPLIST_KEY_NSSpeechRecognitionUsageDescription = "Allow access for speech recognition to be used to update enhanced artwork understanding.";

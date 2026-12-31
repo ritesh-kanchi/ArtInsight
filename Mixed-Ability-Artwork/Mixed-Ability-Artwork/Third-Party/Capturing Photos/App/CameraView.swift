@@ -116,10 +116,12 @@ struct CameraView: View {
             }
             .sensoryFeedback(.impact(weight: .medium), trigger: photoTaken)
             Spacer()
-            // Reserved for photo import, so the shutter stays centered.
-            Color.clear
-                .frame(width: 64, height: 64)
-                .accessibilityHidden(true)
+            // Imported photos take the same path as captured ones.
+            PhotoLibraryImportButton(systemImage: "photo.badge.plus") { image in
+                didCapturePhoto?(image)
+            }
+            .labelStyle(.iconOnly)
+            .buttonStyle(CaptureGlassButtonStyle())
         }
     }
 }
@@ -191,7 +193,7 @@ extension CameraView {
         }
         .padding(3)
         // A dark tint keeps the numbers legible over bright paper.
-        .glassEffect(.regular.tint(.black.opacity(0.4)).interactive(), in: .capsule)
+        .glassEffect(.regular.tint(.black.opacity(0.6)).interactive(), in: .capsule)
         .sensoryFeedback(.selection, trigger: activePreset)
         // One adjustable control for VoiceOver: swipe up or down to zoom,
         // since pinching isn't available with VoiceOver on.
@@ -205,6 +207,19 @@ extension CameraView {
             @unknown default: break
             }
         }
+    }
+}
+
+/// A 64-point glass circle, matching the library thumbnail across the shutter.
+private struct CaptureGlassButtonStyle: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .font(.title3)
+            .fontWeight(.semibold)
+            .foregroundStyle(.white)
+            .frame(width: 64, height: 64)
+            .glassEffect(.regular.interactive(), in: .circle)
+            .contentShape([.interaction, .accessibility], .circle)
     }
 }
 

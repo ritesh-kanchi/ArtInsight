@@ -41,6 +41,10 @@ struct ArtworkNavbar: View {
     
     @Environment(\.usesToolbarRail) private var usesToolbarRail
     
+    @State private var isSavingToPhotos = false
+    @State private var photoSaveResult: PhotoSaveResult?
+    @AccessibilityFocusState private var isOptionsMenuFocused: Bool
+    
     var body: some View {
         HStack(alignment: .center) {
             // On iPhone Duo's outer display, Close and Options move to the rail (see toolbar below).
@@ -49,7 +53,7 @@ struct ArtworkNavbar: View {
                     Image(systemName: "chevron.left")
                         .font(.title3)
                         .fontWeight(.semibold)
-                        .foregroundStyle(.white)
+                        .foregroundStyle(Color.primary)
                         .frame(width: 44, height: 44)
                         .glassEffect(.regular.interactive(), in: .circle)
                 }
@@ -60,12 +64,15 @@ struct ArtworkNavbar: View {
             }
             Spacer()
             
-            if(!regenerating) {
+            if let photoSaveResult, !regenerating {
+                PhotoSaveStatusView(result: photoSaveResult)
+                    .transition(.opacity)
+            } else if(!regenerating) {
                 VStack(alignment: .center, spacing: 2) {
                     HStack {
                         Text(name.replacingOccurrences(of: "-", with: " "))
                         .font(imageDescription.author != nil && !imageDescription.author!.isEmpty ? .subheadline : .headline)
-                        .foregroundStyle(.white)
+                        .foregroundStyle(Color.primary)
                         .fontWeight(.semibold)
                         .accessibilityAddTraits(.isHeader)
                     }
@@ -87,11 +94,12 @@ struct ArtworkNavbar: View {
                     Image(systemName: "ellipsis")
                         .font(.title3)
                         .fontWeight(.semibold)
-                        .foregroundStyle(.white)
+                        .foregroundStyle(Color.primary)
                         .frame(width: 44, height: 44)
                         .glassEffect(.regular.interactive(), in: .circle)
                 }
                 .accessibilityLabel("Options Menu")
+                .accessibilityFocused($isOptionsMenuFocused)
             }
         }
         // On the HStack rather than the menu, so sharing works from either menu.
@@ -117,7 +125,7 @@ struct ArtworkNavbar: View {
         }
         .padding(.horizontal, 10)
         .padding(.vertical, 2)
-        .background(LinearGradient(colors: [.black, .black, .clear], startPoint: .top, endPoint: .bottom)).sheet(isPresented: $openEditView, onDismiss: {
+        .background(LinearGradient(colors: [Color(.systemBackground), Color(.systemBackground), .clear], startPoint: .top, endPoint: .bottom)).sheet(isPresented: $openEditView, onDismiss: {
             openEditView = false
             sheetPresent = true
         }) {
@@ -141,6 +149,12 @@ struct ArtworkNavbar: View {
         }
         .disabled(regenerating)
         
+        Button(action: saveToPhotos) {
+            Label(isSavingToPhotos ? "Saving to Photos…" : "Save to Photos", systemImage: "square.and.arrow.down")
+        }
+        .disabled(regenerating || isSavingToPhotos)
+        .accessibilityHint("Adds this artwork's picture to your Photos library.")
+        
         Button(action: {
             withAnimation {
                 openEditView = true
@@ -156,7 +170,7 @@ struct ArtworkNavbar: View {
             withAnimation {
                 regenerating = true
                 LogManager.shared.save(item: LogItem(name: "regenerationRequested", parameters: ["description_regeneration": "Requested", "user_id": instanceID]))
-                addMessage(threadId: imageDescription.id)
+                regenerate()
             }
         }) {
             Label(regenerating ? "Regenerating..." : "Regenerate Content", systemImage: "arrow.triangle.2.circlepath")
@@ -174,6 +188,37 @@ struct ArtworkNavbar: View {
         sheetPresent = false
         done()
         dismiss()
+    }
+    
+    private func saveToPhotos() {
+        guard !isSavingToPhotos else { return }
+        isSavingToPhotos = true
+        let image = imageDescription.uiImage
+        let fileURL = ImageManager.shared.imageFileURL(for: imageDescription.id)
+        Task { @MainActor in
+            let result: PhotoSaveResult
+            do {
+                try await PhotoLibrarySaver.save(image: image, fileURL: fileURL)
+                result = .saved
+                LogManager.shared.save(item: LogItem(name: "artworkSavedToPhotos", parameters: ["result": "saved", "user_id": instanceID]))
+            } catch {
+                let saveError = error as? PhotoSaveError ?? .saveFailed(underlying: error)
+                result = .failed(saveError)
+                LogManager.shared.save(item: LogItem(name: "artworkSavedToPhotos", parameters: ["result": "failed", "error": saveError.localizedDescription, "user_id": instanceID]))
+            }
+            isSavingToPhotos = false
+            withAnimation { photoSaveResult = result }
+            // Return focus to the menu the person used, then speak the outcome. A high-priority
+            // announcement isn't cut off by the focus change.
+            isOptionsMenuFocused = true
+            AccessibilityAnnouncer.announce(result.announcement)
+            
+            // Failures stay up longer so there's time to read them.
+            try? await Task.sleep(for: result.isSuccess ? .seconds(3) : .seconds(8))
+            if photoSaveResult == result {
+                withAnimation { photoSaveResult = nil }
+            }
+        }
     }
     
     private func done() {
@@ -230,6 +275,87 @@ struct ActivityViewController: UIViewControllerRepresentable {
     }
 }
 
+
+/// The outcome of "Save to Photos", shown briefly in place of the title.
+enum PhotoSaveResult: Equatable {
+    case saved
+    case failed(PhotoSaveError)
+    
+    var isSuccess: Bool { self == .saved }
+    
+    var announcement: String {
+        switch self {
+        case .saved:
+            return "Saved to Photos."
+        case .failed(let error):
+            return "Couldn't save to Photos. \(error.localizedDescription)"
+        }
+    }
+    
+    static func == (lhs: PhotoSaveResult, rhs: PhotoSaveResult) -> Bool {
+        switch (lhs, rhs) {
+        case (.saved, .saved): return true
+        case (.failed(let a), .failed(let b)): return a.localizedDescription == b.localizedDescription
+        default: return false
+        }
+    }
+}
+
+/// A short status capsule for the Save to Photos result. Offers Open Settings when access is off.
+struct PhotoSaveStatusView: View {
+    let result: PhotoSaveResult
+    
+    @Environment(\.openURL) private var openURL
+    
+    var body: some View {
+        switch result {
+        case .saved:
+            statusLabel("Saved to Photos", systemImage: "checkmark.circle.fill")
+                .statusCapsule()
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel("Saved to Photos")
+        case .failed(let error) where error.canOpenSettings:
+            Button {
+                if let url = URL(string: UIApplication.openSettingsURLString) {
+                    openURL(url)
+                }
+            } label: {
+                statusLabel("Allow in Settings", systemImage: "exclamationmark.triangle.fill")
+                    .statusCapsule()
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel("Couldn't save to Photos. Open Settings")
+            .accessibilityHint("Opens Settings so you can let Art Insight add photos.")
+        case .failed:
+            statusLabel("Couldn't Save", systemImage: "exclamationmark.triangle.fill")
+                .statusCapsule()
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel("Couldn't save to Photos")
+        }
+    }
+}
+
+/// A label whose icon is hidden from VoiceOver. The checkmark symbol would otherwise read "Selected".
+private func statusLabel(_ title: String, systemImage: String) -> some View {
+    Label {
+        Text(title)
+    } icon: {
+        Image(systemName: systemImage)
+            .accessibilityHidden(true)
+    }
+}
+
+private extension View {
+    func statusCapsule() -> some View {
+        self
+            .font(.subheadline)
+            .fontWeight(.semibold)
+            .foregroundStyle(Color.primary)
+            .padding(.vertical, 10)
+            .padding(.horizontal, 16)
+            .glassEffect(in: .capsule)
+    }
+}
 
 struct ImageWrapper: Identifiable {
     let id = UUID()

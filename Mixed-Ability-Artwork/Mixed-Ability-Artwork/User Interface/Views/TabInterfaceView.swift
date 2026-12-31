@@ -8,33 +8,36 @@
 import SwiftUI
 
 struct TabInterfaceView: View {
-    
-    @State private var selectedTab = 1
-    @State private var artworks: [ImageDescription]
+
+    @State private var selectedTab: Int
+    @State private var artworks: [ImageDescription] = []
     /// An artwork opened by an App Intent (Siri, Shortcuts, or Spotlight).
     @State private var routedArtwork: ImageDescription?
 
     private let router = AppRouter.shared
-    
+
     @Environment(\.usesToolbarRail) private var usesToolbarRail
-    
-    init() {
-        artworks = ImageManager.shared.getAllImageDescriptions()
+
+    /// - Parameter initialTab: 0 for the Library, 1 for the camera (the default).
+    init(initialTab: Int = 1) {
+        _selectedTab = State(initialValue: initialTab)
     }
-    
+
     var body: some View {
         NavigationStack {
             TabView(selection: $selectedTab) {
+                // The Library supplies its own title and toolbar to this stack.
                 LibraryView(selectedTab: $selectedTab, artworks: $artworks)
                     .tag(0)
-                    .navigationBarHiddenOffRail()
-                    .navigationTitleOffRail("Library")
+                // The camera stays dark in both appearances, like the system Camera app.
                 CameraContainerView(selectedTab: $selectedTab, artworks: $artworks)
                     // Each page is hosted separately, so the camera can only
                     // run edge to edge if the page itself ignores safe areas.
                     .ignoresSafeArea()
+                    .background(.black)
+                    .foregroundStyle(.white)
+                    .environment(\.colorScheme, .dark)
                     .tag(1)
-                    .navigationBarHiddenOffRail()
                     .navigationTitleOffRail("Capture")
             }
             .tabViewStyle(.page(indexDisplayMode: .never))
@@ -42,13 +45,18 @@ struct TabInterfaceView: View {
             // trailing inset, and a paging TabView that ignores horizontal insets
             // shifts its pages, clipping the library's leading edge.
             .ignoresSafeArea(.all, edges: .vertical)
-            .background(.black)
-            .foregroundStyle(.white)
-            // Shown only where the bar is iPhone Duo's rail, which holds each
-            // page's toolbar items; everywhere else the pages draw their own.
-            .navigationBarHidden(!usesToolbarRail)
+            // The bar belongs to the Library. The camera page draws its own
+            // floating controls and stays full-bleed, except on iPhone Duo's
+            // rail, where its toolbar items live in the bar.
+            .toolbar(selectedTab == 0 || usesToolbarRail ? .visible : .hidden, for: .navigationBar)
             .navigationDestination(item: $routedArtwork) { artwork in
                 ArtworkDetailView(imageDescription: artwork, showSave: false)
+            }
+        }
+        .task {
+            // Load (and migrate) the library off the main thread instead of blocking launch.
+            if let loaded = try? await ImageManager.shared.loadAllArtworks() {
+                artworks = loaded
             }
         }
         .onChange(of: router.pendingDestination, initial: true) { oldValue, newValue in
@@ -74,18 +82,24 @@ struct TabInterfaceView: View {
             selectedTab = 1
             announceScreenChange()
         case .library:
-            artworks = ImageManager.shared.getAllImageDescriptions()
             selectedTab = 0
+            Task { await reloadArtworks() }
             announceScreenChange()
         case .artwork(let id):
-            artworks = ImageManager.shared.getAllImageDescriptions()
             selectedTab = 0
-            guard let artwork = ImageManager.shared.getImageDescription(fileName: id) else { return }
             Task {
+                await reloadArtworks()
+                guard let artwork = try? await ImageManager.shared.loadArtwork(id: id) else { return }
                 // Let any closing navigation finish before pushing the artwork.
                 if hadOpenContent { try? await Task.sleep(for: .milliseconds(600)) }
                 routedArtwork = artwork
             }
+        }
+    }
+
+    private func reloadArtworks() async {
+        if let loaded = try? await ImageManager.shared.loadAllArtworks() {
+            artworks = loaded
         }
     }
 

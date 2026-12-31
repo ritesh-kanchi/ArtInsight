@@ -50,7 +50,6 @@ struct ArtworkDetailView: View {
         GeometryReader { proxy in
             VStack {
                 ArtworkNavbar(imageDescription: $imageDescription, name: $name, isAlertPresented: $isAlertPresented, regenError: $regenError, sheetPresent: $sheetPresent, currentDescriptive: $currentDescriptive, currentCreative: $currentCreative, descriptionTab: $descriptionTab, regenerating: $regenerating, usingRecording: $usingRecording, openEditView: $openEditView, toDelete: $toDelete, author: $author, date: $date)
-                    .toolbarColorScheme(.dark)
                 ArtworkImage(regenerating: $regenerating, image: imageDescription.image)
                     .layoutPriority(1)
                     .sheet(isPresented: $sheetPresent) {
@@ -82,7 +81,7 @@ struct ArtworkDetailView: View {
             sheetPresent = false
             dismiss()
         }
-        .background(.black)
+        .background(Color(.systemBackground))
         .navigationBarBackButtonHidden(true)
         .overlay(content: {
             if (regenerating) {
@@ -92,7 +91,6 @@ struct ArtworkDetailView: View {
                 VStack(alignment: .center, spacing: 10) {
                     HStack(spacing: 10) {
                         ProgressView()
-                            .progressViewStyle(CircularProgressViewStyle(tint: .white))
                             .controlSize(.regular)
                         Text(regenerating && usingRecording ? "Updating..." : "Regenerating...")
                             .font(.headline)
@@ -133,7 +131,7 @@ struct ArtworkDetailView: View {
                     }) {
                         Text("Cancel")
                             .font(.footnote)
-                            .foregroundStyle(.white)
+                            .foregroundStyle(Color.primary)
                     }
                     .buttonStyle(.glass)
                     Spacer()

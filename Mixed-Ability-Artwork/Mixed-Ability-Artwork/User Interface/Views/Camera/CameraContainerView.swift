@@ -17,6 +17,9 @@ struct CameraContainerView: View {
     
     @AccessibilityFocusState private var isHeaderFocused: Bool
     
+    /// iPhone Duo's outer display: screen controls belong on the system rail.
+    @Environment(\.usesToolbarRail) private var usesToolbarRail
+    
     /// Stand-in camera feed for Xcode previews.
     var previewFeed: Image? = nil
     
@@ -33,6 +36,7 @@ struct CameraContainerView: View {
                     .accessibilityAddTraits(.isHeader)
                     .accessibilityFocused($isHeaderFocused)
                 Spacer()
+                if !usesToolbarRail {
                 NavigationLink(destination: InternalView()) {
                     Image(systemName: "gear")
                         .font(.title3)
@@ -43,6 +47,7 @@ struct CameraContainerView: View {
                 }
                 .buttonStyle(.plain)
                 .accessibilityLabel("Development")
+                }
             }
             .padding(.horizontal)
             .padding(.top, 4)
@@ -57,6 +62,16 @@ struct CameraContainerView: View {
                     .ignoresSafeArea(edges: [.top, .horizontal])
                     .allowsHitTesting(false)
                     .accessibilityHidden(true)
+            }
+        }
+        .toolbar {
+            if usesToolbarRail {
+                ToolbarItem(placement: .topBarTrailing) {
+                    NavigationLink(destination: InternalView()) {
+                        Label("Development", systemImage: "gear")
+                    }
+                    .tint(.yellow)
+                }
             }
         }
         // Always dark, like the Camera app, whatever the system appearance:
