@@ -39,24 +39,25 @@ struct ArtworkNavbar: View {
     
     @State private var imageWrapper: ImageWrapper?
     
+    @Environment(\.usesToolbarRail) private var usesToolbarRail
+    
     var body: some View {
         HStack(alignment: .center) {
-            Button(action: {
-                sheetPresent = false
-                done()
-                dismiss()
-            }) {
-                Image(systemName: "chevron.left")
-                    .font(.title3)
-                    .fontWeight(.semibold)
-                    .foregroundStyle(.white)
-                    .frame(width: 44, height: 44)
-                    .glassEffect(.regular.interactive(), in: .circle)
+            // On iPhone Duo's outer display, Close and Options move to the rail (see toolbar below).
+            if !usesToolbarRail {
+                Button(action: close) {
+                    Image(systemName: "chevron.left")
+                        .font(.title3)
+                        .fontWeight(.semibold)
+                        .foregroundStyle(.white)
+                        .frame(width: 44, height: 44)
+                        .glassEffect(.regular.interactive(), in: .circle)
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel(closeLabel)
+                .disabled(regenerating)
+                .opacity(regenerating ? 0.5 : 1)
             }
-            .buttonStyle(.plain)
-            .accessibilityLabel("Close \(imageDescription.name ?? "") Artwork")
-            .disabled(regenerating)
-            .opacity(regenerating ? 0.5 : 1)
             Spacer()
             
             if(!regenerating) {
@@ -79,58 +80,40 @@ struct ArtworkNavbar: View {
                 }
             }
             Spacer()
-            Menu {
-                Button(action: {
-                    sheetPresent = false
-                    self.imageWrapper = ImageWrapper(text: descriptionTab == 0 ? currentDescriptive : currentCreative, image: imageDescription.uiImage)
-                    LogManager.shared.save(item: LogItem(name: "artworkShared", parameters: ["shared_button": "pressed; share method unknown", "user_id": instanceID]))
-                }) {
-                    Label("Share", systemImage: "square.and.arrow.up")
+            if !usesToolbarRail {
+                Menu {
+                    optionsMenuItems
+                } label: {
+                    Image(systemName: "ellipsis")
+                        .font(.title3)
+                        .fontWeight(.semibold)
+                        .foregroundStyle(.white)
+                        .frame(width: 44, height: 44)
+                        .glassEffect(.regular.interactive(), in: .circle)
                 }
-                .disabled(regenerating)
-                
-                Button(action: {
-                    withAnimation {
-                        openEditView = true
-                        formatter.dateFormat = "yyyy-MM-dd"
-                        LogManager.shared.save(item: LogItem(name: "artworkDetailsEditOpen", parameters: ["name": imageDescription.name ?? "none", "artist": imageDescription.author ?? "none", "date": formatter.string(from: imageDescription.dateTaken ?? Date()), "user_id": instanceID]))
-                    }
-                }) {
-                    Label("Edit Information", systemImage: "pencil")
-                }
-                .disabled(regenerating)
-                
-                Button(action: {
-                    withAnimation {
-                        regenerating = true
-                        LogManager.shared.save(item: LogItem(name: "regenerationRequested", parameters: ["description_regeneration": "Requested", "user_id": instanceID]))
-                        regenerate()
-                    }
-                }) {
-                    Label(regenerating ? "Regenerating..." : "Regenerate Content", systemImage: "arrow.triangle.2.circlepath")
-                }
-                .disabled(regenerating)
-                Button(action: {
-                    isAlertPresented = true
-                }) {
-                    Label("Delete Artwork", systemImage: "trash")
-                }
-                .disabled(regenerating)
-            } label: {
-                Image(systemName: "ellipsis")
-                    .font(.title3)
-                    .fontWeight(.semibold)
-                    .foregroundStyle(.white)
-                    .frame(width: 44, height: 44)
-                    .glassEffect(.regular.interactive(), in: .circle)
+                .accessibilityLabel("Options Menu")
             }
-            .accessibilityLabel("Options Menu")
-            .sheet(item: $imageWrapper, onDismiss: {
-                sheetPresent = true
-            }, content: { image in
-                ActivityViewController(imageWrapper: image)
-            })
-            
+        }
+        // On the HStack rather than the menu, so sharing works from either menu.
+        .sheet(item: $imageWrapper, onDismiss: {
+            sheetPresent = true
+        }, content: { image in
+            ActivityViewController(imageWrapper: image)
+        })
+        .toolbar {
+            if usesToolbarRail {
+                ToolbarItem(placement: .topBarLeading) {
+                    Button("Back", systemImage: "chevron.left", action: close)
+                        .accessibilityLabel(closeLabel)
+                        .disabled(regenerating)
+                }
+                ToolbarItem(placement: .topBarTrailing) {
+                    Menu("Options", systemImage: "ellipsis") {
+                        optionsMenuItems
+                    }
+                    .accessibilityLabel("Options Menu")
+                }
+            }
         }
         .padding(.horizontal, 10)
         .padding(.vertical, 2)
@@ -141,6 +124,56 @@ struct ArtworkNavbar: View {
             ArtworkEditView(openEditView: $openEditView, sheetPresent: $sheetPresent, imageDescription: $imageDescription, artworkName: $name, artworkArtist:$author, artworkDate: $date )
         }
        
+    }
+    
+    private var closeLabel: String {
+        "Close \(imageDescription.name ?? "") Artwork"
+    }
+    
+    @ViewBuilder
+    private var optionsMenuItems: some View {
+        Button(action: {
+            sheetPresent = false
+            self.imageWrapper = ImageWrapper(text: descriptionTab == 0 ? currentDescriptive : currentCreative, image: imageDescription.uiImage)
+            LogManager.shared.save(item: LogItem(name: "artworkShared", parameters: ["shared_button": "pressed; share method unknown", "user_id": instanceID]))
+        }) {
+            Label("Share", systemImage: "square.and.arrow.up")
+        }
+        .disabled(regenerating)
+        
+        Button(action: {
+            withAnimation {
+                openEditView = true
+                formatter.dateFormat = "yyyy-MM-dd"
+                LogManager.shared.save(item: LogItem(name: "artworkDetailsEditOpen", parameters: ["name": imageDescription.name ?? "none", "artist": imageDescription.author ?? "none", "date": formatter.string(from: imageDescription.dateTaken ?? Date()), "user_id": instanceID]))
+            }
+        }) {
+            Label("Edit Information", systemImage: "pencil")
+        }
+        .disabled(regenerating)
+        
+        Button(action: {
+            withAnimation {
+                regenerating = true
+                LogManager.shared.save(item: LogItem(name: "regenerationRequested", parameters: ["description_regeneration": "Requested", "user_id": instanceID]))
+                addMessage(threadId: imageDescription.id)
+            }
+        }) {
+            Label(regenerating ? "Regenerating..." : "Regenerate Content", systemImage: "arrow.triangle.2.circlepath")
+        }
+        .disabled(regenerating)
+        Button(action: {
+            isAlertPresented = true
+        }) {
+            Label("Delete Artwork", systemImage: "trash")
+        }
+        .disabled(regenerating)
+    }
+    
+    private func close() {
+        sheetPresent = false
+        done()
+        dismiss()
     }
     
     private func done() {

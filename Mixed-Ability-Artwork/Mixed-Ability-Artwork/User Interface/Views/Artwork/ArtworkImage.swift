@@ -8,60 +8,56 @@
 import SwiftUI
 
 struct ArtworkImage: View {
-    
+
     @State var animate: Bool = false
     @Binding var regenerating: Bool
-    
+
     var image: Image
-    
-    let width = UIScreen.main.bounds.width
-    let height = UIScreen.main.bounds.width * 4 / 3
-    
+
     var body: some View {
-        ZStack {
-            image
-                .resizable()
-                .aspectRatio(contentMode: .fit)
-                .accessibilityAddTraits(.isImage)
-            if regenerating {
-                Rectangle()
-                    .fill(.white)
-                    .frame(maxWidth: .infinity)
-                    .frame(height: 100)
-                    .position(x: width/2 , y: animate ? 50 : height-50)
-                    .onAppear {
-                        animate = true
+        image
+            .resizable()
+            .aspectRatio(contentMode: .fit)
+            .accessibilityAddTraits(.isImage)
+            // A 3:4 portrait frame, the capture format, sized to the space the
+            // parent offers rather than to a screen. On iPhone Duo's wider, shorter
+            // displays it shrinks to fit the height instead of overflowing.
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .aspectRatio(3 / 4, contentMode: .fit)
+            .overlay {
+                GeometryReader { proxy in
+                    if regenerating {
+                        Rectangle()
+                            .fill(.white)
+                            .frame(maxWidth: .infinity)
+                            .frame(height: 100)
+                            .position(x: proxy.size.width / 2, y: animate ? 50 : proxy.size.height - 50)
+                            .onAppear {
+                                animate = true
+                            }
+                            .onDisappear {
+                                animate = false
+                            }
+                            .animation(
+                                .easeInOut(duration: 2.5)
+                                .repeatForever(autoreverses: true),
+                                value: animate
+                            )
+                            .blur(radius: 25)
+                            .blendMode(.overlay)
+                            .accessibilityHidden(true)
+                            .transition(.opacity)
                     }
-                    .onDisappear {
-                        animate = false
-                    }
-                    .animation(
-                        .easeInOut(duration: 2.5)
-                        .repeatForever(autoreverses: true),
-                        value: animate
-                    )
-                    .blur(radius: 25)
-                    .blendMode(.overlay)
-                    .accessibilityHidden(true)
-                    .transition(.opacity)
+                }
             }
-        }
-        .frame(width: width, height: height)
     }
 }
 
 #Preview {
-    ZStack {
-        VStack {
-            Spacer()
-            ArtworkImage(regenerating: .constant(true), image: Image("Placeholder"))
-            Spacer()
-        }
-        VStack {
-            Text("Width: \(UIScreen.main.bounds.width)")
-            Text("Height: \(UIScreen.main.bounds.width * 4 / 3)")
-            Spacer()
-        }
+    VStack {
+        Spacer()
+        ArtworkImage(regenerating: .constant(true), image: Image("Placeholder"))
+        Spacer()
     }
     .foregroundStyle(.white)
     .background(.black)

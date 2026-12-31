@@ -16,6 +16,8 @@ struct TabInterfaceView: View {
 
     private let router = AppRouter.shared
     
+    @Environment(\.usesToolbarRail) private var usesToolbarRail
+    
     init() {
         artworks = ImageManager.shared.getAllImageDescriptions()
     }
@@ -25,21 +27,26 @@ struct TabInterfaceView: View {
             TabView(selection: $selectedTab) {
                 LibraryView(selectedTab: $selectedTab, artworks: $artworks)
                     .tag(0)
-                    .navigationBarHidden(true)
-                    .navigationTitle("Library")
+                    .navigationBarHiddenOffRail()
+                    .navigationTitleOffRail("Library")
                 CameraContainerView(selectedTab: $selectedTab, artworks: $artworks)
                     // Each page is hosted separately, so the camera can only
                     // run edge to edge if the page itself ignores safe areas.
                     .ignoresSafeArea()
                     .tag(1)
-                    .navigationBarHidden(true)
-                    .navigationTitle("Capture")
+                    .navigationBarHiddenOffRail()
+                    .navigationTitleOffRail("Capture")
             }
             .tabViewStyle(.page(indexDisplayMode: .never))
-            .ignoresSafeArea(.all)
+            // Vertical only. iPhone Duo's outer display puts system controls in a
+            // trailing inset, and a paging TabView that ignores horizontal insets
+            // shifts its pages, clipping the library's leading edge.
+            .ignoresSafeArea(.all, edges: .vertical)
             .background(.black)
             .foregroundStyle(.white)
-            .navigationBarHidden(true)
+            // Shown only where the bar is iPhone Duo's rail, which holds each
+            // page's toolbar items; everywhere else the pages draw their own.
+            .navigationBarHidden(!usesToolbarRail)
             .navigationDestination(item: $routedArtwork) { artwork in
                 ArtworkDetailView(imageDescription: artwork, showSave: false)
             }

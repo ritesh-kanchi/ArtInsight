@@ -14,6 +14,7 @@ struct PhotoInsightView: View {
     // MARK: Properties
     
     @Environment(\.dismiss) var dismiss
+    @Environment(\.usesToolbarRail) private var usesToolbarRail
     
     @State private var isAlertPresented = false
     
@@ -41,24 +42,42 @@ struct PhotoInsightView: View {
     }
     
     var body: some View {
-        ZStack {
-            FSImageInsightView(animate: $animate, newImageDescription: $newImageDescription, image: Image(uiImage: uiImage))
-            if (newImageDescription != nil) {
-                Rectangle()
-                    .fill(.ultraThinMaterial)
-                    .colorScheme(.dark)
-                    .frame(width: UIScreen.main.bounds.width, height: UIScreen.main.bounds.height)
-                    .edgesIgnoringSafeArea(.all)
-                    .transition(.opacity)
+        // A navigation bar is what moves Cancel onto iPhone Duo's rail. The stack
+        // is always present, and its bar hidden elsewhere, so folding or
+        // unfolding mid-analysis keeps this view's state.
+        NavigationStack {
+            ZStack {
+                FSImageInsightView(animate: $animate, newImageDescription: $newImageDescription, image: Image(uiImage: uiImage))
+                if (newImageDescription != nil) {
+                    Rectangle()
+                        .fill(.ultraThinMaterial)
+                        .colorScheme(.dark)
+                        .ignoresSafeArea()
+                        .transition(.opacity)
+                }
+                toolbar
             }
-            toolbar
+            .background(.black)
+            .toolbar {
+                if usesToolbarRail && newImageDescription == nil {
+                    ToolbarItem(placement: .cancellationAction) {
+                        Button("Cancel", systemImage: "xmark", role: .cancel, action: cancel)
+                    }
+                }
+            }
+            .navigationBarHiddenOffRail()
         }
-        .background(.black)
         .onAppear { sendRequest() }
         .onDisappear() { dismiss() }
         .alert(isPresented: $isAlertPresented, content: { alert })
         .environment(\.colorScheme, .dark)
         .sensoryFeedback(.impact(flexibility: .soft, intensity: 0.5), trigger: newImageDescription != nil)
+    }
+    
+    private func cancel() {
+        withAnimation {
+            dismiss()
+        }
     }
     
     @ViewBuilder
@@ -88,7 +107,9 @@ struct PhotoInsightView: View {
             .frame(maxWidth: .infinity)
             .padding(.horizontal)
             .padding(.top, 70)
-            .edgesIgnoringSafeArea(.all)
+            // Top only, so the pill centers in the safe area with Cancel rather
+            // than under iPhone Duo's trailing system-controls inset.
+            .ignoresSafeArea(edges: .top)
             
             if(newImageDescription != nil) {
                 Spacer()
@@ -97,8 +118,8 @@ struct PhotoInsightView: View {
                     .fontWeight(.semibold)
                     .transition(.opacity)
                     .multilineTextAlignment(.center)
-                    .frame(width: UIScreen.main.bounds.width-40)
-                    .fixedSize(horizontal: true, vertical: false)
+                    .padding(.horizontal, 20)
+                    .frame(maxWidth: .infinity)
                     .accessibilitySortPriority(5)
                     .padding(.top, -160)
                 Spacer()
@@ -106,12 +127,9 @@ struct PhotoInsightView: View {
                 Spacer()
             }
             VStack(alignment: .center) {
-                if(newImageDescription == nil) {
-                    Button(action: {
-                        withAnimation {
-                            dismiss()
-                        }
-                    }) {
+                // On iPhone Duo's outer display, Cancel is on the rail instead.
+                if(newImageDescription == nil && !usesToolbarRail) {
+                    Button(action: cancel) {
                         Text("Cancel")
                     }
                     .padding(.vertical, 12)
@@ -127,8 +145,10 @@ struct PhotoInsightView: View {
             .frame(maxWidth: .infinity)
             .padding(.horizontal)
             .padding(.bottom, 50)
+            // Pad from the display's bottom edge, but keep horizontal insets.
+            .ignoresSafeArea(edges: .bottom)
         }
-        
+
     }
     
     
