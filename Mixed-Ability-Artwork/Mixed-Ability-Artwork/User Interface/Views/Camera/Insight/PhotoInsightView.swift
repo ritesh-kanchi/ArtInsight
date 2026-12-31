@@ -25,15 +25,12 @@ struct PhotoInsightView: View {
     @State private var addedArtworkInfo = false
     @State private var progress = 0
     
-    @State private var loading = false
-    @State private var messageAdded = false
-    @State private var threadID = ""
-    @State private var imageID = ""
-    @State private var runID = ""
     
     @State private var animate = false
     
     @State private var newImageDescription: ImageDescription? = nil
+    
+    private let provider = DescriptionProvider.active
     
     let uiImage: UIImage
     let completion: Completion?
@@ -77,7 +74,7 @@ struct PhotoInsightView: View {
                         ProgressView()  .progressViewStyle(CircularProgressViewStyle(tint: .white))
                             .controlSize(.regular)
                     }
-                    Text(newImageDescription != nil ? "Image Analyzed!" : "Analyzing Image")
+                    Text(newImageDescription != nil ? "Image Analyzed!" : provider == .appleIntelligence ? "Analyzing on device" : "Analyzing Image")
                         .font(.headline)
                         .accessibilitySortPriority(10.0)
                 }
@@ -86,7 +83,7 @@ struct PhotoInsightView: View {
                 .padding(.horizontal, 28)
                 .glassEffect(in: .capsule)
                 .accessibility(addTraits: [.updatesFrequently])
-                .accessibilityLabel(progress < 100 || newImageDescription == nil ? "Image \(progress) percent analyzed" : newImageDescription!.name!.replacingOccurrences(of: "-", with: " "))
+                .accessibilityLabel(progress < 100 || newImageDescription == nil ? (provider == .appleIntelligence ? "Analyzing image on device" : "Image \(progress) percent analyzed") : newImageDescription!.name!.replacingOccurrences(of: "-", with: " "))
             }
             .frame(maxWidth: .infinity)
             .padding(.horizontal)
@@ -160,155 +157,44 @@ struct PhotoInsightView: View {
         return Alert(title: title, message: message, dismissButton: dismissButton)
     }
     
-    private func sendRequest(){
-        createThread { success in
-            guard success else { return }
-            self.uploadImage(uiImage: self.uiImage) { success in
-                guard success else { return }
-                self.addMessage(threadId: self.threadID, imageId: self.imageID, userMessage: "Describe this artwork") { success in
-                    guard success else { return }
-                    self.runThread(threadId: self.threadID)
+    private func sendRequest() {
+        withAnimation { progress = 10 }
+        Task {
+            do {
+                let (id, insight) = try await ArtworkAI.current.describe(uiImage) { percent in
+                    withAnimation { progress = percent }
                 }
-            }
-        }
-    }
-    
-    private func createThread(completion: @escaping (Bool) -> Void) {
-        withAnimation {
-            loading = true
-            progress = 10
-            OpenAIHelpers.shared.createThread { threadId in
-                loading = false
-                threadID = threadId
-                completion(true)
-            } failure: { error in
+                requestCompleted(id: id, insight: insight)
+            } catch {
                 isAlertPresented = true
-                print("Failed to create thread: \(error.localizedDescription)")
-                LogManager.shared.save(item: LogItem(name: "createThreadError", parameters: ["error" : error.localizedDescription]));
-                completion(false)
+                print("Failed to describe artwork: \(error.localizedDescription)")
+                LogManager.shared.save(item: LogItem(name: "describeArtworkError", parameters: ["error": error.localizedDescription, "provider": provider.rawValue]))
             }
         }
     }
     
-    private func uploadImage(uiImage: UIImage, completion: @escaping (Bool) -> Void) {
-        withAnimation {
-            loading = true
-            progress = 20
-            OpenAIHelpers.shared.uploadImage(uiImage: uiImage) { imageId in
-                loading = false
-                imageID = imageId
-                completion(true)
-            } failure: { error in
-                isAlertPresented = true
-                print("Failed to upload image: \(error.localizedDescription)")
-                LogManager.shared.save(item: LogItem(name: "uploadImageError", parameters: ["error" : error.localizedDescription]));
-                completion(false)
-            }
-        }
-    }
-    
-    private func addMessage(threadId: String, imageId: String = "", userMessage: String, completion: @escaping (Bool) -> Void) {
-        withAnimation {
-            messageAdded = false
-            loading = true
-            progress = 30
-            OpenAIHelpers.shared.addMessage(threadId: threadId, message: userMessage, imageId: imageId) {
-                messageAdded = true
-                loading = false
-                completion(true)
-            } failure: { error in
-                isAlertPresented = true
-                print("Failed to add message: \(error.localizedDescription)")
-                LogManager.shared.save(item: LogItem(name: "addMessageError", parameters: ["error" : error.localizedDescription]));
-                completion(false)
-            }
-        }
-    }
-    
-    private func runThread(threadId: String) {
-        withAnimation {
-            loading = true
-            progress = 50
-            OpenAIHelpers.shared.runThread(threadId: threadId) { runId in
-                runID = runId
-                OpenAIHelpers.shared.pollForResult(threadId: threadId, runId: runId, messages: { _ in
-                    progress = 70
-                    getMessages(threadId: threadId)
-                }, failure: { error in
-                    isAlertPresented = true
-                    print("Failed to poll for result: \(error.localizedDescription)")
-                    LogManager.shared.save(item: LogItem(name: "pollResultError", parameters: ["error" : error.localizedDescription]));
-                })
-            } failure: { error in
-                isAlertPresented = true
-                print("Failed to run thread: \(error.localizedDescription)")
-                LogManager.shared.save(item: LogItem(name: "runThreadError", parameters: ["error" : error.localizedDescription]));
-            }
-        }
-    }
-    
-    private func getMessages(threadId: String) {
-        withAnimation {
-            OpenAIHelpers.shared.getMessages(threadId: threadId) { message in
-                loading = false
-                progress = 90
-                self.requestCompleted(description: message)
-            } failure: { error in
-                isAlertPresented = true
-                print("Failed to get messages: \(error.localizedDescription)")
-                LogManager.shared.save(item: LogItem(name: "getMessagesError", parameters: ["error" : error.localizedDescription]));
-            }
-        }
-    }
-    
-    private func requestCompleted(description: String) {
+    private func requestCompleted(id: String, insight: ArtworkInsight) {
         withAnimation {
             progress = 100
-            // Print the raw response for debugging
-            print("Raw response: \(description)")
             
-            // Split the description into components
-            let components = description.components(separatedBy: "%%%")
-            guard components.count == 3 else {
-                isAlertPresented = true
-                return print("Description content format is incorrect.")
-                //fatalError("Description content format is incorrect.")
-            }
+            LogManager.shared.save(item: LogItem(name: "artworkGenerated", parameters: ["descriptive": insight.descriptiveDescription, "creative": insight.creativeDescription, "title": insight.title, "provider": provider.rawValue]))
             
-            // Extract and format each component
-            let title = components[0].replacingOccurrences(of: "Title: ", with: "").trimmingCharacters(in: .whitespacesAndNewlines)
-            let descriptiveDescription = components[1].replacingOccurrences(of: "Descriptive Description: ", with: "").trimmingCharacters(in: .whitespacesAndNewlines)
-            let creativeDescription = components[2].replacingOccurrences(of: "Creative Description: ", with: "").trimmingCharacters(in: .whitespacesAndNewlines)
+            newImageDescription = ImageDescription(
+                id: id,
+                uiImage: uiImage,
+                descriptiveDescription: insight.descriptiveDescription,
+                creativeDescription: insight.creativeDescription,
+                lastTab: 0,
+                name: insight.title,
+                author: artworkArtist,
+                dateTaken: artworkDate
+            )
             
-            LogManager.shared.save(item: LogItem(name: "artworkGenerated", parameters: ["descriptive": descriptiveDescription, "creative":creativeDescription, "title": title]))
-            
-            withAnimation {
-                // Create an ImageDescription instance
-                
-                let result = ImageDescription(
-                    id: threadID,
-                    uiImage: uiImage,
-                    descriptiveDescription: descriptiveDescription,
-                    creativeDescription: creativeDescription,
-                    lastTab: 0,
-                    name: title,
-                    author: artworkArtist,
-                    dateTaken: artworkDate
-                )
-                
-                newImageDescription = result
-                
-            }
-            
-            
-            
-            // Call the completion handler with the result
             finishInsight()
         }
-        
     }
 }
 
 #Preview {
-    PhotoInsightView(uiImage: UIImage(named: "Placeholder")!)
+    PhotoInsightView(uiImage: UIImage(named: "preview-artwork")!)
 }

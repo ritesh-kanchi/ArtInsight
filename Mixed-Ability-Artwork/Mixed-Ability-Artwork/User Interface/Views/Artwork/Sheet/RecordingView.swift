@@ -46,7 +46,7 @@ struct RecordingView: View {
                                 regenerating = true
                                 sheetTab = 0
                                 LogManager.shared.save(item: LogItem(name: "audioRecordingUpdateRequested", parameters: ["audio_transcription_update": "Requested", "user_id": instanceID]))
-                                addMessage(threadId: imageDescription.id)
+                                incorporateRecording()
                                 usingRecording = true
                             }
                         }
@@ -66,76 +66,32 @@ struct RecordingView: View {
         .padding(5)
     }
     
-    private func addMessage(threadId: String) {
-        OpenAIHelpers.shared.addMessage(threadId: threadId, message: transcriptionPrompt + audioRecorder.transcription) {
-            runThread(threadId: threadId)
-            LogManager.shared.save(item: LogItem(name: "addTranscriptionMessage", parameters: ["transcription" : audioRecorder.transcription, "user_id": instanceID]))
-        } failure: { error in
-            regenError = true
-            isAlertPresented = true
-            print("Failed to add message: \(error.localizedDescription)")
-            LogManager.shared.save(item: LogItem(name: "addMessageError", parameters: ["error" : error.localizedDescription]));
-        }
-    }
-
-    private func runThread(threadId: String) {
-        OpenAIHelpers.shared.runThread(threadId: threadId) { runId in
-            OpenAIHelpers.shared.pollForResult(threadId: threadId, runId: runId, messages: { _ in
-                getMessages(threadId: threadId)
-            }, failure: { error in
+    private func incorporateRecording() {
+        let transcript = audioRecorder.transcription
+        LogManager.shared.save(item: LogItem(name: "addTranscriptionMessage", parameters: ["transcription": transcript, "user_id": instanceID]))
+        Task {
+            do {
+                let insight = try await ArtworkAI.current.incorporate(transcript: transcript, into: imageDescription)
+                requestCompleted(insight)
+            } catch {
                 regenError = true
                 isAlertPresented = true
-                print("Failed to poll for result: \(error.localizedDescription)")
-                LogManager.shared.save(item: LogItem(name: "pollResultError", parameters: ["error" : error.localizedDescription]));
-            })
-        } failure: { error in
-            regenError = true
-            isAlertPresented = true
-            print("Failed to run thread: \(error.localizedDescription)")
-            LogManager.shared.save(item: LogItem(name: "runThreadError", parameters: ["error" : error.localizedDescription]));
-        }
-    }
-
-    private func getMessages(threadId: String) {
-        OpenAIHelpers.shared.getMessages(threadId: threadId) { message in
-            requestCompleted(description: message)
-        } failure: { error in
-            regenError = true
-            isAlertPresented = true
-            print("Failed to get messages: \(error.localizedDescription)")
-            LogManager.shared.save(item: LogItem(name: "getMessagesError", parameters: ["error" : error.localizedDescription]));
+                print("Failed to update artwork content from recording: \(error.localizedDescription)")
+                LogManager.shared.save(item: LogItem(name: "recordingUpdateError", parameters: ["error": error.localizedDescription]))
+            }
         }
     }
     
-    private func requestCompleted(description: String) {
+    private func requestCompleted(_ insight: ArtworkInsight) {
         withAnimation {
-            // Print the raw response for debugging
-            //print("Raw response: \(description)")
-            
-            print("NEW DESCRIPTION")
-            print(description)
-
-            // Split the description into components
-            let components = description.components(separatedBy: "%%%")
-            print("There are \(components.count) components")
-            guard components.count == 3 else {
-                isAlertPresented = true
-                LogManager.shared.save(item: LogItem(name: "descriptionContentError", parameters: ["components": "\(components.count)"]))
-                return print("Description content format is incorrect.")
-                //fatalError("Description content format is incorrect.")
-            }
-            
-            // Extract and format each component
-            name = components[0].replacingOccurrences(of: "Title: ", with: "").trimmingCharacters(in: .whitespacesAndNewlines)
-            currentDescriptive = components[1].replacingOccurrences(of: "Descriptive Description: ", with: "").trimmingCharacters(in: .whitespacesAndNewlines)
-            currentCreative = components[2].replacingOccurrences(of: "Creative Description: ", with: "").trimmingCharacters(in: .whitespacesAndNewlines)
-            
-            imageDescription.name = name
-            imageDescription.descriptiveDescription = currentDescriptive
-            imageDescription.creativeDescription = currentCreative
+            imageDescription.apply(insight)
             ImageManager.shared.save(item: imageDescription)
             
-            LogManager.shared.save(item: LogItem(name: "artworkUpdatedAudio", parameters: ["descriptive": currentDescriptive, "creative":currentCreative, "title": name]))
+            name = insight.title
+            currentDescriptive = insight.descriptiveDescription
+            currentCreative = insight.creativeDescription
+            
+            LogManager.shared.save(item: LogItem(name: "artworkUpdatedAudio", parameters: ["descriptive": currentDescriptive, "creative": currentCreative, "title": name]))
             
             usingRecording = false
             regenerating = false
@@ -144,6 +100,7 @@ struct RecordingView: View {
         }
     }
 }
+
 
 struct Transcript: View {
     @State private var showTranscript = false

@@ -1,0 +1,94 @@
+//
+//  AppleIntelligenceDescriber.swift
+//  Mixed-Ability-Artwork
+//
+//  Describes artwork with the on-device Apple Foundation Model. The photo is
+//  attached to the prompt directly (multimodal prompting), so it never leaves
+//  the device.
+//
+
+import Foundation
+import FoundationModels
+import UIKit
+
+struct AppleIntelligenceDescriber: ArtworkDescriber {
+
+    static var isAvailable: Bool {
+        SystemLanguageModel.default.isAvailable
+    }
+
+    /// A condensed version of the assistant prompts in the project README.
+    /// On-device models follow short, specific instructions more reliably than
+    /// the long prompts written for server models.
+    private static let instructions = """
+        You help blind parents experience artwork made by their children. \
+        You receive a photo of a child's artwork.
+
+        Descriptive description: describe, never interpret, in precise, neutral \
+        language a blind parent can easily picture. Paragraph 1: the medium, the \
+        paper, and the overall layout. Paragraph 2: each main element once, with its \
+        colors, shapes, lines, size, and position. Paragraph 3, only if needed: \
+        background details, textures, and any visible text or numbers exactly as \
+        written. Do not repeat information. Do not infer emotions, intentions, or \
+        identities, and do not say what an element might be or represent; describe \
+        how it looks instead.
+
+        Creative description: you may interpret. Suggest what elements might be or \
+        represent and what the piece conveys, while staying grounded in what is visible.
+
+        Write both descriptions as paragraphs with no bullets, lists, headings, or \
+        labels. Respect the young artist and keep a warm, encouraging tone. Never \
+        call the work or its lines simple, rough, messy, basic, or childish; use \
+        words like bold, thin, flowing, layered, or sketched instead.
+        """
+
+    /// A single model call with no intermediate steps, so `progress` isn't used.
+    func describe(_ image: UIImage, progress: @escaping @MainActor (Int) -> Void) async throws -> (id: String, insight: ArtworkInsight) {
+        let insight = try await respond(to: Prompt {
+            "Describe this artwork my child made."
+            Attachment(image)
+        })
+        return (UUID().uuidString, insight)
+    }
+
+    func regenerate(_ artwork: ImageDescription) async throws -> ArtworkInsight {
+        // A higher temperature so a regenerated description reads differently.
+        try await respond(to: Prompt {
+            """
+            I'm not satisfied with the earlier description of my child's artwork. \
+            Describe it again from a fresh perspective, including details the earlier \
+            version missed.
+            """
+            Attachment(artwork.uiImage)
+            "Earlier descriptive description: \(artwork.descriptiveDescription)"
+        }, temperature: 1.0)
+    }
+
+    func incorporate(transcript: String, into artwork: ImageDescription) async throws -> ArtworkInsight {
+        try await respond(to: Prompt {
+            """
+            Here is my child's artwork, the earlier description of it, and a transcript \
+            of a conversation between me, a blind parent, and my child about it. Revise \
+            the title and both descriptions using what my child said about their \
+            intentions.
+            """
+            Attachment(artwork.uiImage)
+            "Earlier title: \(artwork.name ?? "")"
+            "Earlier descriptive description: \(artwork.descriptiveDescription)"
+            "Earlier creative description: \(artwork.creativeDescription)"
+            "Transcript:\n\(transcript)"
+        })
+    }
+
+    private func respond(to prompt: Prompt, temperature: Double? = nil) async throws -> ArtworkInsight {
+        // A new session per request: each one carries the image and any earlier
+        // content it needs, so nothing depends on a session surviving app launches.
+        let session = LanguageModelSession(instructions: Self.instructions)
+        let response = try await session.respond(
+            to: prompt,
+            generating: ArtworkInsight.self,
+            options: GenerationOptions(temperature: temperature)
+        )
+        return response.content
+    }
+}

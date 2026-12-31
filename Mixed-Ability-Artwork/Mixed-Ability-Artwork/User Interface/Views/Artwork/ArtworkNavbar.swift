@@ -104,7 +104,7 @@ struct ArtworkNavbar: View {
                     withAnimation {
                         regenerating = true
                         LogManager.shared.save(item: LogItem(name: "regenerationRequested", parameters: ["description_regeneration": "Requested", "user_id": instanceID]))
-                        addMessage(threadId: imageDescription.id)
+                        regenerate()
                     }
                 }) {
                     Label(regenerating ? "Regenerating..." : "Regenerate Content", systemImage: "arrow.triangle.2.circlepath")
@@ -148,75 +148,31 @@ struct ArtworkNavbar: View {
         ImageManager.shared.save(item: imageDescription)
     }
     
-    private func addMessage(threadId: String) {
-        OpenAIHelpers.shared.addMessage(threadId: threadId, message: "I'm not satisifed with your description. Redescribe this artwork") {
-            runThread(threadId: threadId)
-        } failure: { error in
-            regenError = true
-            isAlertPresented = true
-            print("Failed to add message: \(error.localizedDescription)")
-            LogManager.shared.save(item: LogItem(name: "addMessageError", parameters: ["error" : error.localizedDescription]));
-        }
-    }
-    
-    private func runThread(threadId: String) {
-        OpenAIHelpers.shared.runThread(threadId: threadId) { runId in
-            OpenAIHelpers.shared.pollForResult(threadId: threadId, runId: runId, messages: { _ in
-                getMessages(threadId: threadId)
-            }, failure: { error in
+    private func regenerate() {
+        Task {
+            do {
+                let insight = try await ArtworkAI.current.regenerate(imageDescription)
+                // The person can cancel while this runs; drop a late result.
+                if regenerating { requestCompleted(insight) }
+            } catch {
                 regenError = true
                 isAlertPresented = true
-                print("Failed to poll for result: \(error.localizedDescription)")
-                LogManager.shared.save(item: LogItem(name: "pollResultError", parameters: ["error" : error.localizedDescription]));
-            })
-        } failure: { error in
-            regenError = true
-            isAlertPresented = true
-            print("Failed to run thread: \(error.localizedDescription)")
-            LogManager.shared.save(item: LogItem(name: "runThreadError", parameters: ["error" : error.localizedDescription]));
-        }
-    }
-    
-    private func getMessages(threadId: String) {
-        OpenAIHelpers.shared.getMessages(threadId: threadId) { message in
-            if(regenerating) {
-                requestCompleted(description: message)
+                print("Failed to regenerate artwork content: \(error.localizedDescription)")
+                LogManager.shared.save(item: LogItem(name: "regenerationError", parameters: ["error": error.localizedDescription]))
             }
-        } failure: { error in
-            regenError = true
-            isAlertPresented = true
-            print("Failed to get messages: \(error.localizedDescription)")
-            LogManager.shared.save(item: LogItem(name: "getMessagesError", parameters: ["error" : error.localizedDescription]));
         }
     }
     
-    private func requestCompleted(description: String) {
+    private func requestCompleted(_ insight: ArtworkInsight) {
         withAnimation {
-            // Print the raw response for debugging
-            //print("Raw response: \(description)")
-            
-            print("NEW DESCRIPTION")
-            print(description)
-            
-            // Split the description into components
-            let components = description.components(separatedBy: "%%%")
-            guard components.count == 3 else {
-                isAlertPresented = true
-                return print("Description content format is incorrect.")
-                //fatalError("Description content format is incorrect.")
-            }
-            
-            // Extract and format each component
-            name = components[0].replacingOccurrences(of: "Title: ", with: "").trimmingCharacters(in: .whitespacesAndNewlines)
-            currentDescriptive = components[1].replacingOccurrences(of: "Descriptive Description: ", with: "").trimmingCharacters(in: .whitespacesAndNewlines)
-            currentCreative = components[2].replacingOccurrences(of: "Creative Description: ", with: "").trimmingCharacters(in: .whitespacesAndNewlines)
-            
-            imageDescription.name = name
-            imageDescription.descriptiveDescription = currentDescriptive
-            imageDescription.creativeDescription = currentCreative
+            imageDescription.apply(insight)
             ImageManager.shared.save(item: imageDescription)
             
-            LogManager.shared.save(item: LogItem(name: "artworkUpdatedRegen", parameters: ["descriptive": currentDescriptive, "creative":currentCreative, "title": name]))
+            name = insight.title
+            currentDescriptive = insight.descriptiveDescription
+            currentCreative = insight.creativeDescription
+            
+            LogManager.shared.save(item: LogItem(name: "artworkUpdatedRegen", parameters: ["descriptive": currentDescriptive, "creative": currentCreative, "title": name]))
             
             regenerating = false
             usingRecording = false
@@ -224,7 +180,6 @@ struct ArtworkNavbar: View {
         }
     }
 }
-
 
 #Preview {
     ArtworkDetailView(imageDescription: ImageDescription(id: "Image-1", uiImage: UIImage(named: "Placeholder")!, descriptiveDescription: "Description 1", creativeDescription: "creative 1", lastTab: 0, name: "This is a sample name", author: "Max", dateTaken: Date()), showSave: true)

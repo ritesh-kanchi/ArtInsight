@@ -12,6 +12,8 @@ struct InternalView: View {
     
     @State private var deleteLogs = false
     
+    @AppStorage(DescriptionProvider.storageKey) private var provider: DescriptionProvider = .appleIntelligence
+    
     @State private var logsShareSheetPresented = false
     @State private var descsShareSheetPresented = false
     private var logFileURL: URL? {
@@ -24,6 +26,22 @@ struct InternalView: View {
     
     var body: some View {
         List {
+            Section {
+                Picker("Description model", selection: $provider) {
+                    ForEach(DescriptionProvider.allCases) { provider in
+                        Text(provider.displayName).tag(provider)
+                    }
+                }
+            } header: {
+                Text("Description model")
+            } footer: {
+                if provider == .appleIntelligence && !AppleIntelligenceDescriber.isAvailable {
+                    Text("Apple Intelligence isn't available on this device, so the app falls back to the OpenAI assistant.")
+                } else {
+                    Text("Used for new artwork, Regenerate, and Use recording. Thread testing always uses OpenAI.")
+                }
+            }
+            
             Section(header: Text("Logging")) {
                 Button(action: {
                     if let logURL = logFileURL {
