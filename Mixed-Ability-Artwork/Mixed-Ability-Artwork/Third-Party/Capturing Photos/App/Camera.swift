@@ -290,8 +290,10 @@ class Camera: NSObject {
     /// caller falls back to one camera.
     private func configureDualCameraSession() -> (AVCaptureMultiCamSession, Lenses)? {
         for (ultraWide, main) in Self.dualCameraCandidates() {
-            for maxWidth: Int32 in [1920, 1280] {
-                if let session = configureDualCameraSession(ultraWide: ultraWide, main: main, maxWidth: maxWidth) {
+            // The ultra wide's feed is cheaper to cut first: from 1x it only
+            // fills the screen outside the photo.
+            for (mainWidth, wideWidth): (Int32, Int32) in [(1920, 1920), (1920, 1280), (1280, 1280)] {
+                if let session = configureDualCameraSession(ultraWide: ultraWide, main: main, mainWidth: mainWidth, wideWidth: wideWidth) {
                     let lenses = Lenses(
                         wide: Self.displayZoomRange(of: ultraWide, scale: wideDisplayScale),
                         main: Self.displayZoomRange(of: main, scale: mainDisplayScale),
@@ -303,17 +305,21 @@ class Camera: NSObject {
         return nil
     }
     
-    private func configureDualCameraSession(ultraWide: AVCaptureDevice, main: AVCaptureDevice, maxWidth: Int32) -> AVCaptureMultiCamSession? {
+    private func configureDualCameraSession(ultraWide: AVCaptureDevice, main: AVCaptureDevice,
+                                            mainWidth: Int32, wideWidth: Int32) -> AVCaptureMultiCamSession? {
         let session = AVCaptureMultiCamSession()
         session.beginConfiguration()
         defer { session.commitConfiguration() }
         
         guard
-            Self.selectMultiCamFormat(for: ultraWide, maxWidth: maxWidth),
-            Self.selectMultiCamFormat(for: main, maxWidth: maxWidth),
+            Self.selectMultiCamFormat(for: ultraWide, maxWidth: wideWidth),
+            Self.selectMultiCamFormat(for: main, maxWidth: mainWidth),
             let wide = addFeed(from: ultraWide, to: session),
             let primary = addFeed(from: main, to: session),
-            session.hardwareCost <= 1
+            // Above 1 the session won't run (hardware), or can't keep up
+            // and is throttled as the phone heats up (system pressure).
+            session.hardwareCost <= 1,
+            session.systemPressureCost <= 1
         else { return nil }
         
         // The two cameras' fields of view line their feeds up: the ultra
