@@ -49,7 +49,6 @@ struct ArtworkDetailView: View {
     var body: some View {
         VStack {
             ArtworkNavbar(imageDescription: $imageDescription, name: $name, isAlertPresented: $isAlertPresented, regenError: $regenError, sheetPresent: $sheetPresent, currentDescriptive: $currentDescriptive, currentCreative: $currentCreative, descriptionTab: $descriptionTab, regenerating: $regenerating, usingRecording: $usingRecording, openEditView: $openEditView, toDelete: $toDelete, author: $author, date: $date)
-                .toolbarColorScheme(.dark)
             ArtworkImage(regenerating: $regenerating, image: imageDescription.image)
                 .sheet(isPresented: $sheetPresent) {
                     ArtworkBottomSheet(isAlertPresented: $isAlertPresented, regenError: $regenError, imageDescription: $imageDescription, name: $name, currentDescriptive: $currentDescriptive, currentCreative: $currentCreative, descriptionTab: $descriptionTab, regenerating: $regenerating, usingRecording: $usingRecording, toDelete: $toDelete)
@@ -71,7 +70,7 @@ struct ArtworkDetailView: View {
             ImageManager.shared.createDirIfNeeded(for: imageDescription.id)
             ImageManager.shared.save(item: imageDescription)
         })
-        .background(.black)
+        .background(Color(.systemBackground))
         .navigationBarBackButtonHidden(true)
         .overlay(content: {
             if (regenerating) {
@@ -81,7 +80,6 @@ struct ArtworkDetailView: View {
                 VStack(alignment: .center, spacing: 10) {
                     HStack(spacing: 10) {
                         ProgressView()
-                            .progressViewStyle(CircularProgressViewStyle(tint: .white))
                             .controlSize(.regular)
                         Text(regenerating && usingRecording ? "Updating..." : "Regenerating...")
                             .font(.headline)
@@ -122,7 +120,7 @@ struct ArtworkDetailView: View {
                     }) {
                         Text("Cancel")
                             .font(.footnote)
-                            .foregroundStyle(.white)
+                            .foregroundStyle(Color.primary)
                     }
                     .buttonStyle(.glass)
                     Spacer()

@@ -241,7 +241,7 @@ struct RecorderWidget: View {
             Text(displayText)
                 .fontWeight(.semibold)
                 .padding(.leading, 10)
-                .foregroundColor(currentState == .recording ? .red : .white)
+                .foregroundStyle(currentState == .recording ? Color.red : Color.primary)
             
             Spacer()
             
@@ -271,17 +271,17 @@ struct RecorderWidget: View {
                 }) {
                     ZStack {
                         Circle()
-                            .strokeBorder(.white, lineWidth: 3)
+                            .strokeBorder(Color.primary, lineWidth: 3)
                             .frame(width: 48, height: 48)
                         Image(systemName: "arrow.counterclockwise")
                             .imageScale(.large)
-                            .foregroundStyle(.white)
+                            .foregroundStyle(Color.primary)
                     }
                 }
                 .accessibilityLabel("Re-record voice recording")
             }
         }
-        .foregroundStyle(.white)
+        .foregroundStyle(Color.primary)
         .padding(10)
         .frame(maxWidth: .infinity)
         .background(Color(uiColor: .secondarySystemGroupedBackground))
@@ -357,7 +357,7 @@ struct RecorderWidget: View {
     func buttonContent(for state: RecorderStates) -> some View {
         ZStack {
             Circle()
-                .strokeBorder(.white, lineWidth: 3)
+                .strokeBorder(Color.primary, lineWidth: 3)
                 .frame(width: 48, height: 48)
             
             switch state {
@@ -377,7 +377,7 @@ struct RecorderWidget: View {
             case .preparation:
                 Text("\(countdown)")
                     .font(.system(size: 24, weight: .bold))
-                    .foregroundColor(.white)
+                    .foregroundStyle(Color.primary)
             default:
                 Rectangle()
                     .fill(.red)

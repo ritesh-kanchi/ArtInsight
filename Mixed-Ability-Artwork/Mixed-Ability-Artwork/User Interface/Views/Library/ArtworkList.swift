@@ -23,7 +23,8 @@ struct ArtworkList: View {
                 }
             }
             .padding(.horizontal)
-            .padding(.top, 92)
+            // Rows are NavigationLinks; use the label color rather than the accent tint.
+            .foregroundStyle(Color.primary)
         }
     }
 }

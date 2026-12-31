@@ -10,7 +10,7 @@ struct IconButtonStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
             .imageScale(.large)
-            .foregroundStyle(.white)
+            .foregroundStyle(Color.primary)
             .frame(width: 44, height: 44)
             .glassEffect(.regular.interactive(), in: .circle)
     }
@@ -33,7 +33,7 @@ struct FullWidthGlassButtonStyle: ButtonStyle {
             .fontWeight(.medium)
             .frame(maxWidth: .infinity)
             .padding(16)
-            .foregroundStyle(.white)
+            .foregroundStyle(Color.primary)
             .glassEffect(.regular.interactive(), in: .capsule)
     }
 }
@@ -46,7 +46,7 @@ struct SmallMenuButtonStyle: ButtonStyle {
 //            .padding(10)
             .frame(width: 32, height: 32, alignment: .center)
             .fontWeight(.medium)
-            .foregroundStyle(.white)
+            .foregroundStyle(Color.primary)
             .glassEffect(.regular.interactive(), in: .circle)
     }
 }

@@ -61,7 +61,7 @@ struct ButtonTabItemView: View {
             .frame(height: 50)
             .frame(maxWidth: active ? .infinity : 70)
             .padding(.horizontal, active ? 10 : 0)
-            .foregroundStyle(active ? button.foreColor : .white)
+            .foregroundStyle(active ? button.foreColor : .primary)
             .fontWeight(.semibold)
             .glassEffect(active ? .regular.tint(button.bgColor).interactive() : .regular.interactive(), in: .capsule)
         }

@@ -11,10 +11,9 @@ import SwiftUI
 struct Mixed_Ability_ArtworkApp: App {
     var body: some Scene {
         WindowGroup {
+            // Follows the system Light/Dark setting. Only the camera and the full-screen
+            // photo analysis stay dark, like the system Camera app.
             ContentView()
-                // preferredColorScheme (not just the environment value) so the window
-                // and its presentations resolve Liquid Glass in dark appearance too.
-                .preferredColorScheme(.dark)
         }
     }
 }

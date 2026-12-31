@@ -41,7 +41,6 @@ struct ArtworkEditView: View {
                         .accessibilityHint("When was the artwork made?")
                 }
             }
-            .environment(\.colorScheme, .dark)
             .navigationTitle("Edit Artwork")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
