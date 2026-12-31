@@ -34,6 +34,10 @@ struct TabInterfaceView: View {
     /// `CameraContainerView.showsControls`).
     @State private var showsCameraControls = true
 
+    @AppStorage(Welcome.storageKey) private var hasSeenWelcome = false
+    /// What ArtInsight does, over the camera on the first launch.
+    @State private var isWelcomePresented = false
+
     /// - Parameter initialTab: 0 for the Library, 1 for the camera (the default).
     init(initialTab: Int = 1) {
         _selectedTab = State(initialValue: initialTab)
@@ -67,6 +71,8 @@ struct TabInterfaceView: View {
                 CameraContainerView(selectedTab: $selectedTab, artworks: $artworks, model: cameraModel,
                                     showNewArtwork: showNewArtwork, showsControls: showsCameraControls)
                     .environment(\.controlRotation, cameraModel.controlRotation)
+                    // The camera's access prompt waits for the welcome sheet.
+                    .environment(\.isCameraOnHold, !hasSeenWelcome)
                     .foregroundStyle(.white)
                     .environment(\.colorScheme, .dark)
             }
@@ -108,6 +114,10 @@ struct TabInterfaceView: View {
         .sheet(isPresented: $isSettingsPresented) {
             SettingsView()
         }
+        // Closing it any way counts as seen, and lets the camera start.
+        .sheet(isPresented: $isWelcomePresented, onDismiss: { hasSeenWelcome = true }) {
+            WelcomeView()
+        }
         .onChange(of: selectedTab) {
             // Once the Library has grown over the camera's controls.
             guard selectedTab == 0 else { return }
@@ -117,6 +127,13 @@ struct TabInterfaceView: View {
             }
         }
         .task {
+            // Over the camera only: not when Siri or Shortcuts opened the
+            // Library or an artwork, which would have to close it first.
+            if !hasSeenWelcome && selectedTab == 1 {
+                isWelcomePresented = true
+            } else {
+                hasSeenWelcome = true
+            }
             // Load (and migrate) the library off the main thread instead of blocking launch.
             if let loaded = try? await ImageManager.shared.loadAllArtworks() {
                 artworks = loaded
@@ -135,6 +152,7 @@ struct TabInterfaceView: View {
 
         // Close any open artwork, sheet, or photo analysis before switching screens.
         let hadOpenContent = !isInitial
+        isWelcomePresented = false
         if hadOpenContent {
             routedArtwork = nil
             newArtwork = nil
@@ -189,6 +207,9 @@ struct TabInterfaceView: View {
 extension EnvironmentValues {
     /// Where the Library's zoom transition is defined (see `LibraryButton`).
     @Entry var libraryTransition: Namespace.ID?
+    /// Keeps the camera off until the first-launch welcome sheet closes, so
+    /// its access prompt doesn't cover the sheet.
+    @Entry var isCameraOnHold = false
 }
 
 #Preview("Camera") {

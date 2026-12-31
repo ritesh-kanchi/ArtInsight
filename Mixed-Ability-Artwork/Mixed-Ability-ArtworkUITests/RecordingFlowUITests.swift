@@ -50,7 +50,7 @@ final class RecordingFlowUITests: XCTestCase {
     /// Launches the app and opens the seeded artwork's sheet.
     private func openArtwork(extraArguments: [String] = []) {
         app = XCUIApplication()
-        app.launchArguments += ["-StubCameraFeed"] + extraArguments
+        app.launchArguments += ["-StubCameraFeed", "-hasSeenWelcome", "YES"] + extraArguments
         app.launch()
 
         app.buttons["Artwork Library"].firstMatch.tap()
@@ -175,7 +175,7 @@ final class RecordingFlowUITests: XCTestCase {
     func testPermissionsAskedOnFirstRecord() throws {
         autoAllow = false
         app = XCUIApplication()
-        app.launchArguments += ["-StubCameraFeed"]
+        app.launchArguments += ["-StubCameraFeed", "-hasSeenWelcome", "YES"]
         app.launch()
         let springboard = XCUIApplication(bundleIdentifier: "com.apple.springboard")
         // The camera may ask at launch; that's not what this test is about.

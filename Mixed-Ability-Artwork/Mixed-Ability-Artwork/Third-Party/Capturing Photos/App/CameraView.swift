@@ -27,6 +27,9 @@ struct CameraView: View {
     @Environment(\.colorSchemeContrast) private var colorSchemeContrast
     /// iPhone Duo's outer display, where the feed runs under the system rail.
     @Environment(\.usesToolbarRail) private var usesToolbarRail
+    /// True while the first-launch welcome sheet is up: the camera starts,
+    /// and asks for access, once it closes.
+    @Environment(\.isCameraOnHold) private var isCameraOnHold
 
     private var didCapturePhoto: ((UIImage?) -> ())?
     /// VoiceOver focus on the Library button, when the Library closes.
@@ -73,7 +76,8 @@ struct CameraView: View {
                 .padding(.horizontal, 28)
                 .padding(.bottom, 6)
         }
-            .task {
+            .task(id: isCameraOnHold) {
+                guard !isCameraOnHold else { return }
                 await model.camera.start()
             }
             .onAppear() {

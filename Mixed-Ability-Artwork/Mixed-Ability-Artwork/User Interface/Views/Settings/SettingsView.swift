@@ -161,6 +161,12 @@ struct SettingsView: View {
 
     private var aboutSection: some View {
         Section {
+            NavigationLink {
+                WelcomeView(isFirstLaunch: false)
+                    .navigationBarTitleDisplayMode(.inline)
+            } label: {
+                Label("Welcome to ArtInsight", systemImage: "hand.wave")
+            }
             LabeledContent("Version", value: Self.version)
         }
     }

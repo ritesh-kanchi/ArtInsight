@@ -35,7 +35,7 @@ final class Mixed_Ability_ArtworkUITests: XCTestCase {
     func testCameraScreenAccessibilityAudit() throws {
         continueAfterFailure = true
         let app = XCUIApplication()
-        app.launchArguments += ["-StubCameraFeed"]
+        app.launchArguments += ["-StubCameraFeed", "-hasSeenWelcome", "YES"]
         app.launch()
         XCTAssertTrue(app.buttons["Take Picture"].waitForExistence(timeout: 10))
 

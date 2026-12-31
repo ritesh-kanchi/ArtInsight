@@ -32,6 +32,7 @@
 		A1EC00000000000000000002 /* RecordingFlowUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1EC00000000000000000001 /* RecordingFlowUITests.swift */; };
 		00A4A2962BE556CF002B902E /* Mixed_Ability_ArtworkUITestsLaunchTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 00A4A2952BE556CF002B902E /* Mixed_Ability_ArtworkUITestsLaunchTests.swift */; };
 		2817B6E72C64B91C00616815 /* SettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2817B6E52C64B91C00616815 /* SettingsView.swift */; };
+		5A1C0D012F00000000B20002 /* WelcomeView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5A1C0D012F00000000B20001 /* WelcomeView.swift */; };
 		282CF4462C2E38EB009EC98F /* AudioRecorder.swift in Sources */ = {isa = PBXBuildFile; fileRef = 282CF4452C2E38EB009EC98F /* AudioRecorder.swift */; };
 		282CF4482C2E394C009EC98F /* AudioPlayer.swift in Sources */ = {isa = PBXBuildFile; fileRef = 282CF4472C2E394C009EC98F /* AudioPlayer.swift */; };
 		A1EC00000000000000000004 /* RecordingSession.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1EC00000000000000000003 /* RecordingSession.swift */; };
@@ -140,6 +141,7 @@
 		A1EC00000000000000000001 /* RecordingFlowUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RecordingFlowUITests.swift; sourceTree = "<group>"; };
 		00A4A2952BE556CF002B902E /* Mixed_Ability_ArtworkUITestsLaunchTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Mixed_Ability_ArtworkUITestsLaunchTests.swift; sourceTree = "<group>"; };
 		2817B6E52C64B91C00616815 /* SettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsView.swift; sourceTree = "<group>"; };
+		5A1C0D012F00000000B20001 /* WelcomeView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WelcomeView.swift; sourceTree = "<group>"; };
 		282CF4452C2E38EB009EC98F /* AudioRecorder.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AudioRecorder.swift; sourceTree = "<group>"; };
 		282CF4472C2E394C009EC98F /* AudioPlayer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AudioPlayer.swift; sourceTree = "<group>"; };
 		A1EC00000000000000000003 /* RecordingSession.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RecordingSession.swift; sourceTree = "<group>"; };
@@ -377,6 +379,14 @@
 			path = Settings;
 			sourceTree = "<group>";
 		};
+		5A1C0D012F00000000B20003 /* Welcome */ = {
+			isa = PBXGroup;
+			children = (
+				5A1C0D012F00000000B20001 /* WelcomeView.swift */,
+			);
+			path = Welcome;
+			sourceTree = "<group>";
+		};
 		282CF4442C2E38C8009EC98F /* Audio */ = {
 			isa = PBXGroup;
 			children = (
@@ -471,6 +481,7 @@
 				285B77502C56DF8B0092C02B /* Camera */,
 				285B77552C56DF8B0092C02B /* Library */,
 				2817B6E62C64B91C00616815 /* Settings */,
+				5A1C0D012F00000000B20003 /* Welcome */,
 				285B77562C56DF8B0092C02B /* TabInterfaceView.swift */,
 			);
 			path = Views;
@@ -687,6 +698,7 @@
 				285B77692C56DF8B0092C02B /* CameraContainerView.swift in Sources */,
 				285B776E2C56DF8B0092C02B /* TabInterfaceView.swift in Sources */,
 				2817B6E72C64B91C00616815 /* SettingsView.swift in Sources */,
+				5A1C0D012F00000000B20002 /* WelcomeView.swift in Sources */,
 				A1A100000000000000000001 /* ArtworkAI.swift in Sources */,
 				A1A100000000000000000003 /* AppleIntelligenceDescriber.swift in Sources */,
 				A69AFC312CF570B900A35079 /* ArtworkEditView.swift in Sources */,
