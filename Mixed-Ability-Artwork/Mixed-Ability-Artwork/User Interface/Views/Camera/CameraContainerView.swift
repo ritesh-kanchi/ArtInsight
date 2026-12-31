@@ -19,7 +19,7 @@ struct CameraContainerView: View {
     /// The camera and its feed, owned by `TabInterfaceView`.
     let model: DataModel
     
-    /// Opens a newly described artwork in the Library.
+    /// Opens a newly described artwork over the camera.
     var showNewArtwork: (ImageDescription) -> Void = { _ in }
     
     /// The camera stays in the window under the Library, so its controls
@@ -79,12 +79,11 @@ struct CameraContainerView: View {
         .overlay {
             if let uiImage {
                 PhotoInsightView(uiImage: uiImage, closeInPlace: closeStage) { imageDescription in
-                    // The Library grows straight out of the Library button
-                    // over the stage, then the artwork slides in.
+                    // The artwork slides in over the stage.
                     showNewArtwork(imageDescription)
                     Task {
-                        // Gone once the Library covers it, so closing the
-                        // Library comes back to the live camera.
+                        // Gone once the artwork covers it, so going back
+                        // comes to the live camera.
                         try? await Task.sleep(for: .seconds(1))
                         var transaction = Transaction()
                         transaction.disablesAnimations = true

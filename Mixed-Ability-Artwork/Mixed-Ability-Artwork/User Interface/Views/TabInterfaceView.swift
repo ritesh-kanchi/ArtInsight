@@ -24,7 +24,7 @@ struct TabInterfaceView: View {
     /// the feed it draws.
     @StateObject private var cameraModel = DataModel()
     
-    /// An artwork just described from a camera photo, opened in the Library.
+    /// An artwork just described from a camera photo, opened over the camera.
     @State private var newArtwork: ImageDescription?
     /// Settings opened from the Library, which is presented over the camera.
     @State private var isLibrarySettingsPresented = false
@@ -83,6 +83,11 @@ struct TabInterfaceView: View {
             // full-bleed, except on iPhone Duo's rail, where its toolbar
             // items live in the bar.
             .toolbar(usesToolbarRail ? .visible : .hidden, for: .navigationBar)
+            // A new capture opens straight over the camera, so Back returns
+            // to the camera to take the next one.
+            .navigationDestination(item: $newArtwork) { artwork in
+                ArtworkDetailView(imageDescription: artwork, showSave: true)
+            }
         }
         .environment(\.libraryTransition, libraryTransition)
         // The Library grows out of the camera's Library button and shrinks
@@ -96,9 +101,6 @@ struct TabInterfaceView: View {
                 LibraryView(selectedTab: librarySelectedTab, artworks: $artworks)
                     .navigationDestination(item: $routedArtwork) { artwork in
                         ArtworkDetailView(imageDescription: artwork, showSave: false)
-                    }
-                    .navigationDestination(item: $newArtwork) { artwork in
-                        ArtworkDetailView(imageDescription: artwork, showSave: true)
                     }
             }
             .environment(\.showSettings, { isLibrarySettingsPresented = true })
@@ -179,14 +181,10 @@ struct TabInterfaceView: View {
         }
     }
 
-    /// Opens a newly described artwork: the Library grows out of the Library
-    /// button, then the artwork slides in over it.
+    /// Opens a newly described artwork straight over the camera (and the
+    /// describing stage still on it), without the Library.
     private func showNewArtwork(_ artwork: ImageDescription) {
-        selectedTab = 0
-        Task {
-            try? await Task.sleep(for: .milliseconds(500))
-            newArtwork = artwork
-        }
+        newArtwork = artwork
     }
 
     private func reloadArtworks() async {

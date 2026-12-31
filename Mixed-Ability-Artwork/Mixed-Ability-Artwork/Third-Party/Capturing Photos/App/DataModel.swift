@@ -26,9 +26,6 @@ final class DataModel: ObservableObject {
     /// `-StubCameraFeed`). It stands for the camera's frame at its widest zoom.
     @ObservationIgnored let stubFeed: Image?
     
-    /// A white flash over the feed as a photo is taken.
-    var isFlashing = false
-    
     /// How far the controls' glyphs turn to face the way the phone is held,
     /// like the Camera app's: the layout itself stays portrait. Accumulated,
     /// so each turn takes the short way round.

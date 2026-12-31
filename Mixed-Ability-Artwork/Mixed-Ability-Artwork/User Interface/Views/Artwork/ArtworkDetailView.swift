@@ -104,12 +104,30 @@ struct ArtworkDetailView: View {
     /// How much of the screen's bottom the details sheet covers. It stops
     /// growing a little past the medium detent, so a large sheet slides over
     /// the picture rather than shrinking it to a thumbnail.
+    ///
+    /// Until the sheet first reports where it is, the picture is placed as if
+    /// the sheet were already at its medium detent. The sheet is presented
+    /// once the artwork has slid in and reports its place before it shows,
+    /// so starting from no sheet made the picture jump up on its own, just
+    /// before the sheet arrived. This way it's already in place.
     private func sheetInset(in proxy: GeometryProxy) -> CGFloat {
-        guard detailsSheetPresented.wrappedValue, sheetTop.isFinite else { return 0 }
         let frame = proxy.frame(in: .global)
-        let covered = max(0, frame.maxY - sheetTop)
+        let top: CGFloat
+        if sheetTop.isFinite {
+            guard detailsSheetPresented.wrappedValue else { return 0 }
+            top = sheetTop
+        } else {
+            guard !detailsHidden else { return 0 }
+            top = (frame.maxY + proxy.safeAreaInsets.bottom) * Self.mediumSheetTop
+        }
+        let covered = max(0, frame.maxY - top)
         return min(covered, frame.height * 0.55)
     }
+
+    /// Where the sheet's top sits at the medium detent, as a share of the
+    /// screen's height (450 of 956 points on iPhone 18 Pro Max). Only a
+    /// starting guess: the sheet's own report replaces it.
+    private static let mediumSheetTop: CGFloat = 0.47
 
     /// The top of an active horizontal fold, or `nil` when the display is flat.
     /// The app is portrait-only, and a folded iPhone Duo in portrait divides

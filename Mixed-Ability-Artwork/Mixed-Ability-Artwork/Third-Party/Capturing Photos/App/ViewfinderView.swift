@@ -45,7 +45,6 @@ struct ViewfinderView: View {
                     feed(image, in: captureFrame, magnifiedBy: model.stubMagnification(atDeviceZoom: model.mainDeviceZoom),
                          scale: model.mainFrameScale)
                 }
-                Color.white.opacity(model.isFlashing ? 0.9 : 0)
             }
             .frame(width: screen.width, height: screen.height)
             .clipped()

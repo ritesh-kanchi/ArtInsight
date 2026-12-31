@@ -74,7 +74,10 @@ struct InsightStage: View {
                     .ignoresSafeArea(edges: .bottom)
             }
         }
-        .background(.black)
+        // After a capture the camera's feed shows around the picture until it
+        // has grown to fill the screen, so only the capture frame seems to
+        // freeze, with no black around it. Elsewhere (regenerating) it's black.
+        .background(growsFromCaptureFrame ? Color.clear : Color.black)
     }
 }
 

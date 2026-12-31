@@ -23,7 +23,6 @@ struct CameraView: View {
     
     @State private var pinchStartZoom: CGFloat?
 
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.colorSchemeContrast) private var colorSchemeContrast
     /// iPhone Duo's outer display, where the feed runs under the system rail.
     @Environment(\.usesToolbarRail) private var usesToolbarRail
@@ -106,11 +105,10 @@ struct CameraView: View {
             Spacer()
             if showsControls {
             ShutterButton {
+                // No white flash: the picture freezes over the feed instead
+                // (the describing stage), and the haptic marks the moment.
                 photoTaken.toggle()
                 model.takePhoto()
-                guard !reduceMotion else { return }
-                withAnimation(.easeOut(duration: 0.08)) { model.isFlashing = true }
-                withAnimation(.easeIn(duration: 0.25).delay(0.08)) { model.isFlashing = false }
             }
             .sensoryFeedback(.impact(weight: .medium), trigger: photoTaken)
             } else {
