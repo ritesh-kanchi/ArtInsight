@@ -7,68 +7,44 @@ import UIKit
 
 /// Full-screen capture with Liquid Glass controls, like the Camera app.
 ///
-/// The live feed fills the screen. The session still captures full 3:4
-/// photos, so a photo holds a little more at the sides than the screen
-/// shows: for this audience that errs toward never cutting the artwork off.
+/// Draw it over the live feed (`ViewfinderView`), which runs edge to edge,
+/// under iPhone Duo's rail too, and marks out the 3:4 photo. This view's
+/// clear layer takes the pinch to zoom and is the "Camera Viewfinder" for
+/// VoiceOver.
 struct CameraView: View {
 
-    @StateObject private var model = DataModel()
+    /// Owned by `TabInterfaceView`.
+    let model: DataModel
 
     @Binding var selectedTab: Int
     @Binding var artworks: [ImageDescription]
 
     @State var photoTaken = false
-    @State private var flash = false
     
-    /// Zoom as people see it (1 = main camera, 0.5 = ultra wide).
-    @State private var zoom: CGFloat = 1
     @State private var pinchStartZoom: CGFloat?
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-
-    /// Captured photos are 3:4 (portrait) with `AVCaptureSession.Preset.photo`.
-    private static let captureAspect: CGFloat = 3.0 / 4.0
+    @Environment(\.colorSchemeContrast) private var colorSchemeContrast
+    /// iPhone Duo's outer display, where the feed runs under the system rail.
+    @Environment(\.usesToolbarRail) private var usesToolbarRail
 
     private var didCapturePhoto: ((UIImage?) -> ())?
-    
-    /// Stand-in for the live feed in Xcode previews, which have no camera.
-    var previewFeed: Image? = nil
-    
-    private var feed: Binding<Image?> {
-        if let stand = previewFeed ?? Self.stubFeed { return .constant(stand) }
-        return $model.viewfinderImage
-    }
-    
-    /// Debug builds launched with `-StubCameraFeed` (UI tests, screenshots on
-    /// the simulator, which has no camera) show a sample artwork as the feed.
-    private static let stubFeed: Image? = {
-        #if DEBUG
-        if ProcessInfo.processInfo.arguments.contains("-StubCameraFeed") {
-            return Image("preview-artwork")
-        }
-        #endif
-        return nil
-    }()
 
-
-    init(didCapturePhoto: ((UIImage?) -> ())? = nil, selectedTab: Binding<Int>, artworks: Binding<[ImageDescription]>) {
+    init(model: DataModel, didCapturePhoto: ((UIImage?) -> ())? = nil, selectedTab: Binding<Int>, artworks: Binding<[ImageDescription]>) {
+        self.model = model
         self.didCapturePhoto = didCapturePhoto
         self._selectedTab = selectedTab
         self._artworks = artworks
     }
 
     var body: some View {
-        // The feed fills the display, past the safe area (sized by layout,
-        // never UIScreen, so it is right on both iPhone Duo displays). The
-        // controls float at the bottom like the Camera app's, inside the safe
-        // area, so they clear the home indicator and iPhone Duo's rail.
+        // The controls float at the bottom like the Camera app's, inside the
+        // safe area, so they clear the home indicator and iPhone Duo's rail.
         ZStack(alignment: .bottom) {
-            ViewfinderView(image: feed)
-                // The stand-in feed has no lens, so show zoom by scaling it.
-                .scaleEffect(isStubFeed ? max(zoom, 1) : 1)
-                .clipped()
-                .overlay(.white.opacity(flash ? 0.9 : 0))
-                .background(.black)
+            if usesToolbarRail { RailScrim() }
+            Rectangle()
+                .fill(.clear)
+                .contentShape(.rect)
                 .accessibilityElement()
                 .accessibilityLabel("Camera Viewfinder")
                 .accessibilityAddTraits([.isImage])
@@ -88,8 +64,6 @@ struct CameraView: View {
         }
             .task {
                 await model.camera.start()
-                await model.loadPhotos()
-                await model.loadThumbnail()
             }
             .onAppear() {
                 model.camera.didCapturePhoto = didCapturePhoto
@@ -109,10 +83,10 @@ struct CameraView: View {
             Spacer()
             ShutterButton {
                 photoTaken.toggle()
-                model.camera.takePhoto()
+                model.takePhoto()
                 guard !reduceMotion else { return }
-                withAnimation(.easeOut(duration: 0.08)) { flash = true }
-                withAnimation(.easeIn(duration: 0.25).delay(0.08)) { flash = false }
+                withAnimation(.easeOut(duration: 0.08)) { model.isFlashing = true }
+                withAnimation(.easeIn(duration: 0.25).delay(0.08)) { model.isFlashing = false }
             }
             .sensoryFeedback(.impact(weight: .medium), trigger: photoTaken)
             Spacer()
@@ -130,12 +104,12 @@ struct CameraView: View {
 
 extension CameraView {
     
-    private var isStubFeed: Bool { previewFeed != nil || Self.stubFeed != nil }
+    private var increasesContrast: Bool { colorSchemeContrast == .increased }
     
-    private var zoomRange: ClosedRange<CGFloat> {
-        // No camera (previews, simulator): pretend to have an ultra wide.
-        isStubFeed ? 0.5...10 : model.camera.displayZoomRange
-    }
+    /// Zoom as people see it in the capture frame (1 = main camera, 0.5 = ultra wide).
+    private var zoom: CGFloat { model.zoom }
+    
+    private var zoomRange: ClosedRange<CGFloat> { model.zoomRange }
     
     /// Quick-zoom stops, like the Camera app: .5 (if the ultra wide exists), 1, 2.
     private var zoomPresets: [CGFloat] {
@@ -148,9 +122,7 @@ extension CameraView {
     }
     
     private func setZoom(_ value: CGFloat) {
-        let clamped = min(max(value, zoomRange.lowerBound), zoomRange.upperBound)
-        zoom = clamped
-        model.camera.setDisplayZoom(clamped)
+        model.setZoom(value)
     }
     
     /// "0.5" reads as ".5", whole numbers drop the decimal, like the Camera app.
@@ -177,14 +149,17 @@ extension CameraView {
                 Button {
                     withAnimation(.snappy) { setZoom(preset) }
                 } label: {
+                    // Headline size, bold: smaller text didn't hold enough
+                    // contrast over bright paper for low-vision users.
                     Text(isActive ? zoomText(zoom) + "×" : zoomText(preset))
-                        .font(.footnote)
-                        .fontWeight(.semibold)
+                        .font(.headline)
+                        .fontWeight(.bold)
                         .monospacedDigit()
                         .foregroundStyle(isActive ? .yellow : .white)
                         .frame(width: 40, height: 40)
                         .background {
-                            if isActive { Circle().fill(.black.opacity(0.5)) }
+                            // A black disc behind the yellow selected zoom.
+                            if isActive { Circle().fill(.black) }
                         }
                         .contentShape(.circle)
                 }
@@ -192,8 +167,11 @@ extension CameraView {
             }
         }
         .padding(3)
-        // A dark tint keeps the numbers legible over bright paper.
-        .glassEffect(.regular.tint(.black.opacity(0.6)).interactive(), in: .capsule)
+        // Dark glass over a dark fill keeps the numbers legible over bright
+        // white paper (glass alone lets too much through). With Increase
+        // Contrast, a solid black capsule instead.
+        .glassEffect(increasesContrast ? .identity : .regular.tint(.black.opacity(0.6)).interactive(), in: .capsule)
+        .background(.black.opacity(increasesContrast ? 1 : 0.7), in: .capsule)
         .sensoryFeedback(.selection, trigger: activePreset)
         // One adjustable control for VoiceOver: swipe up or down to zoom,
         // since pinching isn't available with VoiceOver on.
@@ -207,6 +185,26 @@ extension CameraView {
             @unknown default: break
             }
         }
+    }
+}
+
+/// Keeps iPhone Duo's rail (time, status, Settings) legible over bright
+/// paper (low-vision users): dark under the rail, fading in just before it.
+private struct RailScrim: View {
+    var body: some View {
+        GeometryReader { geometry in
+            let railWidth = geometry.safeAreaInsets.trailing
+            LinearGradient(stops: [.init(color: .clear, location: 0),
+                                   .init(color: .black.opacity(0.6), location: 40 / (railWidth + 40)),
+                                   .init(color: .black.opacity(0.6), location: 1)],
+                           startPoint: .leading, endPoint: .trailing)
+                .frame(width: railWidth + 40)
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .trailing)
+                .padding(.trailing, -railWidth)
+        }
+        .ignoresSafeArea(edges: .vertical)
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
     }
 }
 
@@ -256,9 +254,10 @@ private struct ShutterPressStyle: ButtonStyle {
 }
 
 #Preview {
-    var view = CameraView(selectedTab: .constant(1), artworks: .constant([]))
-    view.previewFeed = Image("preview-artwork")
-    return view
+    let model = DataModel(stubFeed: Image(decorative: "preview-artwork"))
+    CameraView(model: model, selectedTab: .constant(1), artworks: .constant([]))
+        .background { ViewfinderView(model: model) }
+        .environment(\.colorScheme, .dark)
 }
 
 struct LibraryButton: View {

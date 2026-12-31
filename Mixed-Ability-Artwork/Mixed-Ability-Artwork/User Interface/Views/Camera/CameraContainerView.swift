@@ -15,57 +15,25 @@ struct CameraContainerView: View {
     @Binding var selectedTab: Int
     @Binding var artworks: [ImageDescription]
     
+    /// The camera and its feed, owned by `TabInterfaceView`.
+    let model: DataModel
+    
     @Environment(\.showSettings) private var showSettings
     
     /// iPhone Duo's outer display: screen controls belong on the system rail.
     @Environment(\.usesToolbarRail) private var usesToolbarRail
     
-    /// Stand-in camera feed for Xcode previews.
-    var previewFeed: Image? = nil
-    
     var body: some View {
-        // The camera runs edge to edge; Settings floats over it, like the
-        // Camera app's top controls.
-        cameraView
-        .overlay(alignment: .top) {
-            // No title, like the Camera app: only Settings, top trailing. On
-            // iPhone Duo's outer display Settings is on the rail instead.
-            if !usesToolbarRail {
-            HStack {
-                Spacer()
-                Button {
-                    showSettings()
-                } label: {
-                    // Sized like a toolbar button, so it matches the Library's.
-                    Image(systemName: "gearshape")
-                        .font(.body)
-                        .fontWeight(.medium)
-                        .frame(width: 44, height: 44)
-                        .contentShape([.interaction, .accessibility], .circle)
-                        .glassEffect(.regular.interactive(), in: .circle)
-                }
-                .buttonStyle(.plain)
-                .accessibilityLabel("Settings")
-            }
-            .frame(minHeight: 44)
-            .padding(.horizontal)
-            .padding(.top, 4)
-            .foregroundStyle(.white)
-            // Keeps the status bar and Settings legible over bright paper (low-vision users).
-            .background(alignment: .top) {
-                LinearGradient(stops: [.init(color: .black.opacity(0.7), location: 0),
-                                       .init(color: .black.opacity(0.45), location: 0.5),
-                                       .init(color: .clear, location: 1)],
-                               startPoint: .top, endPoint: .bottom)
-                    .padding(.bottom, -84)
-                    .ignoresSafeArea(edges: [.top, .horizontal])
-                    .allowsHitTesting(false)
-                    .accessibilityHidden(true)
-            }
-            }
+        // The camera's controls exist only while the camera shows: under the
+        // Library they'd still be in reach of VoiceOver. The modifiers below
+        // stay, so photo analysis and the new artwork stay open meanwhile.
+        ZStack {
+            if selectedTab == 1 { controls }
         }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
         .toolbar {
-            if usesToolbarRail {
+            // Only while the camera shows: it stays under the Library.
+            if usesToolbarRail && selectedTab == 1 {
                 ToolbarItem(placement: .topBarTrailing) {
                     Button("Settings", systemImage: "gearshape") {
                         showSettings()
@@ -107,18 +75,61 @@ struct CameraContainerView: View {
         }
     }
 
+    /// The camera, edge to edge, and Settings floating over it like the
+    /// Camera app's top controls.
+    private var controls: some View {
+        cameraView
+        .overlay(alignment: .top) {
+            // No title, like the Camera app: only Settings, top trailing. On
+            // iPhone Duo's outer display Settings is on the rail instead.
+            if !usesToolbarRail {
+            HStack {
+                Spacer()
+                Button {
+                    showSettings()
+                } label: {
+                    // Sized like a toolbar button, so it matches the Library's.
+                    Image(systemName: "gearshape")
+                        .font(.body)
+                        .fontWeight(.medium)
+                        .frame(width: 44, height: 44)
+                        .contentShape([.interaction, .accessibility], .circle)
+                        .glassEffect(.regular.interactive(), in: .circle)
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel("Settings")
+            }
+            .frame(minHeight: 44)
+            .padding(.horizontal)
+            .padding(.top, 4)
+            .foregroundStyle(.white)
+            // Keeps the status bar and Settings legible over bright paper (low-vision users).
+            .background(alignment: .top) {
+                LinearGradient(stops: [.init(color: .black.opacity(0.7), location: 0),
+                                       .init(color: .black.opacity(0.45), location: 0.5),
+                                       .init(color: .clear, location: 1)],
+                               startPoint: .top, endPoint: .bottom)
+                    .padding(.bottom, -84)
+                    .ignoresSafeArea(edges: [.top, .horizontal])
+                    .allowsHitTesting(false)
+                    .accessibilityHidden(true)
+            }
+            }
+        }
+    }
+
     private var cameraView: CameraView {
-        var view = CameraView(didCapturePhoto: { uiImage in
+        CameraView(model: model, didCapturePhoto: { uiImage in
             self.uiImage = uiImage
         }, selectedTab: $selectedTab, artworks: $artworks)
-        view.previewFeed = previewFeed
-        return view
     }
 }
 
 #Preview("Capture") {
+    let model = DataModel(stubFeed: Image(decorative: "preview-artwork"))
     NavigationStack {
-        CameraContainerView(selectedTab: .constant(1), artworks: .constant(samples), previewFeed: Image("preview-artwork"))
+        CameraContainerView(selectedTab: .constant(1), artworks: .constant(samples), model: model)
+            .background { ViewfinderView(model: model) }
     }
 }
 

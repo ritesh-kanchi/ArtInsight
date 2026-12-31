@@ -30,6 +30,28 @@ final class Mixed_Ability_ArtworkUITests: XCTestCase {
         // Use XCTAssert and related functions to verify your tests produce the correct results.
     }
 
+    /// Audits the camera screen (the default tab) with the stand-in feed.
+    /// Each issue is reported as its own failure, so the log lists them all.
+    func testCameraScreenAccessibilityAudit() throws {
+        continueAfterFailure = true
+        let app = XCUIApplication()
+        app.launchArguments += ["-StubCameraFeed"]
+        app.launch()
+        XCTAssertTrue(app.buttons["Take Picture"].waitForExistence(timeout: 10))
+
+        // The accessibility tree in its order, to compare reading order.
+        let tree = XCTAttachment(string: app.debugDescription)
+        tree.name = "Camera accessibility tree"
+        tree.lifetime = .keepAlways
+        add(tree)
+
+        try app.performAccessibilityAudit { issue in
+            let element = issue.element.map { "\($0.elementType.rawValue) '\($0.label)' id '\($0.identifier)' \($0.frame)" } ?? "(no element)"
+            XCTFail("Audit issue [\(issue.auditType.rawValue)] on \(element): \(issue.compactDescription)")
+            return true
+        }
+    }
+
     func testLaunchPerformance() throws {
         if #available(macOS 10.15, iOS 13.0, tvOS 13.0, watchOS 7.0, *) {
             // This measures how long it takes to launch your application.
