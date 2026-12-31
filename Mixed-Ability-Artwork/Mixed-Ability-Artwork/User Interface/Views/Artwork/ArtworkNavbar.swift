@@ -44,93 +44,74 @@ struct ArtworkNavbar: View {
     @State private var photoSaveResult: PhotoSaveResult?
     @AccessibilityFocusState private var isOptionsMenuFocused: Bool
     
+    /// The title without the hyphens of older generated names, which VoiceOver reads aloud.
+    private var displayName: String {
+        name.replacingOccurrences(of: "-", with: " ")
+    }
+
+    private var byline: String {
+        guard let author = imageDescription.author, !author.isEmpty else { return "" }
+        return "By \(author)"
+    }
+
     var body: some View {
-        HStack(alignment: .center) {
-            // On iPhone Duo's outer display, Close and Options move to the rail (see toolbar below).
-            if !usesToolbarRail {
-                Button(action: close) {
-                    Image(systemName: "chevron.left")
-                        .font(.title3)
-                        .fontWeight(.semibold)
-                        .foregroundStyle(Color.primary)
-                        .frame(width: 44, height: 44)
-                        .glassEffect(.regular.interactive(), in: .circle)
-                }
-                .buttonStyle(.plain)
-                .accessibilityLabel(closeLabel)
-                .disabled(regenerating)
-                .opacity(regenerating ? 0.5 : 1)
-            }
-            Spacer()
-            
-            if let photoSaveResult, !regenerating {
-                PhotoSaveStatusView(result: photoSaveResult)
-                    .transition(.opacity)
-            } else if(!regenerating) {
-                VStack(alignment: .center, spacing: 2) {
-                    HStack {
-                        Text(name.replacingOccurrences(of: "-", with: " "))
-                        .font(imageDescription.author != nil && !imageDescription.author!.isEmpty ? .subheadline : .headline)
-                        .foregroundStyle(Color.primary)
-                        .fontWeight(.semibold)
+        // The bar is the system navigation bar. This view only hosts its items
+        // and the screen's sheets. On iPhone Duo's outer display the items move
+        // to the rail, and the title stays here in the content instead.
+        Group {
+            if usesToolbarRail && !regenerating {
+                VStack(spacing: 2) {
+                    Text(displayName)
+                        .font(.headline)
                         .accessibilityAddTraits(.isHeader)
-                    }
-                    if imageDescription.author != nil && !regenerating {
-                        if !imageDescription.author!.isEmpty {
-                            Text("By \(imageDescription.author!)")
-                                .font(.footnote)
-                                .foregroundStyle(.secondary)
-                                .fontWeight(.medium)
-                        }
+                    if !byline.isEmpty {
+                        Text(byline)
+                            .font(.footnote)
+                            .fontWeight(.medium)
+                            .foregroundStyle(.secondary)
                     }
                 }
-            }
-            Spacer()
-            if !usesToolbarRail {
-                Menu {
-                    optionsMenuItems
-                } label: {
-                    Image(systemName: "ellipsis")
-                        .font(.title3)
-                        .fontWeight(.semibold)
-                        .foregroundStyle(Color.primary)
-                        .frame(width: 44, height: 44)
-                        .glassEffect(.regular.interactive(), in: .circle)
-                }
-                .accessibilityLabel("Options Menu")
-                .accessibilityFocused($isOptionsMenuFocused)
+                .padding(.vertical, 4)
+            } else {
+                Color.clear.frame(height: 0)
+                    .accessibilityHidden(true)
             }
         }
-        // On the HStack rather than the menu, so sharing works from either menu.
+        .navigationTitle(usesToolbarRail || regenerating ? "" : displayName)
+        .navigationSubtitle(usesToolbarRail || regenerating ? "" : byline)
+        .navigationBarTitleDisplayMode(.inline)
+        // On the bar's host rather than the menu, so sharing works from the menu.
         .sheet(item: $imageWrapper, onDismiss: {
             sheetPresent = true
         }, content: { image in
             ActivityViewController(imageWrapper: image)
         })
         .toolbar {
-            if usesToolbarRail {
-                ToolbarItem(placement: .topBarLeading) {
-                    Button("Back", systemImage: "chevron.left", action: close)
-                        .accessibilityLabel(closeLabel)
-                        .disabled(regenerating)
-                }
-                ToolbarItem(placement: .topBarTrailing) {
-                    Menu("Options", systemImage: "ellipsis") {
-                        optionsMenuItems
-                    }
-                    .accessibilityLabel("Options Menu")
+            ToolbarItem(placement: .topBarLeading) {
+                Button("Back", systemImage: "chevron.left", action: close)
+                    .accessibilityLabel(closeLabel)
+                    .disabled(regenerating)
+            }
+            if let photoSaveResult, !regenerating {
+                ToolbarItem(placement: .principal) {
+                    PhotoSaveStatusView(result: photoSaveResult)
+                        .transition(.opacity)
                 }
             }
+            ToolbarItem(placement: .topBarTrailing) {
+                Menu("Options", systemImage: "ellipsis") {
+                    optionsMenuItems
+                }
+                .accessibilityLabel("Options Menu")
+                .accessibilityFocused($isOptionsMenuFocused)
+            }
         }
-        .padding(.horizontal, 10)
-        .padding(.vertical, 2)
-        .background(LinearGradient(colors: [Color(.systemBackground), Color(.systemBackground), .clear], startPoint: .top, endPoint: .bottom)).sheet(isPresented: $openEditView, onDismiss: {
+        .sheet(isPresented: $openEditView, onDismiss: {
             openEditView = false
             sheetPresent = true
         }) {
             ArtworkEditView(openEditView: $openEditView, sheetPresent: $sheetPresent, imageDescription: $imageDescription, artworkName: $name, artworkArtist:$author, artworkDate: $date )
         }
-       
     }
     
     private var closeLabel: String {

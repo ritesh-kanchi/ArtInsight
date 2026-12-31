@@ -22,7 +22,9 @@ struct ArtworkImage: View {
             // A 3:4 portrait frame, the capture format, sized to the space the
             // parent offers rather than to a screen. On iPhone Duo's wider, shorter
             // displays it shrinks to fit the height instead of overflowing.
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            // Top-aligned, so a landscape picture sits just under the navigation
+            // bar instead of floating mid-frame above the sheet.
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
             .aspectRatio(3 / 4, contentMode: .fit)
             .overlay {
                 GeometryReader { proxy in
