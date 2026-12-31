@@ -132,10 +132,28 @@ struct ArtworkNavbar: View {
     
     @ViewBuilder
     private var optionsMenuItems: some View {
-        Button(action: {
-            sheetPresent = false
-            self.imageWrapper = ImageWrapper(text: descriptionTab == 0 ? currentDescriptive : currentCreative, image: imageDescription.uiImage)
-        }) {
+        Menu {
+            Button {
+                share(text: nil)
+            } label: {
+                Label("Photo", systemImage: "photo")
+            }
+            .accessibilityHint("Shares the picture on its own.")
+
+            Button {
+                share(text: currentCreative)
+            } label: {
+                Label("Creative", systemImage: "paintbrush")
+            }
+            .accessibilityHint("Shares the picture with its creative description.")
+
+            Button {
+                share(text: currentDescriptive)
+            } label: {
+                Label("Descriptive", systemImage: "text.alignleft")
+            }
+            .accessibilityHint("Shares the picture with its descriptive description.")
+        } label: {
             Label("Share", systemImage: "square.and.arrow.up")
         }
         .disabled(regenerating)
@@ -174,6 +192,12 @@ struct ArtworkNavbar: View {
         .disabled(regenerating)
     }
     
+    /// Opens the share sheet with the picture, and the given description when there is one.
+    private func share(text: String?) {
+        sheetPresent = false
+        imageWrapper = ImageWrapper(text: text, image: imageDescription.uiImage)
+    }
+
     private func close() {
         sheetPresent = false
         done()
@@ -252,7 +276,12 @@ struct ArtworkNavbar: View {
 struct ActivityViewController: UIViewControllerRepresentable {
     let imageWrapper: ImageWrapper
     func makeUIViewController(context: Context) -> UIActivityViewController {
-        UIActivityViewController(activityItems: [imageWrapper.text, imageWrapper.image], applicationActivities: nil)
+        // A photo-only share leaves the text out, so apps don't get an empty text item.
+        var items: [Any] = [imageWrapper.image]
+        if let text = imageWrapper.text, !text.isEmpty {
+            items.insert(text, at: 0)
+        }
+        return UIActivityViewController(activityItems: items, applicationActivities: nil)
     }
     
     func updateUIViewController(_ uiViewController: UIActivityViewController, context: Context) {
@@ -345,7 +374,8 @@ private extension View {
 
 struct ImageWrapper: Identifiable {
     let id = UUID()
-    let text: String
+    /// Nil shares the picture alone.
+    let text: String?
     let image: UIImage
 }
 
