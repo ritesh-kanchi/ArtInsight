@@ -153,9 +153,10 @@ struct ArtworkNavbar: View {
             Label(regenerating ? "Regenerating..." : "Regenerate Content", systemImage: "arrow.triangle.2.circlepath")
         }
         .disabled(regenerating)
-        Button(action: {
+        // Destructive: the menu shows it in red, set apart from the other actions.
+        Button(role: .destructive) {
             isAlertPresented = true
-        }) {
+        } label: {
             Label("Delete Artwork", systemImage: "trash")
         }
         .disabled(regenerating)

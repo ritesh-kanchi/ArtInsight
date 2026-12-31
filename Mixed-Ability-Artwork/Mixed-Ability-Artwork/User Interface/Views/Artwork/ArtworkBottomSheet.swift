@@ -112,7 +112,7 @@ struct ArtworkBottomSheet: View {
     }
     
     private var discardButton: Alert.Button {
-        let label = Text("Discard")
+        let label = Text("Delete")
         
         return Alert.Button.destructive(label) {
             ImageManager.shared.deleteDirIfExists(for: imageDescription.id)
@@ -124,7 +124,7 @@ struct ArtworkBottomSheet: View {
     private var keepButton: Alert.Button {
         let label = Text("Keep")
         
-        return Alert.Button.default(label)
+        return Alert.Button.cancel(label)
     }
 }
 
