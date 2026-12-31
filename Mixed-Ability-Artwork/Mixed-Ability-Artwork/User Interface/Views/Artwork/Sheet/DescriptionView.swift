@@ -16,6 +16,9 @@ struct DescriptionView: View {
         
     let pasteboard = UIPasteboard.general
     
+    /// Shows "Copied" on the button for a moment after copying.
+    @State private var copied = false
+    
     init(imageDescription: Binding<ImageDescription>, descriptionTab: Binding<Int>, regenerating: Binding<Bool>, currentDescriptive: Binding<String>, currentCreative: Binding<String>) {
         _imageDescription = imageDescription
         _descriptionTab = descriptionTab
@@ -55,26 +58,34 @@ struct DescriptionView: View {
                         }
                     }
                 }
-            Button(action: {
-                withAnimation {
-                    if descriptionTab == 0 {
-                        pasteboard.string = currentDescriptive
-                    } else {
-                        pasteboard.string = currentCreative
-                    }
-                }
-            }) {
-                Label("Copy \(descriptionTab == 0 ? "Descriptive" : "Creative") Description", systemImage: "doc.on.doc")
-                    .padding(.horizontal, 10)
-                    .padding(.vertical, 8)
-                    .font(.caption)
-                    .fontWeight(.medium)
-                    .glassEffect(.regular.interactive(), in: .capsule)
+            Button {
+                pasteboard.string = descriptionTab == 0 ? currentDescriptive : currentCreative
+                copied = true
+                AccessibilityNotification.Announcement("Copied").post()
+            } label: {
+                Label(copied ? "Copied" : "Copy Description", systemImage: copied ? "checkmark" : "doc.on.doc")
+                    .contentTransition(.symbolEffect(.replace))
+                    .frame(maxWidth: .infinity)
             }
-            .frame(maxWidth: .infinity, alignment: .center)
+            // A plain system button, white with black text in both appearances,
+            // instead of a small hand-made glass capsule in the link color.
+            .buttonStyle(.borderedProminent)
+            .buttonBorderShape(.capsule)
+            .controlSize(.large)
+            .tint(.white)
+            .foregroundStyle(.black)
             .disabled(regenerating)
-            .opacity(regenerating ? 0.5 : 1)
             .padding(.top)
+            .sensoryFeedback(.success, trigger: copied) { _, isCopied in isCopied }
+            .task(id: copied) {
+                guard copied else { return }
+                try? await Task.sleep(for: .seconds(2))
+                withAnimation { copied = false }
+            }
+            // VoiceOver says which description it copies, as before; Voice Control
+            // also answers to the visible title.
+            .accessibilityLabel("Copy \(descriptionTab == 0 ? "Descriptive" : "Creative") Description")
+            .accessibilityInputLabels(["Copy Description", "Copy"])
             
         }
         .padding(.horizontal)

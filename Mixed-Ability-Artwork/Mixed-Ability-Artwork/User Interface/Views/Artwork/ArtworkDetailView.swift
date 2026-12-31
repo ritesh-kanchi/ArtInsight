@@ -20,9 +20,6 @@ struct ArtworkDetailView: View {
     @State private var isAlertPresented = false
     @State private var regenError = false
     
-    @StateObject private var audioRecorder = AudioRecorder()
-    @StateObject private var audioPlayer = AudioPlayer()
-    
     @State private var currentDescriptive: String
     @State private var currentCreative: String
     @State private var descriptionTab: Int

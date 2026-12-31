@@ -6,17 +6,25 @@ class AudioRecorder: NSObject, AVAudioRecorderDelegate, ObservableObject {
     @Published var recordingURL: URL?
     @Published var isRecording: Bool = false
     @Published var transcription: String = ""
+    /// True while speech recognition is working through a recording.
+    @Published var isTranscribing: Bool = false
     var audioRecorder: AVAudioRecorder?
-    private let root = "Mixed-Ability-Artwork/Descriptions"
+    private static let root = "Mixed-Ability-Artwork/Descriptions"
 
-    override init() {
-        super.init()
-        requestSpeechRecognitionAuthorization()
-    }
+    private var recognitionTask: SFSpeechRecognitionTask?
+    /// Bumped for every new or cancelled transcription, so a stale task can't
+    /// write its text over a newer recording's (or a deleted one's).
+    private var transcriptionGeneration = 0
 
-    func requestSpeechRecognitionAuthorization() {
-        // Transcription checks the status when it runs, so the result isn't needed here.
-        SFSpeechRecognizer.requestAuthorization { _ in }
+    /// Asks for speech recognition, showing the system prompt only the first time.
+    /// Call it when the person chooses to record, not before: creating a recorder
+    /// no longer asks, so opening an artwork doesn't prompt.
+    static func requestSpeechAuthorization() async -> SFSpeechRecognizerAuthorizationStatus {
+        let current = SFSpeechRecognizer.authorizationStatus()
+        guard current == .notDetermined else { return current }
+        return await withCheckedContinuation { continuation in
+            SFSpeechRecognizer.requestAuthorization { continuation.resume(returning: $0) }
+        }
     }
 
     func startRecording(fileName: String) {
@@ -34,9 +42,9 @@ class AudioRecorder: NSObject, AVAudioRecorderDelegate, ObservableObject {
             recordingURL = getFileURL(filename: fileName)
             audioRecorder = try AVAudioRecorder(url: recordingURL!, settings: settings)
             audioRecorder?.delegate = self
-            audioRecorder?.record()
-            isRecording = true
+            isRecording = audioRecorder?.record() ?? false
         } catch {
+            isRecording = false
         }
     }
 
@@ -46,27 +54,53 @@ class AudioRecorder: NSObject, AVAudioRecorderDelegate, ObservableObject {
         isRecording = false
     }
 
+    /// The time recorded so far, or `nil` when nothing is recording.
+    var currentTime: TimeInterval? {
+        guard let recorder = audioRecorder, recorder.isRecording else { return nil }
+        return recorder.currentTime
+    }
+
     func getFileURL(filename: String) -> URL {
-        let fileManager = FileManager.default
-        let urls = fileManager.urls(for: .documentDirectory, in: .userDomainMask)
-        let documentDirectory = urls[0]
-        return documentDirectory.appendingPathComponent("\(root)/\(filename)/recording.m4a")
+        Self.fileURL(for: filename)
+    }
+
+    /// Where an artwork's recording lives: `Documents/Mixed-Ability-Artwork/Descriptions/<id>/recording.m4a`.
+    static func fileURL(for artworkID: String) -> URL {
+        let documentDirectory = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
+        return documentDirectory.appendingPathComponent("\(root)/\(artworkID)/recording.m4a")
     }
 
     func transcribeAudio(url: URL) {
-        guard let recognizer = SFSpeechRecognizer(), recognizer.isAvailable else {
+        cancelTranscription()
+        guard SFSpeechRecognizer.authorizationStatus() == .authorized,
+              let recognizer = SFSpeechRecognizer(), recognizer.isAvailable else {
             return
         }
         
         let request = SFSpeechURLRecognitionRequest(url: url)
+        let generation = transcriptionGeneration
+        isTranscribing = true
         
-        recognizer.recognitionTask(with: request) { [weak self] result, error in
+        recognitionTask = recognizer.recognitionTask(with: request) { [weak self] result, error in
             DispatchQueue.main.async {
+                guard let self, self.transcriptionGeneration == generation else { return }
                 if let result = result {
-                    self?.transcription = result.bestTranscription.formattedString
-                } else if let error = error {
+                    self.transcription = result.bestTranscription.formattedString
+                    if result.isFinal {
+                        self.isTranscribing = false
+                    }
+                } else if error != nil {
+                    self.isTranscribing = false
                 }
             }
         }
+    }
+
+    /// Stops any transcription in progress. The text it produced so far stays.
+    func cancelTranscription() {
+        transcriptionGeneration += 1
+        recognitionTask?.cancel()
+        recognitionTask = nil
+        isTranscribing = false
     }
 }
