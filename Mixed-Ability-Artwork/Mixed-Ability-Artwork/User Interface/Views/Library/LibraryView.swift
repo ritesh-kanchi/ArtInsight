@@ -48,13 +48,14 @@ struct LibraryView: View {
                 artwork.author = "Artist"
                 return artwork
             }))
-            .navigationBarHidden(true)
+            .navigationBarHiddenOffRail()
+            .navigationTitleOffRail("Library")
         }
         .tabViewStyle(.page(indexDisplayMode: .never))
         .ignoresSafeArea(.all, edges: .vertical)
         .background(.black)
         .foregroundStyle(.white)
-        .navigationBarHidden(true)
+        .navigationBarHiddenOffRail()
     }
     .environment(\.colorScheme, .dark)
 }
@@ -72,6 +73,8 @@ struct LibraryNavbar: View {
     
     @AccessibilityFocusState private var isHeaderFocused: Bool
     
+    @Environment(\.usesToolbarRail) private var usesToolbarRail
+    
     var body: some View {
         VStack {
             VStack(spacing: 10) {
@@ -88,29 +91,22 @@ struct LibraryNavbar: View {
                             .foregroundStyle(.secondary)
                     }
                     Spacer()
-                    if searchToggled {
-                        Button("Done") {
-                            withAnimation {
-                                searchToggled = false
+                    // On iPhone Duo's outer display, these move to the rail (see toolbar below).
+                    if !usesToolbarRail {
+                        if searchToggled {
+                            Button("Done", action: endSearch)
+                                .fontWeight(.medium)
+                                .foregroundStyle(.accent)
+                                .buttonStyle(.glass)
+                        } else {
+                            Button(action: openCamera) {
+                                Label("Capture", systemImage: "camera.fill")
                             }
+                            .font(.subheadline)
+                            .fontWeight(.medium)
+                            .foregroundStyle(.white)
+                            .buttonStyle(.glass)
                         }
-                        .fontWeight(.medium)
-                        .foregroundStyle(.accent)
-                        .buttonStyle(.glass)
-                    } else {
-                        Button(action: {
-                            withAnimation {
-                                selectedTab = 1
-                                searchText = ""
-                            }
-                        }) {
-                            Label("Capture", systemImage: "camera.fill")
-                        }
-                        .font(.subheadline)
-                        .fontWeight(.medium)
-                        .foregroundStyle(.white)
-                        .buttonStyle(.glass)
-                        
                     }
                 }
 //                SearchBar(searchText: $searchText, searchToggled: $searchToggled)
@@ -122,10 +118,37 @@ struct LibraryNavbar: View {
                     searchToggled = false
                 }
         }
+        .toolbar {
+            // Only while the library page is showing, so the camera page's rail stays clear.
+            if usesToolbarRail && selectedTab == 0 {
+                if searchToggled {
+                    ToolbarItem(placement: .confirmationAction) {
+                        Button("Done", systemImage: "checkmark", action: endSearch)
+                    }
+                } else {
+                    ToolbarItem(placement: .primaryAction) {
+                        Button("Capture", systemImage: "camera.fill", action: openCamera)
+                    }
+                }
+            }
+        }
         .onChange(of: selectedTab) {
             if (selectedTab == 0) {
                 isHeaderFocused = true
             }
+        }
+    }
+    
+    private func endSearch() {
+        withAnimation {
+            searchToggled = false
+        }
+    }
+    
+    private func openCamera() {
+        withAnimation {
+            selectedTab = 1
+            searchText = ""
         }
     }
 }

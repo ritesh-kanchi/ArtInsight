@@ -14,6 +14,7 @@ struct PhotoInsightView: View {
     // MARK: Properties
     
     @Environment(\.dismiss) var dismiss
+    @Environment(\.usesToolbarRail) private var usesToolbarRail
     
     @State private var isAlertPresented = false
     
@@ -44,23 +45,42 @@ struct PhotoInsightView: View {
     }
     
     var body: some View {
-        ZStack {
-            FSImageInsightView(animate: $animate, newImageDescription: $newImageDescription, image: Image(uiImage: uiImage))
-            if (newImageDescription != nil) {
-                Rectangle()
-                    .fill(.ultraThinMaterial)
-                    .colorScheme(.dark)
-                    .ignoresSafeArea()
-                    .transition(.opacity)
+        // A navigation bar is what moves Cancel onto iPhone Duo's rail. The stack
+        // is always present, and its bar hidden elsewhere, so folding or
+        // unfolding mid-analysis keeps this view's state.
+        NavigationStack {
+            ZStack {
+                FSImageInsightView(animate: $animate, newImageDescription: $newImageDescription, image: Image(uiImage: uiImage))
+                if (newImageDescription != nil) {
+                    Rectangle()
+                        .fill(.ultraThinMaterial)
+                        .colorScheme(.dark)
+                        .ignoresSafeArea()
+                        .transition(.opacity)
+                }
+                toolbar
             }
-            toolbar
+            .background(.black)
+            .toolbar {
+                if usesToolbarRail && newImageDescription == nil {
+                    ToolbarItem(placement: .cancellationAction) {
+                        Button("Cancel", systemImage: "xmark", role: .cancel, action: cancel)
+                    }
+                }
+            }
+            .navigationBarHiddenOffRail()
         }
-        .background(.black)
         .onAppear { sendRequest() }
         .onDisappear() { dismiss() }
         .alert(isPresented: $isAlertPresented, content: { alert })
         .environment(\.colorScheme, .dark)
         .sensoryFeedback(.impact(flexibility: .soft, intensity: 0.5), trigger: newImageDescription != nil)
+    }
+    
+    private func cancel() {
+        withAnimation {
+            dismiss()
+        }
     }
     
     @ViewBuilder
@@ -110,12 +130,9 @@ struct PhotoInsightView: View {
                 Spacer()
             }
             VStack(alignment: .center) {
-                if(newImageDescription == nil) {
-                    Button(action: {
-                        withAnimation {
-                            dismiss()
-                        }
-                    }) {
+                // On iPhone Duo's outer display, Cancel is on the rail instead.
+                if(newImageDescription == nil && !usesToolbarRail) {
+                    Button(action: cancel) {
                         Text("Cancel")
                     }
                     .padding(.vertical, 12)

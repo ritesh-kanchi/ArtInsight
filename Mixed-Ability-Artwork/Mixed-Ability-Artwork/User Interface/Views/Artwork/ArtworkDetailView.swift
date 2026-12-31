@@ -151,5 +151,12 @@ struct ArtworkDetailView: View {
 }
 
 #Preview {
-    ArtworkDetailView(imageDescription: ImageDescription(id: "Image-1", uiImage: UIImage(named: "preview-artwork")!, descriptiveDescription: "Description 1", creativeDescription: "creative 1", lastTab: 0, name: "This is a sample name", author: "Artist", dateTaken: Date()), showSave: true)
+    // Pushed onto a stack whose root hides its bar, as from the library.
+    NavigationStack(path: .constant([0])) {
+        Color.black
+            .navigationBarHidden(true)
+            .navigationDestination(for: Int.self) { _ in
+                ArtworkDetailView(imageDescription: ImageDescription(id: "Image-1", uiImage: UIImage(named: "preview-artwork")!, descriptiveDescription: "Description 1", creativeDescription: "creative 1", lastTab: 0, name: "This is a sample name", author: "Artist", dateTaken: Date()), showSave: true)
+            }
+    }
 }

@@ -12,6 +12,8 @@ struct TabInterfaceView: View {
     @State private var selectedTab = 1
     @State private var artworks: [ImageDescription]
     
+    @Environment(\.usesToolbarRail) private var usesToolbarRail
+    
     init() {
         artworks = ImageManager.shared.getAllImageDescriptions()
     }
@@ -21,12 +23,12 @@ struct TabInterfaceView: View {
             TabView(selection: $selectedTab) {
                 LibraryView(selectedTab: $selectedTab, artworks: $artworks)
                     .tag(0)
-                    .navigationBarHidden(true)
-                    .navigationTitle("Library")
+                    .navigationBarHiddenOffRail()
+                    .navigationTitleOffRail("Library")
                 CameraContainerView(selectedTab: $selectedTab, artworks: $artworks)
                     .tag(1)
                     .navigationBarHidden(true)
-                    .navigationTitle("Capture")
+                    .navigationTitleOffRail("Capture")
             }
             .tabViewStyle(.page(indexDisplayMode: .never))
             // Vertical only. iPhone Duo's outer display puts system controls in a
@@ -35,7 +37,10 @@ struct TabInterfaceView: View {
             .ignoresSafeArea(.all, edges: .vertical)
             .background(.black)
             .foregroundStyle(.white)
-            .navigationBarHidden(true)
+            // On iPhone Duo's outer display, the library's bar is the rail that
+            // holds its controls. The camera has none there, and an empty bar
+            // would fall back to a horizontal one, so it stays hidden.
+            .navigationBarHidden(!(usesToolbarRail && selectedTab == 0))
         }
     }
 }
