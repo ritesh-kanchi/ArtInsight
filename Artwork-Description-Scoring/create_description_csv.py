@@ -21,7 +21,7 @@ for image_file in image_files:
     base_name = os.path.splitext(image_file)[0]
     
     # Read corresponding description files
-    for i in range(1, 5):
+    for i in range(1, 6):
         description_file = os.path.join(descriptions_folder, f"{base_name}_{i}.txt")
         if os.path.isfile(description_file):
             with open(description_file, 'r', encoding='utf-8') as file:
@@ -32,7 +32,7 @@ for image_file in image_files:
     data.append(row)
 
 # Create DataFrame
-columns = ["Image", "Claude 3.5 Sonnet", "GPT-4 Turbo", "GPT-4o", "Gemini 1.5 Flash"]
+columns = ["Image", "Claude 3.5 Sonnet", "GPT-4 Turbo", "GPT-4o", "Gemini 1.5 Flash", "Apple Intelligence"]
 df = pd.DataFrame(data, columns=columns)
 
 # Save DataFrame to CSV

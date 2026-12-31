@@ -1,12 +1,48 @@
 import os
+import re
+import sys
 import base64
 from PIL import Image
 import io
-import openai
 import json
+import argparse
+import urllib.request
 
-# OpenAI API Key -- Replace the below string with your key.
-api_key = "<your key here>"
+# Scores descriptions with a GPT-4o judge through any OpenAI-compatible chat
+# completions endpoint. Set the key (and optionally the endpoint) in the
+# environment rather than in this file:
+#
+#   export SCORER_API_KEY=...
+#   export SCORER_URL=https://your-host/v1/chat/completions   # defaults to OpenAI
+#
+#   python3 description_scorer.py           # score every description without a score yet
+#   python3 description_scorer.py 5         # only model 5 (Apple Intelligence)
+#   python3 description_scorer.py 3 --out scores_rejudged --force
+#
+# Existing score files are kept unless --force is given.
+parser = argparse.ArgumentParser(description="Score artwork descriptions with an LLM judge.")
+parser.add_argument("models", nargs="*", type=int, help="model numbers to score (the _N in description file names); default all")
+parser.add_argument("--descriptions", default="descriptions", help="folder of descriptions to score, relative to this script (default: descriptions)")
+parser.add_argument("--out", default="scores", help="folder for score files, relative to this script (default: scores)")
+parser.add_argument("--force", action="store_true", help="re-score descriptions that already have a score file")
+args = parser.parse_args()
+
+api_key = os.environ.get("SCORER_API_KEY") or os.environ.get("OPENAI_API_KEY")
+api_url = os.environ.get("SCORER_URL", "https://api.openai.com/v1/chat/completions")
+judge_model = os.environ.get("SCORER_MODEL", "gpt-4o")
+if not api_key:
+    sys.exit("Set SCORER_API_KEY (or OPENAI_API_KEY) to your API key.")
+
+def chat_completion(**payload):
+    request = urllib.request.Request(
+        api_url,
+        data=json.dumps(payload).encode("utf-8"),
+        # Some API gateways reject Python's default User-Agent with 403 Forbidden.
+        headers={"Content-Type": "application/json", "Authorization": f"Bearer {api_key}",
+                 "User-Agent": "artinsight-description-scorer/1.0"},
+    )
+    with urllib.request.urlopen(request, timeout=300) as response:
+        return json.loads(response.read())
 
 # Function to encode the image
 def encode_image(image_path):
@@ -31,21 +67,18 @@ script_dir = os.path.dirname(os.path.abspath(__file__))
 image_folder_path = os.path.join(script_dir, "images")
 
 # Folder containing the descriptions
-description_folder_path = os.path.join(script_dir, "descriptions")
+description_folder_path = os.path.join(script_dir, args.descriptions)
 
 # Output folder for the scores
-score_folder_path = os.path.join(script_dir, "scores")
+score_folder_path = os.path.join(script_dir, args.out)
 os.makedirs(score_folder_path, exist_ok=True)
-
-# Initialize OpenAI client
-openai.api_key = api_key
 
 image_base64_original = encode_image(os.path.join(image_folder_path, "IMG_2272.jpeg"))
 
 # Function to get the score from GPT-4
 def get_score(image_base64, description):
-    response = openai.ChatCompletion.create(
-        model="gpt-4o",
+    response = chat_completion(
+        model=judge_model,
         messages=[
             {
                 "role": "system",
@@ -238,7 +271,15 @@ def format_response(response):
         return json.dumps(response, indent=2)
 
 # Get a list of all description files and sort them alphabetically
-description_files = sorted([f for f in os.listdir(description_folder_path) if f.endswith('.txt') and not f.startswith('.DS_Store')])
+description_pattern = re.compile(r"^(.+)_(\d+)\.txt$")
+description_files = sorted([
+    f for f in os.listdir(description_folder_path)
+    if (m := description_pattern.match(f)) and (not args.models or int(m.group(2)) in args.models)
+])
+if not args.force:
+    description_files = [f for f in description_files
+                         if not os.path.exists(os.path.join(score_folder_path, f.replace('.txt', '-score.txt')))]
+print(f"Judge: {judge_model} at {api_url}")
 
 # Total number of descriptions
 total_descriptions = len(description_files)
@@ -246,7 +287,7 @@ total_descriptions = len(description_files)
 # Iterate through each description file
 for idx, description_file in enumerate(description_files):
     description_path = os.path.join(description_folder_path, description_file)
-    image_name = description_file.replace('_1.txt', '').replace('_2.txt', '').replace('_3.txt', '').replace('_4.txt', '') + '.jpeg'
+    image_name = description_pattern.match(description_file).group(1) + '.jpeg'
     image_path = os.path.join(image_folder_path, image_name)
 
     print(f"Processing description {idx+1}/{total_descriptions}: {description_file}")

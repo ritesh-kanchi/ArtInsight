@@ -1,12 +1,12 @@
 ### Artwork Description Scoring
 
-This folder contains code to generate a dataset of 120 LLM descriptions (Claude 3.5 Sonnet, GPT-4-Turbo, GPT-4o, Gemini 1.5 Sonnet) from 30 sample artwork images. Also has code to score the descriptions using a scorer LLM and compile findings into CSV files.
+This folder contains code to generate a dataset of 120 LLM descriptions (Claude 3.5 Sonnet, GPT-4-Turbo, GPT-4o, Gemini 1.5 Sonnet) from 30 sample artwork images, plus 30 from Apple Intelligence, the on-device model the app now uses (see [Apple Intelligence](#apple-intelligence-on-device)). Also has code to score the descriptions using a scorer LLM and compile findings into CSV files.
 
 ### Information
 
 - `images` folder contains images of 30 pieces of children's artwork which was used to create the descriptions.
-- `generate_descriptions_[claude_3.5_sonnet, gpt4o, gpt4_turbo, gemini_1.5_flash].py` each contain the code to create the image descriptions with the respective models. This code may be rerun to regenerate descriptions if wanted, but it has already been run once to create the initial dataset of descriptions.
-- `descriptions` folder contains the genreated descriptions from each of the model with the files of format `[image_name]_[1, 2, 3, 4]` where 1 is Claude 3.5 Sonnet, 2 is GPT-4-Turbo, 3 is GPT-4o, and 4 is Gemini 1.5 Flash.
+- `generate_descriptions_[claude_3.5_sonnet, gpt4o, gpt4_turbo, gemini_1.5_flash].py` each contain the code to create the image descriptions with the respective models, and `generate_descriptions_apple_intelligence.swift` does the same with Apple Intelligence. This code may be rerun to regenerate descriptions if wanted, but it has already been run once to create the initial dataset of descriptions.
+- `descriptions` folder contains the genreated descriptions from each of the model with the files of format `[image_name]_[1, 2, 3, 4, 5]` where 1 is Claude 3.5 Sonnet, 2 is GPT-4-Turbo, 3 is GPT-4o, 4 is Gemini 1.5 Flash, and 5 is Apple Intelligence.
 - `description_scorer.py` uses an LLM scorer model to score the descriptions of each of the models on a 16 point scale using the following criteria:
 
 There are 4 criteria and each of these criteria is 4 points, therefore giving the scale of 0-16.
@@ -47,4 +47,97 @@ GPT-4o Mini achieves the same score as GPT-4o (15.97) while being significantly 
 
 The final results from this model are in the `score_gpt4o_mini` folder which is structured similar to the outer folder (reference the information section above).
 
+## Apple Intelligence (On-Device)
 
+The app now describes artwork only with Apple Intelligence: the on-device Foundation Models model, which needs no API key and sends nothing off the device. These results measure it with the same images and rubric as the models above. They were run in December 2026.
+
+### Generating
+
+`generate_descriptions_apple_intelligence.swift` describes all 30 images with the app's own instructions, prompt and guided-generation fields, copied from `AppleIntelligenceDescriber.swift` and `ArtworkAI.swift` in the app. It runs on a Mac with Apple Intelligence turned on and needs no key:
+
+```sh
+swift generate_descriptions_apple_intelligence.swift
+```
+
+The app produces a title, a descriptive description and a creative description in one pass. The rubric judges literal descriptions, so the descriptive description is saved as `descriptions/[image_name]_5.txt`; all three, with timings, are in `apple_intelligence_descriptions.json`. The on-device model changes with OS updates; these were generated on macOS 27.4, at about 5 seconds per image (2 minutes 38 seconds for all 30).
+
+### Scoring
+
+`description_scorer.py` now reads its key and endpoint from the environment, so it works with any OpenAI-compatible chat completions endpoint. It scores only descriptions that don't have a score file yet, unless given `--force`, and can be limited to particular models:
+
+```sh
+export SCORER_API_KEY=...
+export SCORER_URL=https://your-host/v1/chat/completions   # optional; defaults to OpenAI
+python3 description_scorer.py 5
+```
+
+The judge prompt and its worked examples are unchanged. The judge was `gpt-4o-2024-08-06`; the 2024 scores above came from an earlier GPT-4o. To check the two are comparable, GPT-4o's original 30 descriptions were re-scored with the new judge (`iterations/rejudge_gpt4o_2024_08_06`): 26 of 30 got the same score, and the average moved from 15.73 to 15.87.
+
+`create_scores_csv.py` and `create_description_csv.py` include Apple Intelligence as a fifth column. They need pandas (`pip install pandas`).
+
+### Results
+
+| Model | Average score / 16 |
+| --- | --- |
+| GPT-4o (2024 descriptions, re-scored) | 15.87 |
+| GPT-4o (2024 descriptions, original scores) | 15.73 |
+| Claude 3.5 Sonnet | 14.87 |
+| GPT-4 Turbo | 14.70 |
+| **Apple Intelligence** (the app's current prompt) | **14.22** (two runs: 14.30 and 14.13) |
+| Gemini 1.5 Flash | 11.50 |
+
+The first run's descriptions are in `descriptions/[image_name]_5.txt` with scores in `scores/`; the second run's are in `iterations/baseline_run2`. In the first run, scored by the same judge, Apple Intelligence never beat GPT-4o on an image: it tied on 7 and scored lower on 23. Its scores ranged from 10 to 16. The tables below are from the first run.
+
+| Criterion (out of 4) | GPT-4o (re-scored) | Apple Intelligence |
+| --- | --- | --- |
+| 1. Presumptive | 3.87 | 4.00 |
+| 2. Reductive | 4.00 | 4.00 |
+| 3. Too simple | 4.00 | 3.10 |
+| 4. Major elements captured | 4.00 | 3.20 |
+
+Apple Intelligence never interprets or diminishes the work, so it scores full marks on the first two criteria. It loses its points on detail and completeness:
+
+- It avoids naming plainly recognizable things. In `poms` it calls hearts "outlined shapes" and pom-poms "fuzzy balls"; in `peeps` (10/16, its lowest) it calls the figures "outlined shapes" and doesn't read the printed text "Express Your Peepsonality".
+- It never reads written text aloud. GPT-4o quotes the text in 5 images ("Country Balls", "Hello!", "Express Your Peepsonality", "Nana", "SKULL" and "Jones"); Apple Intelligence quotes none of it.
+- Its descriptions are about half as long: a median of 94 words, against 184 for GPT-4o and 220 for Claude 3.5 Sonnet. They're usually one paragraph, although the prompt asks for two or three.
+
+The prompt tells it not to say what an element "might be", which it applies even to unambiguous objects and text. Changing that, and the rest of the prompt, didn't close the gap, though (see [Prompt Experiments](#prompt-experiments)).
+
+
+### Prompt Experiments
+
+Six changes to the app's prompt were tried, each in its own folder under `iterations/` with its own generator script, descriptions and scores, all scored with the same judge. None beat the current prompt.
+
+The on-device model doesn't give the same output every time. Two runs of the identical prompt changed the score of 14 of 30 images, so a prompt's average moves by about ±0.3 between runs. The current prompt and v5 were each run twice to measure this.
+
+| Prompt | Average / 16 | Median words | What changed |
+| --- | --- | --- | --- |
+| **Current (the app)** | **14.30, 14.13** (two runs; `iterations/baseline_run2`) | 89–94 | — |
+| `apple_intelligence_prompt_v2` | not scored | 120 | Name recognizable things, read all text, mention every element, three paragraphs of 150–250 words |
+| `apple_intelligence_prompt_v3` | 13.83 | 116 | v2, with repeated elements counted instead of listed, the description generated as three paragraph fields, single quotation marks only, and a response cap |
+| `apple_intelligence_prompt_v4` | 13.80 | 82 | The current prompt with three sentences added: name recognizable things, quote only words written in the artwork (in single quotation marks), count repeats instead of listing them; plus a response cap |
+| `apple_intelligence_prompt_v5` | 13.63, 13.80 (two runs) | 90–98 | The current prompt with two words of bug fixes: quote text in single quotation marks, never use double ones; plus a response cap |
+| `apple_intelligence_prompt_v6` | 13.60 | 100 | Two passes: a structured inventory of 3–10 elements and any written words, then the v5 prompt given the image and the inventory |
+| `apple_intelligence_prompt_v7` | 12.93 | 74 | v5 plus one example description, of an invented artwork |
+
+What they showed:
+
+- **Mentioning quotation marks costs about half a point.** v5 differs from the current prompt only in asking for single quotation marks. Over two runs each it averaged 13.72 against 14.22; per image, the current prompt scored higher on 11, the same on 14, and lower on 5.
+- **Asking the model to name things works, but costs detail.** v4 calls hearts hearts and reads the word on `poms` (14 → 15), but its descriptions got shorter and lost more on completeness than they gained.
+- **Structure and examples don't add detail.** v3's three paragraph fields filled the first and last with the paper and background. v6's inventory didn't make descriptions longer or more complete. v7's example made them shorter.
+- **The on-device model doesn't follow length instructions.** Asking for 150–250 words gave a median of 116–120.
+- **These were run on the larger on-device model.** This Mac (M4 Max) runs AFM Core Advanced (20 billion parameters). Devices with AFM Core (3 billion) will likely score lower.
+
+The gap to GPT-4o looks like a limit of the on-device model rather than the prompt, so the app keeps its current prompt.
+
+### Two Bugs, and the Fix in the App
+
+The experiments found two failures that the current prompt can also hit, although it didn't in 60 runs:
+
+1. **A double quotation mark cuts a response short.** Guided generation writes each field as a JSON string. When the model quoted text with a double quotation mark, that ended the field: a v2 description stopped mid-sentence ("The text includes"), and three v3 responses lost everything after `The word "`. The app then fails to decode the response. The current prompt asks for visible text "exactly as written", and Use Recording includes a transcript of what the child said, so this can happen in the app.
+2. **Repetitive artwork can make the model loop.** Told to mention every element and every word, the model listed repeated elements (rows of figures, a word written many times) until it ran out of context, 8,192 tokens, which took about 3 minutes per image (5 of 30 images in v2). In the app that would be a 3-minute wait followed by an error.
+
+Asking for single quotation marks in the prompt fixes the first, but costs about half a point (v5), so `AppleIntelligenceDescriber.swift` keeps the current prompt and instead:
+
+- caps responses with `maximumResponseTokens: 1200` (a full response is about 500 tokens), so a looping generation fails in seconds;
+- retries a failed generation once, adding the single-quotation-mark instruction only for the retry. It doesn't retry when Apple Intelligence is unavailable, the request was cancelled, or the model declined or was rate limited.
