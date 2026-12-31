@@ -17,34 +17,51 @@ struct CameraContainerView: View {
     
     @AccessibilityFocusState private var isHeaderFocused: Bool
     
+    /// Stand-in camera feed for Xcode previews.
+    var previewFeed: Image? = nil
+    
     var body: some View {
-        ZStack {
-            VStack(spacing: 0) {
-                HStack(alignment: .center) {
-                    Text("Capture")
-                        .font(.largeTitle)
-                        .fontWeight(.bold)
-                        .accessibilityAddTraits(.isHeader)
-                        .accessibilityFocused($isHeaderFocused)
-                    Spacer()
-                    NavigationLink(destination: InternalView()) {
-                        Label("development".uppercased(), systemImage: "gear")
-                            .font(.system(size: 12, weight: .bold, design: .rounded))
-                            .foregroundStyle(.black)
-                            .padding(6)
-                            .background(.yellow)
-                            .clipShape(.rect(cornerRadius: 8, style: .continuous))
-                    }
+        // The camera runs edge to edge; the header floats over it, like the
+        // Camera app's top controls.
+        cameraView
+        .ignoresSafeArea()
+        .overlay(alignment: .top) {
+            HStack(alignment: .center) {
+                Text("Capture")
+                    .font(.title2)
+                    .fontWeight(.bold)
+                    .accessibilityAddTraits(.isHeader)
+                    .accessibilityFocused($isHeaderFocused)
+                Spacer()
+                NavigationLink(destination: InternalView()) {
+                    Image(systemName: "gear")
+                        .font(.title3)
+                        .fontWeight(.semibold)
+                        .foregroundStyle(.yellow)
+                        .frame(width: 44, height: 44)
+                        .glassEffect(.regular.interactive(), in: .circle)
                 }
-                .padding()
-                .background(.black)
-                .foregroundStyle(.white)
-                
-                CameraView(didCapturePhoto: { uiImage in
-                    self.uiImage = uiImage
-                }, selectedTab: $selectedTab, artworks: $artworks)
+                .buttonStyle(.plain)
+                .accessibilityLabel("Development")
+            }
+            .padding(.horizontal)
+            .padding(.top, 4)
+            .foregroundStyle(.white)
+            // Keeps the title legible over bright paper (low-vision users).
+            .background(alignment: .top) {
+                LinearGradient(stops: [.init(color: .black.opacity(0.7), location: 0),
+                                       .init(color: .black.opacity(0.45), location: 0.5),
+                                       .init(color: .clear, location: 1)],
+                               startPoint: .top, endPoint: .bottom)
+                    .padding(.bottom, -84)
+                    .ignoresSafeArea(edges: [.top, .horizontal])
+                    .allowsHitTesting(false)
+                    .accessibilityHidden(true)
             }
         }
+        // Always dark, like the Camera app, whatever the system appearance:
+        // glass over a live feed reads best as dark glass.
+        .environment(\.colorScheme, .dark)
         .fullScreenCover(item: $uiImage) { uiImage in
             PhotoInsightView(uiImage: uiImage) { imageDescription in
                 self.uiImage = nil
@@ -68,9 +85,23 @@ struct CameraContainerView: View {
             }
         }
     }
+
+    private var cameraView: CameraView {
+        var view = CameraView(didCapturePhoto: { uiImage in
+            self.uiImage = uiImage
+        }, selectedTab: $selectedTab, artworks: $artworks)
+        view.previewFeed = previewFeed
+        return view
+    }
 }
 
-#Preview {
+#Preview("Capture") {
+    NavigationStack {
+        CameraContainerView(selectedTab: .constant(1), artworks: .constant(samples), previewFeed: Image("preview-artwork"))
+    }
+}
+
+#Preview("App") {
     TabInterfaceView()
 }
 

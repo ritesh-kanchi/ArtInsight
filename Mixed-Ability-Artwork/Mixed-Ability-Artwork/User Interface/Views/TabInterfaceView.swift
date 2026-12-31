@@ -24,6 +24,9 @@ struct TabInterfaceView: View {
                     .navigationBarHidden(true)
                     .navigationTitle("Library")
                 CameraContainerView(selectedTab: $selectedTab, artworks: $artworks)
+                    // Each page is hosted separately, so the camera can only
+                    // run edge to edge if the page itself ignores safe areas.
+                    .ignoresSafeArea()
                     .tag(1)
                     .navigationBarHidden(true)
                     .navigationTitle("Capture")

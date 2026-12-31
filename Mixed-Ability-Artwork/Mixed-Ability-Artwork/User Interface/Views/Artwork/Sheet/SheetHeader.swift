@@ -25,7 +25,9 @@ struct SheetHeader: View {
             }
         }
         .padding([.bottom, .horizontal])
-        .accessibilityLabel("Artwork Details")
+        // No group label here: on a plain container it lands on every tab
+        // (both read "Artwork Details"), and a `.contain` group picks up the
+        // sheet's `.isModal` trait and traps VoiceOver focus in the tabs.
     }
 }
 
@@ -56,16 +58,21 @@ struct ButtonTabItemView: View {
                 }
                 Spacer()
             }
-            .accessibilityHidden(true)
             .frame(minWidth: active ? 140 : 70)
             .frame(height: 50)
             .frame(maxWidth: active ? .infinity : 70)
             .padding(.horizontal, active ? 10 : 0)
             .foregroundStyle(active ? button.foreColor : .white)
             .fontWeight(.semibold)
+            // Glass isn't part of the accessibility shape (the old solid
+            // background was), so VoiceOver's frame shrank to the icon and
+            // text. Declare the pill as the tap and accessibility shape.
+            .contentShape([.interaction, .accessibility], .capsule)
             .glassEffect(active ? .regular.tint(button.bgColor).interactive() : .regular.interactive(), in: .capsule)
         }
         .buttonStyle(.plain)
+        // One element, so VoiceOver reads the tab name once.
+        .accessibilityElement(children: .ignore)
         .accessibilityLabel(button.text)
         .accessibilityAddTraits(.isButton)
         .accessibilityAddTraits(active ? .isSelected : [])

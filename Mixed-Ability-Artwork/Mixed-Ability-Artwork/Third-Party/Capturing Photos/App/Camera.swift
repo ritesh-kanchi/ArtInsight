@@ -17,7 +17,9 @@ class Camera: NSObject {
     private var sessionQueue: DispatchQueue!
     
     private var allCaptureDevices: [AVCaptureDevice] {
-        AVCaptureDevice.DiscoverySession(deviceTypes: [.builtInTrueDepthCamera, .builtInDualCamera, .builtInDualWideCamera, .builtInWideAngleCamera, .builtInDualWideCamera], mediaType: .video, position: .unspecified).devices
+        // Virtual multi-camera devices first: they switch lenses as the zoom
+        // changes, which is what makes 0.5x and telephoto zoom possible.
+        AVCaptureDevice.DiscoverySession(deviceTypes: [.builtInTripleCamera, .builtInDualWideCamera, .builtInDualCamera, .builtInWideAngleCamera, .builtInTrueDepthCamera], mediaType: .video, position: .unspecified).devices
     }
     
     private var frontCaptureDevices: [AVCaptureDevice] {
@@ -162,6 +164,8 @@ class Camera: NSObject {
         self.photoOutput = photoOutput
         self.videoOutput = videoOutput
         
+        resetZoom(on: captureDevice)
+        
         photoOutput.isHighResolutionCaptureEnabled = true
         photoOutput.maxPhotoQualityPrioritization = .quality
         
@@ -222,6 +226,8 @@ class Camera: NSObject {
             }
         }
         
+        resetZoom(on: captureDevice)
+        
         updateVideoOutputConnection()
     }
     
@@ -264,6 +270,49 @@ class Camera: NSObject {
             sessionQueue.async {
                 self.captureSession.stopRunning()
             }
+        }
+    }
+    
+    // MARK: Zoom
+    
+    /// Zoom is expressed as people see it: 1 is the main (wide) camera and
+    /// 0.5 the ultra wide. On a virtual device, raw factor 1.0 is the ultra
+    /// wide, so display zoom = raw factor x `displayVideoZoomFactorMultiplier`.
+    private static let maxDisplayZoom: CGFloat = 10
+    
+    /// The display zoom range the current camera supports.
+    var displayZoomRange: ClosedRange<CGFloat> {
+        guard let device = captureDevice else { return 1...Self.maxDisplayZoom }
+        let multiplier = device.displayVideoZoomFactorMultiplier
+        let lower = device.minAvailableVideoZoomFactor * multiplier
+        let upper = min(device.maxAvailableVideoZoomFactor * multiplier, Self.maxDisplayZoom)
+        return lower...max(lower, upper)
+    }
+    
+    /// Sets the zoom, clamped to what the camera supports.
+    func setDisplayZoom(_ displayZoom: CGFloat) {
+        guard let device = captureDevice else { return }
+        let range = displayZoomRange
+        let factor = min(max(displayZoom, range.lowerBound), range.upperBound) / device.displayVideoZoomFactorMultiplier
+        sessionQueue.async {
+            do {
+                try device.lockForConfiguration()
+                device.videoZoomFactor = factor
+                device.unlockForConfiguration()
+            } catch {
+                logger.error("Unable to set zoom: \(error.localizedDescription)")
+            }
+        }
+    }
+    
+    /// Starts at 1x (the main camera), not the virtual device's ultra wide.
+    private func resetZoom(on device: AVCaptureDevice) {
+        do {
+            try device.lockForConfiguration()
+            device.videoZoomFactor = max(device.minAvailableVideoZoomFactor, 1 / device.displayVideoZoomFactorMultiplier)
+            device.unlockForConfiguration()
+        } catch {
+            logger.error("Unable to reset zoom: \(error.localizedDescription)")
         }
     }
     
