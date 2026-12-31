@@ -31,9 +31,26 @@ struct ArtworkBottomSheet: View {
     @Binding var regenerating: Bool
     @Binding var usingRecording: Bool
     @Binding var toDelete: Bool
+    /// Where this sheet's top edge is on screen, so the artwork can sit in the
+    /// space above it.
+    @Binding var sheetTop: CGFloat
+    
+    /// The full-screen stage shown while the artwork is regenerated, the same
+    /// one shown when it was first described. Presented from here, the topmost
+    /// presentation, so it covers this sheet too while the sheet (and any
+    /// recording) stays alive underneath. `nil` when it isn't up.
+    @State private var stage: RegenerationPhase?
+    /// The description when regeneration began, to tell a finished regeneration
+    /// (which changes it) from a cancelled one.
+    @State private var descriptiveAtStart = ""
+    /// Whether this regeneration uses a recording, kept for the finished state
+    /// after `usingRecording` has been cleared.
+    @State private var stageUsesRecording = false
+    
+    private enum RegenerationPhase { case working, done }
     
     
-    init(isAlertPresented: Binding<Bool>, regenError: Binding<Bool>, imageDescription: Binding<ImageDescription>, name: Binding<String>, currentDescriptive: Binding<String>, currentCreative: Binding<String>, descriptionTab: Binding<Int>, regenerating: Binding<Bool>, usingRecording: Binding<Bool>, toDelete: Binding<Bool>){
+    init(isAlertPresented: Binding<Bool>, regenError: Binding<Bool>, imageDescription: Binding<ImageDescription>, name: Binding<String>, currentDescriptive: Binding<String>, currentCreative: Binding<String>, descriptionTab: Binding<Int>, regenerating: Binding<Bool>, usingRecording: Binding<Bool>, toDelete: Binding<Bool>, sheetTop: Binding<CGFloat> = .constant(.infinity)){
         _isAlertPresented = isAlertPresented
         _regenError = regenError
         _imageDescription = imageDescription
@@ -44,6 +61,7 @@ struct ArtworkBottomSheet: View {
         _regenerating = regenerating
         _usingRecording = usingRecording
         _toDelete = toDelete
+        _sheetTop = sheetTop
         _recording = State(initialValue: RecordingSession(artworkID: imageDescription.wrappedValue.id))
     }
     
@@ -70,7 +88,12 @@ struct ArtworkBottomSheet: View {
         .interactiveDismissDisabled()
         .accessibilityAddTraits(.isModal)
         .padding(.top, 30)
-        .presentationDetents(regenerating ? [.small] : detents, selection: $selectedDetent)
+        .onGeometryChange(for: CGFloat.self) { proxy in
+            proxy.frame(in: .global).minY
+        } action: { top in
+            sheetTop = top
+        }
+        .presentationDetents(detents, selection: $selectedDetent)
         // No custom background or corner radius: the system sheet renders as
         // Liquid Glass with corners concentric to the device.
         .task {
@@ -82,7 +105,13 @@ struct ArtworkBottomSheet: View {
                 dismiss()
             }
         })
-        .alert(isPresented: $isAlertPresented, content: {
+        .fullScreenCover(isPresented: stagePresented) { regenerationStage }
+        .onChange(of: regenerating) { _, isRegenerating in
+            stageRegeneration(isRegenerating)
+        }
+        // While the stage is up it shows a failure itself: this sheet can't
+        // present an alert under it.
+        .alert(isPresented: sheetAlertPresented, content: {
             if regenError{
                 regenAlert
             }
@@ -92,6 +121,103 @@ struct ArtworkBottomSheet: View {
         })
     }
     
+    // MARK: Regeneration stage
+
+    private var stagePresented: Binding<Bool> {
+        Binding(get: { stage != nil }, set: { if !$0 { stage = nil } })
+    }
+
+    private var sheetAlertPresented: Binding<Bool> {
+        Binding(get: { isAlertPresented && stage == nil }, set: { isAlertPresented = $0 })
+    }
+
+    private var stageAlertPresented: Binding<Bool> {
+        Binding(get: { isAlertPresented && regenError }, set: { if !$0 { isAlertPresented = false } })
+    }
+
+    /// The title once done, as the processing screen shows it.
+    private var finishedTitle: String? {
+        stage == .done ? name.replacingOccurrences(of: "-", with: " ") : nil
+    }
+
+    private var regenerationStatus: String {
+        switch (stage == .done, stageUsesRecording) {
+        case (false, false): "Regenerating…"
+        case (false, true): "Updating…"
+        case (true, false): "Regenerated"
+        case (true, true): "Updated"
+        }
+    }
+
+    private var regenerationAnnouncement: String {
+        stageUsesRecording ? "Updating, please wait" : "Regenerating, please wait"
+    }
+
+    private var regenerationStage: some View {
+        InsightStage(
+            image: imageDescription.image,
+            status: regenerationStatus,
+            finishedTitle: finishedTitle,
+            statusAccessibilityLabel: finishedTitle ?? regenerationAnnouncement,
+            onCancel: stage == .working ? cancelRegeneration : nil
+        )
+        .environment(\.colorScheme, .dark)
+        // The same soft tap as when a new picture is described.
+        .sensoryFeedback(.impact(flexibility: .soft, intensity: 0.5), trigger: stage == .done)
+        .task {
+            // After the menu that started it has closed, so it isn't cut off.
+            try? await Task.sleep(for: .seconds(1))
+            AccessibilityAnnouncer.announce(regenerationAnnouncement)
+        }
+        .alert(isPresented: stageAlertPresented) { stageFailureAlert }
+    }
+
+    /// Puts the stage up when regeneration starts. When it ends, shows the new
+    /// title for a moment if it finished, or closes straight away if it was
+    /// cancelled or failed.
+    private func stageRegeneration(_ isRegenerating: Bool) {
+        if isRegenerating {
+            descriptiveAtStart = currentDescriptive
+            stageUsesRecording = usingRecording
+            stage = .working
+        } else if stage == .working {
+            guard currentDescriptive != descriptiveAtStart else {
+                stage = nil
+                return
+            }
+            withAnimation { stage = .done }
+            Task { @MainActor in
+                try? await Task.sleep(for: .seconds(2.5))
+                if stage == .done { stage = nil }
+            }
+        }
+    }
+
+    private func cancelRegeneration() {
+        withAnimation {
+            regenerating = false
+            usingRecording = false
+        }
+    }
+
+    /// Why regeneration failed, shown on the stage. Closing it closes the stage.
+    private var stageFailureAlert: Alert {
+        let title: Text
+        let message: Text
+        if let unavailable = ArtworkAIUnavailable.current {
+            title = Text(unavailable.title)
+            message = Text(unavailable.message)
+        } else {
+            title = Text("Oops! Something went wrong")
+            message = Text("Try again later")
+        }
+        return Alert(title: title, message: message, dismissButton: .default(Text("Dismiss")) {
+            regenError = false
+            usingRecording = false
+            regenerating = false
+        })
+    }
+
     /// Shown when Regenerate or Use recording fails. Says why when Apple Intelligence
     /// can't be used; the artwork itself is already saved and stays as it was.
     private var regenAlert: Alert {

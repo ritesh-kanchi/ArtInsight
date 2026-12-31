@@ -54,18 +54,14 @@ struct PhotoInsightView: View {
         // is always present, and its bar hidden elsewhere, so folding or
         // unfolding mid-analysis keeps this view's state.
         NavigationStack {
-            ZStack {
-                FSImageInsightView(newImageDescription: $newImageDescription, image: Image(uiImage: uiImage))
-                if (newImageDescription != nil) {
-                    Rectangle()
-                        .fill(.ultraThinMaterial)
-                        .colorScheme(.dark)
-                        .ignoresSafeArea()
-                        .transition(.opacity)
-                }
-                toolbar
-            }
-            .background(.black)
+            InsightStage(
+                image: Image(uiImage: uiImage),
+                status: newImageDescription != nil ? "Described" : "Describing…",
+                finishedTitle: describedName,
+                statusAccessibilityLabel: describedName ?? "Describing artwork",
+                // On iPhone Duo's outer display, Cancel is on the rail instead.
+                onCancel: usesToolbarRail ? nil : cancel
+            )
             .toolbar {
                 if usesToolbarRail && newImageDescription == nil {
                     ToolbarItem(placement: .cancellationAction) {
@@ -91,44 +87,6 @@ struct PhotoInsightView: View {
         }
     }
     
-    @ViewBuilder
-    private var toolbar: some View {
-        VStack(alignment: .center, spacing: 0) {
-            ProcessingStatus(
-                title: newImageDescription != nil ? "Described" : "Describing…",
-                isDone: newImageDescription != nil,
-                accessibilityLabel: describedName ?? "Describing artwork",
-                // On iPhone Duo's outer display, Cancel is on the rail instead.
-                onCancel: usesToolbarRail ? nil : cancel
-            )
-            .accessibilitySortPriority(10)
-            .frame(maxWidth: .infinity)
-            .padding(.horizontal)
-            .padding(.top, 70)
-            // Top only, so the pill centers in the safe area with Cancel rather
-            // than under iPhone Duo's trailing system-controls inset.
-            .ignoresSafeArea(edges: .top)
-
-            if let describedName {
-                Spacer()
-                Text(describedName)
-                    .font(.system(size: 80, weight: .semibold))
-                    .transition(.opacity)
-                    .multilineTextAlignment(.center)
-                    .padding(.horizontal, 20)
-                    .frame(maxWidth: .infinity)
-                    .accessibilitySortPriority(5)
-                    .padding(.top, -160)
-                Spacer()
-            } else {
-                Spacer()
-            }
-            Color.clear
-                .frame(height: 50)
-                .ignoresSafeArea(edges: .bottom)
-        }
-    }
-
     /// The new artwork's title, once it's described.
     private var describedName: String? {
         newImageDescription?.name?.replacingOccurrences(of: "-", with: " ")

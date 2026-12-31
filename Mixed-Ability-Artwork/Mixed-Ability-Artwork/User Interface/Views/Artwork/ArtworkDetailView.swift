@@ -29,6 +29,8 @@ struct ArtworkDetailView: View {
     @State private var descriptionTab: Int
     
     @State private var regenerating = false
+    /// The details sheet's top edge on screen, as the sheet reports it.
+    @State private var sheetTop: CGFloat = .infinity
     @State private var usingRecording = false
     
     @State private var openEditView: Bool = false
@@ -49,10 +51,10 @@ struct ArtworkDetailView: View {
         GeometryReader { proxy in
             VStack {
                 ArtworkNavbar(imageDescription: $imageDescription, name: $name, isAlertPresented: $isAlertPresented, regenError: $regenError, sheetPresent: $sheetPresent, currentDescriptive: $currentDescriptive, currentCreative: $currentCreative, descriptionTab: $descriptionTab, regenerating: $regenerating, usingRecording: $usingRecording, openEditView: $openEditView, toDelete: $toDelete, detailsHidden: $detailsHidden, author: $author, date: $date)
-                ArtworkImage(regenerating: $regenerating, image: imageDescription.image)
+                ArtworkImage(image: imageDescription.image)
                     .layoutPriority(1)
                     .sheet(isPresented: detailsSheetPresented) {
-                        ArtworkBottomSheet(isAlertPresented: $isAlertPresented, regenError: $regenError, imageDescription: $imageDescription, name: $name, currentDescriptive: $currentDescriptive, currentCreative: $currentCreative, descriptionTab: $descriptionTab, regenerating: $regenerating, usingRecording: $usingRecording, toDelete: $toDelete)
+                        ArtworkBottomSheet(isAlertPresented: $isAlertPresented, regenError: $regenError, imageDescription: $imageDescription, name: $name, currentDescriptive: $currentDescriptive, currentCreative: $currentCreative, descriptionTab: $descriptionTab, regenerating: $regenerating, usingRecording: $usingRecording, toDelete: $toDelete, sheetTop: $sheetTop)
                             .onDisappear {
                                 if !openEditView {
                                     sheetPresent = true
@@ -61,11 +63,16 @@ struct ArtworkDetailView: View {
                                     dismiss()
                                 }
                             }
-                            .disabled(regenerating)
+                        // Not disabled while regenerating: the regeneration stage
+                        // covers the sheet, and it's presented from here, so a
+                        // disabled sheet would disable its Cancel too.
                         //                .onDisappear { dismiss() }
                     }
-                Spacer()
             }
+            // The picture centres in the space the sheet leaves, and follows the
+            // sheet as it moves or hides, like a photo above its info panel.
+            .padding(.bottom, sheetInset(in: proxy))
+            .animation(.smooth(duration: 0.35), value: sheetInset(in: proxy))
             // On a partially open iPhone Duo, keep the artwork above the fold
             // instead of letting the hinge cut through it. The sheet adapts itself.
             .frame(maxHeight: foldTop(in: proxy))
@@ -82,37 +89,6 @@ struct ArtworkDetailView: View {
         }
         .background { ArtworkBackdrop(image: imageDescription.image) }
         .navigationBarBackButtonHidden(true)
-        .overlay(alignment: .top) {
-            if regenerating {
-                ProcessingStatus(
-                    title: usingRecording ? "Updating…" : "Regenerating…",
-                    accessibilityLabel: regenerationAnnouncement,
-                    onCancel: cancelRegeneration
-                )
-                .padding(.horizontal)
-                .padding(.top, 8)
-                .transition(.opacity)
-                .accessibilitySortPriority(3)
-                .task {
-                    // After the menu that started it has closed, so it isn't cut off.
-                    try? await Task.sleep(for: .seconds(1))
-                    AccessibilityAnnouncer.announce(regenerationAnnouncement)
-                }
-            }
-        }
-        // The same soft tap as when a new picture is described.
-        .sensoryFeedback(.impact(flexibility: .soft, intensity: 0.5), trigger: currentDescriptive)
-    }
-
-    private var regenerationAnnouncement: String {
-        usingRecording ? "Updating, please wait" : "Regenerating, please wait"
-    }
-
-    private func cancelRegeneration() {
-        withAnimation {
-            regenerating = false
-            usingRecording = false
-        }
     }
 
     /// The sheet shows when the screen wants it and the person hasn't hidden it.
@@ -123,6 +99,16 @@ struct ArtworkDetailView: View {
             get: { sheetPresent && !detailsHidden },
             set: { if !detailsHidden { sheetPresent = $0 } }
         )
+    }
+
+    /// How much of the screen's bottom the details sheet covers. It stops
+    /// growing a little past the medium detent, so a large sheet slides over
+    /// the picture rather than shrinking it to a thumbnail.
+    private func sheetInset(in proxy: GeometryProxy) -> CGFloat {
+        guard detailsSheetPresented.wrappedValue, sheetTop.isFinite else { return 0 }
+        let frame = proxy.frame(in: .global)
+        let covered = max(0, frame.maxY - sheetTop)
+        return min(covered, frame.height * 0.55)
     }
 
     /// The top of an active horizontal fold, or `nil` when the display is flat.
