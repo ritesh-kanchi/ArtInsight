@@ -46,11 +46,14 @@ struct ArtworkNavbar: View {
                 done()
                 dismiss()
             }) {
-                Image(systemName: "chevron.left.circle.fill")
-                    .symbolRenderingMode(.hierarchical)
+                Image(systemName: "chevron.left")
+                    .font(.title3)
+                    .fontWeight(.semibold)
                     .foregroundStyle(.white)
-                    .font(.title)
+                    .frame(width: 44, height: 44)
+                    .glassEffect(.regular.interactive(), in: .circle)
             }
+            .buttonStyle(.plain)
             .accessibilityLabel("Close \(imageDescription.name ?? "") Artwork")
             .disabled(regenerating)
             .opacity(regenerating ? 0.5 : 1)
@@ -114,10 +117,12 @@ struct ArtworkNavbar: View {
                 }
                 .disabled(regenerating)
             } label: {
-                Image(systemName: "ellipsis.circle.fill")
-                    .symbolRenderingMode(.hierarchical)
+                Image(systemName: "ellipsis")
+                    .font(.title3)
+                    .fontWeight(.semibold)
                     .foregroundStyle(.white)
-                    .font(.title)
+                    .frame(width: 44, height: 44)
+                    .glassEffect(.regular.interactive(), in: .circle)
             }
             .accessibilityLabel("Options Menu")
             .sheet(item: $imageWrapper, onDismiss: {

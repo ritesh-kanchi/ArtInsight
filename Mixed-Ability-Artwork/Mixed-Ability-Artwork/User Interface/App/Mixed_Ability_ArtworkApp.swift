@@ -12,7 +12,9 @@ struct Mixed_Ability_ArtworkApp: App {
     var body: some Scene {
         WindowGroup {
             ContentView()
-                .environment(\.colorScheme, .dark)
+                // preferredColorScheme (not just the environment value) so the window
+                // and its presentations resolve Liquid Glass in dark appearance too.
+                .preferredColorScheme(.dark)
         }
     }
 }

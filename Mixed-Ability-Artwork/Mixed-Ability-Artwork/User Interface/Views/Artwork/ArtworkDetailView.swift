@@ -113,8 +113,7 @@ struct ArtworkDetailView: View {
                     .fontWeight(.semibold)
                     .padding(.vertical, 16)
                     .padding(.horizontal, 28)
-                    .background(.regularMaterial)
-                    .clipShape(.capsule)
+                    .glassEffect(in: .capsule)
                     .accessibilitySortPriority(3)
                     Button(action: {
 //                        cancelRegen = true
@@ -125,6 +124,7 @@ struct ArtworkDetailView: View {
                             .font(.footnote)
                             .foregroundStyle(.white)
                     }
+                    .buttonStyle(.glass)
                     Spacer()
                 }
                 .zIndex(2)
@@ -134,5 +134,5 @@ struct ArtworkDetailView: View {
 }
 
 #Preview {
-    ArtworkDetailView(imageDescription: ImageDescription(id: "Image-1", uiImage: UIImage(named: "Placeholder")!, descriptiveDescription: "Description 1", creativeDescription: "creative 1", lastTab: 0, name: "This is a sample name", dateTaken: Date()), showSave: true)
+    ArtworkDetailView(imageDescription: ImageDescription(id: "Image-1", uiImage: UIImage(named: "preview-artwork")!, descriptiveDescription: "Description 1", creativeDescription: "creative 1", lastTab: 0, name: "This is a sample name", author: "Artist", dateTaken: Date()), showSave: true)
 }

@@ -12,8 +12,7 @@ struct IconButtonStyle: ButtonStyle {
             .imageScale(.large)
             .foregroundStyle(.white)
             .frame(width: 44, height: 44)
-            .background(.regularMaterial)
-            .clipShape(Circle())
+            .glassEffect(.regular.interactive(), in: .circle)
     }
 }
 
@@ -23,9 +22,8 @@ struct FullWidthWhiteButtonStyle: ButtonStyle {
             .fontWeight(.medium)
             .frame(maxWidth: .infinity)
             .padding(16)
-            .background(.white)
             .foregroundStyle(.black)
-            .clipShape(.rect(cornerRadius: 12, style: .continuous))
+            .glassEffect(.regular.tint(.white).interactive(), in: .capsule)
     }
 }
 
@@ -35,9 +33,8 @@ struct FullWidthGlassButtonStyle: ButtonStyle {
             .fontWeight(.medium)
             .frame(maxWidth: .infinity)
             .padding(16)
-            .background(.white.opacity(0.1))
             .foregroundStyle(.white)
-            .clipShape(.rect(cornerRadius: 12, style: .continuous))
+            .glassEffect(.regular.interactive(), in: .capsule)
     }
 }
 
@@ -48,10 +45,9 @@ struct SmallMenuButtonStyle: ButtonStyle {
             .imageScale(.small)
 //            .padding(10)
             .frame(width: 32, height: 32, alignment: .center)
-            .background(.ultraThickMaterial)
-            .clipShape(.circle)
             .fontWeight(.medium)
             .foregroundStyle(.white)
+            .glassEffect(.regular.interactive(), in: .circle)
     }
 }
 

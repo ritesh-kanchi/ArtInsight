@@ -45,18 +45,19 @@ struct ArtworkBottomSheet: View {
     
     
     var body: some View {
-        ZStack {
-            TabViewContainer(sheetTab: $sheetTab,
-                             isAlertPresented: $isAlertPresented,
-                             regenError: $regenError,
-                             imageDescription: $imageDescription,
-                             name: $name,
-                             currentDescriptive: $currentDescriptive,
-                             currentCreative: $currentCreative,
-                             descriptionTab: $descriptionTab,
-                             regenerating: $regenerating,
-                             usingRecording: $usingRecording)
-            Spacer()
+        TabViewContainer(sheetTab: $sheetTab,
+                         isAlertPresented: $isAlertPresented,
+                         regenError: $regenError,
+                         imageDescription: $imageDescription,
+                         name: $name,
+                         currentDescriptive: $currentDescriptive,
+                         currentCreative: $currentCreative,
+                         descriptionTab: $descriptionTab,
+                         regenerating: $regenerating,
+                         usingRecording: $usingRecording)
+        // A safe-area bar insets the pages' scroll views and gives them the
+        // system scroll edge effect, so content blurs out under the glass tabs.
+        .safeAreaBar(edge: .top) {
             SheetHeader(sheetTab: $sheetTab)
         }
         .presentationDragIndicator(.visible)
@@ -66,11 +67,9 @@ struct ArtworkBottomSheet: View {
         .padding(.top, 30)
         .foregroundStyle(.white)
         .presentationDetents(regenerating ? [.small] : detents, selection: $selectedDetent)
-        .presentationCornerRadius(20)
-        .presentationBackground {
-            Color(uiColor: .systemBackground).environment(\.colorScheme, .dark)
-        }
-        .environment(\.colorScheme, .dark)
+        // No custom background or corner radius: the system sheet renders as
+        // Liquid Glass with corners concentric to the device.
+        .preferredColorScheme(.dark)
         .onDisappear(perform: {
             withAnimation {
                 dismiss()
@@ -157,7 +156,7 @@ struct TabViewContainer: View {
                 ForEach(0..<buttons.count, id: \.self) { index in
                     ScrollView {
                         viewForIndex(index)
-                            .padding(.top, 80)
+                            .padding(.top, 10)
                             .padding(.bottom, 40)
                     }
                     .tag(index)
@@ -165,7 +164,7 @@ struct TabViewContainer: View {
             }
         )
         .tabViewStyle(.page(indexDisplayMode: .never))
-        .ignoresSafeArea(.container)
+        .ignoresSafeArea(.container, edges: .bottom)
     }
     
     // Separate view logic based on index

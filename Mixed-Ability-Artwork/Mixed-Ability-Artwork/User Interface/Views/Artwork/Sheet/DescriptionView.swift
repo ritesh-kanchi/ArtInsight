@@ -71,7 +71,7 @@ struct DescriptionView: View {
                     .padding(.vertical, 8)
                     .font(.caption)
                     .fontWeight(.medium)
-                    .background(.regularMaterial, in: Capsule())
+                    .glassEffect(.regular.interactive(), in: .capsule)
             }
             .frame(maxWidth: .infinity, alignment: .center)
             .disabled(regenerating)

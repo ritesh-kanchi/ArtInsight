@@ -84,8 +84,7 @@ struct PhotoInsightView: View {
                 .fontWeight(.semibold)
                 .padding(.vertical, 16)
                 .padding(.horizontal, 28)
-                .background(.regularMaterial)
-                .clipShape(.capsule)
+                .glassEffect(in: .capsule)
                 .accessibility(addTraits: [.updatesFrequently])
                 .accessibilityLabel(progress < 100 || newImageDescription == nil ? "Image \(progress) percent analyzed" : newImageDescription!.name!.replacingOccurrences(of: "-", with: " "))
             }
@@ -120,9 +119,8 @@ struct PhotoInsightView: View {
                     }
                     .padding(.vertical, 12)
                     .padding(.horizontal, 20)
-                    .background(.regularMaterial)
                     .foregroundStyle(.white)
-                    .clipShape(Capsule())
+                    .glassEffect(.regular.interactive(), in: .capsule)
                     .fontWeight(.medium)
                     .disabled(newImageDescription != nil)
                     .opacity(newImageDescription != nil ? 0.5 : 1)

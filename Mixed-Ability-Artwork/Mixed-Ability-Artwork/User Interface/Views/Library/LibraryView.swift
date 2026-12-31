@@ -80,6 +80,7 @@ struct LibraryNavbar: View {
                         }
                         .fontWeight(.medium)
                         .foregroundStyle(.accent)
+                        .buttonStyle(.glass)
                     } else {
                         Button(action: {
                             withAnimation {
@@ -89,12 +90,10 @@ struct LibraryNavbar: View {
                         }) {
                             Label("Capture", systemImage: "camera.fill")
                         }
-                        .padding(.horizontal, 10)
-                        .padding(.vertical, 8)
                         .font(.subheadline)
                         .fontWeight(.medium)
-                        .background(.regularMaterial, in: Capsule())
-                        .buttonStyle(PlainButtonStyle())
+                        .foregroundStyle(.white)
+                        .buttonStyle(.glass)
                         
                     }
                 }
@@ -126,7 +125,7 @@ struct SearchBar: View {
                 .padding(10)
                 .padding(.leading, 24)
                 .foregroundStyle(.white)
-                .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 8))
+                .glassEffect(.regular.interactive(), in: .capsule)
                 .overlay(
                     HStack {
                         Image(systemName: "magnifyingglass")

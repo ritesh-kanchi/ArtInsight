@@ -11,19 +11,21 @@ struct SheetHeader: View {
     
     @Binding var sheetTab: Int
     
+    @Namespace private var glassNamespace
+    
     var body: some View {
-        VStack(spacing: 0) {
-            HStack(spacing: 5) {
+        // Container spacing matches the HStack spacing so the pills stay
+        // separate at rest but morph into each other as the selection moves.
+        GlassEffectContainer(spacing: 8) {
+            HStack(spacing: 8) {
                 ForEach(buttons, id:\.index) { button in
                     ButtonTabItemView(button: button, active: sheetTab == button.index, sheetTab: $sheetTab)
+                        .glassEffectID(button.index, in: glassNamespace)
                 }
             }
-            .padding([.bottom, .horizontal])
-            .background(Color(uiColor: .systemBackground))
-            .accessibilityLabel("Artwork Details")
-            Divider()
-            Spacer()
         }
+        .padding([.bottom, .horizontal])
+        .accessibilityLabel("Artwork Details")
     }
 }
 
@@ -55,17 +57,15 @@ struct ButtonTabItemView: View {
                 Spacer()
             }
             .accessibilityHidden(true)
-            .buttonStyle(.plain)
             .frame(minWidth: active ? 140 : 70)
             .frame(height: 50)
             .frame(maxWidth: active ? .infinity : 70)
             .padding(.horizontal, active ? 10 : 0)
             .foregroundStyle(active ? button.foreColor : .white)
             .fontWeight(.semibold)
-            .background(active ? button.bgColor : Color(uiColor: .secondarySystemFill))
-            .clipShape(.rect(cornerRadius: 20, style: .continuous))
-            
+            .glassEffect(active ? .regular.tint(button.bgColor).interactive() : .regular.interactive(), in: .capsule)
         }
+        .buttonStyle(.plain)
         .accessibilityLabel(button.text)
         .accessibilityAddTraits(.isButton)
         .accessibilityAddTraits(active ? .isSelected : [])
