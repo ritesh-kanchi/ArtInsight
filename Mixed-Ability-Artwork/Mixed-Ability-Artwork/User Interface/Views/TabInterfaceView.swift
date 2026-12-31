@@ -17,11 +17,16 @@ struct TabInterfaceView: View {
     private let router = AppRouter.shared
 
     @Environment(\.usesToolbarRail) private var usesToolbarRail
-    @Environment(\.colorScheme) private var colorScheme
+    @State private var isSettingsPresented = false
+    /// Whether the Library's navigation bar shows. It trails `selectedTab`:
+    /// changing bar visibility while the pager is still moving changes the
+    /// pager's safe area mid-scroll, and the page it's moving to never draws.
+    @State private var showsLibraryBar: Bool
 
     /// - Parameter initialTab: 0 for the Library, 1 for the camera (the default).
     init(initialTab: Int = 1) {
         _selectedTab = State(initialValue: initialTab)
+        _showsLibraryBar = State(initialValue: initialTab == 0)
     }
 
     var body: some View {
@@ -33,8 +38,6 @@ struct TabInterfaceView: View {
                     .tag(0)
                 // The camera stays dark in both appearances, like the system Camera app.
                 CameraContainerView(selectedTab: $selectedTab, artworks: $artworks)
-                    // Each page is hosted separately, so the camera can only
-                    // run edge to edge if the page itself ignores safe areas.
                     // A paging TabView lays its pages out inside the safe area
                     // whatever they ask for, so reach past it into the status bar
                     // and home indicator areas to run the feed edge to edge, and
@@ -66,13 +69,24 @@ struct TabInterfaceView: View {
             // The bar belongs to the Library. The camera page draws its own
             // floating controls and stays full-bleed, except on iPhone Duo's
             // rail, where its toolbar items live in the bar.
-            .toolbar(selectedTab == 0 || usesToolbarRail ? .visible : .hidden, for: .navigationBar)
+            .toolbar(showsLibraryBar || usesToolbarRail ? .visible : .hidden, for: .navigationBar)
+            .onChange(of: selectedTab) { _, tab in
+                Task {
+                    // Hide at once for the camera; show once the Library page has landed.
+                    if tab == 0 { try? await Task.sleep(for: .milliseconds(450)) }
+                    guard selectedTab == tab else { return }
+                    withAnimation(.easeOut(duration: 0.2)) { showsLibraryBar = tab == 0 }
+                }
+            }
             .navigationDestination(item: $routedArtwork) { artwork in
                 ArtworkDetailView(imageDescription: artwork, showSave: false)
             }
         }
         }
-        .environment(\.systemColorScheme, colorScheme)
+        .environment(\.showSettings, { isSettingsPresented = true })
+        .sheet(isPresented: $isSettingsPresented) {
+            SettingsView()
+        }
         .task {
             // Load (and migrate) the library off the main thread instead of blocking launch.
             if let loaded = try? await ImageManager.shared.loadAllArtworks() {
@@ -132,6 +146,10 @@ struct TabInterfaceView: View {
     }
 }
 
-#Preview {
+#Preview("Camera") {
     TabInterfaceView()
+}
+
+#Preview("Library") {
+    TabInterfaceView(initialTab: 0)
 }

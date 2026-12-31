@@ -21,7 +21,7 @@ struct LibraryView: View {
     @State private var importedArtwork: ImageDescription?
     
     @AppStorage(LibraryLayout.storageKey) private var layout: LibraryLayout = .list
-    @State private var isSettingsPresented = false
+    @Environment(\.showSettings) private var showSettings
     
     private var countText: String {
         "\(artworks.count) artwork\(artworks.count == 1 ? "" : "s")"
@@ -49,7 +49,7 @@ struct LibraryView: View {
             .toolbar {
                 ToolbarItem(placement: .topBarLeading) {
                     Button {
-                        isSettingsPresented = true
+                        showSettings()
                     } label: {
                         Label("Settings", systemImage: "gearshape")
                     }
@@ -66,10 +66,6 @@ struct LibraryView: View {
                     }
                     .accessibilityHint("Opens the camera to take a picture of artwork.")
                 }
-            }
-            .sheet(isPresented: $isSettingsPresented) {
-                SettingsView()
-                    .presentationDetents([.medium, .large])
             }
             .refreshable {
                 await refreshArtworks()

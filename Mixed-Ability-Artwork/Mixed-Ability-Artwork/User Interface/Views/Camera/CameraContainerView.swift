@@ -16,8 +16,7 @@ struct CameraContainerView: View {
     @Binding var artworks: [ImageDescription]
     
     @AccessibilityFocusState private var isHeaderFocused: Bool
-    @State private var isSettingsPresented = false
-    @Environment(\.systemColorScheme) private var systemColorScheme
+    @Environment(\.showSettings) private var showSettings
     
     /// iPhone Duo's outer display: screen controls belong on the system rail.
     @Environment(\.usesToolbarRail) private var usesToolbarRail
@@ -40,7 +39,7 @@ struct CameraContainerView: View {
                 Spacer()
                 if !usesToolbarRail {
                 Button {
-                    isSettingsPresented = true
+                    showSettings()
                 } label: {
                     Image(systemName: "gearshape")
                         .font(.title3)
@@ -72,7 +71,7 @@ struct CameraContainerView: View {
             if usesToolbarRail {
                 ToolbarItem(placement: .topBarTrailing) {
                     Button("Settings", systemImage: "gearshape") {
-                        isSettingsPresented = true
+                        showSettings()
                     }
                 }
             }
@@ -80,12 +79,6 @@ struct CameraContainerView: View {
         // Always dark, like the Camera app, whatever the system appearance:
         // glass over a live feed reads best as dark glass.
         .environment(\.colorScheme, .dark)
-        .sheet(isPresented: $isSettingsPresented) {
-            SettingsView()
-                // Settings follow the system appearance, not the camera's dark one.
-                .environment(\.colorScheme, systemColorScheme)
-                .presentationDetents([.medium, .large])
-        }
         .fullScreenCover(item: $uiImage) { uiImage in
             PhotoInsightView(uiImage: uiImage) { imageDescription in
                 self.uiImage = nil
@@ -135,6 +128,7 @@ struct CameraContainerView: View {
 }
 
 extension EnvironmentValues {
-    /// The system appearance, kept for screens presented from the always-dark camera.
-    @Entry var systemColorScheme: ColorScheme = .light
+    /// Opens Settings, presented from the app's root so it isn't drawn in the
+    /// camera's dark appearance.
+    @Entry var showSettings: () -> Void = {}
 }
