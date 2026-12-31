@@ -7,7 +7,9 @@ import SwiftUI
 /// The live feed, edge to edge on the whole display (under the status bar,
 /// the home indicator, and iPhone Duo's rail), like the Camera app.
 ///
-/// The photo is the 3:4 capture frame: as wide as the screen, centred. Each
+/// The photo is the 3:4 capture frame: as wide as the screen, centred (on
+/// iPhone Duo, whose screens are close to 3:4, as tall as the screen, so it
+/// runs a little past the sides and every lens fills the screen). Each
 /// camera's frame is drawn so that the capture frame shows exactly the zoom
 /// people chose, and from about .8 the feed fills the screen, so on a tall
 /// iPhone the screen shows a little more above and below than the photo

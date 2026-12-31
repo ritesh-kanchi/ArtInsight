@@ -103,8 +103,9 @@ final class DataModel: ObservableObject {
 // MARK: - Zoom and framing
 
 /// Photos are 3:4 (portrait): the capture frame, as wide as the screen and
-/// centred. The feed fills the whole screen, so on a screen taller than 3:4
-/// the camera is held wider than the zoom people chose where it can, the
+/// centred (or, on a screen close to 3:4, as tall as it; see
+/// `captureFrameSize(in:)`). The feed fills the whole screen, so on a tall
+/// screen the camera is held wider than the zoom people chose where it can, the
 /// screen shows more above and below than the photo holds, and the photo is
 /// cropped back to the frame when it's taken. The maths is in `CaptureZoom`.
 extension DataModel {
@@ -154,12 +155,23 @@ extension DataModel {
     }
     
     /// Sizes the capture frame for a screen (the whole display, past the
-    /// safe area): 3:4, as large as fits, centred.
+    /// safe area): 3:4, centred. As large as fits, except on a screen close
+    /// to 3:4 (iPhone Duo's, either display), where it covers the screen
+    /// instead, running a little past its sides: fitted, it left strips
+    /// too thin to show anything but a seam, and covering, each camera
+    /// fills the screen at its own zoom (.5 and 1x included).
     static func captureFrameSize(in screen: CGSize) -> CGSize {
         guard screen.width > 0, screen.height > 0 else { return .zero }
-        let width = min(screen.width, screen.height * 3 / 4)
+        let fitWidth = min(screen.width, screen.height * 3 / 4)
+        let coverWidth = max(screen.width, screen.height * 3 / 4)
+        let width = fitWidth / coverWidth >= nearly3By4 ? coverWidth : fitWidth
         return CGSize(width: width, height: width * 4 / 3)
     }
+
+    /// How much of the capture frame a screen can show, at least, for the
+    /// frame to cover it: a screen within a tenth of 3:4. iPhone Duo's are
+    /// within about 8% (outer) and 6% (inner); a tall iPhone's, 39%.
+    private static let nearly3By4: CGFloat = 0.9
     
     /// Tells the model the size of the screen the feed fills.
     func setScreenSize(_ screen: CGSize) {
@@ -231,7 +243,8 @@ extension DataModel {
 struct CaptureZoom: Equatable {
     var lenses: Camera.Lenses
     /// The capture frame's share of the screen in its shorter direction: 1
-    /// on a 3:4 screen, about 0.61 on a tall iPhone.
+    /// on a 3:4 screen (and iPhone Duo's, which it covers), about 0.61 on a
+    /// tall iPhone.
     var captureFill: CGFloat = 1
     
     static func captureFill(frame: CGSize, screen: CGSize) -> CGFloat {

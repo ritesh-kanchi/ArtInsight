@@ -15,7 +15,7 @@ final class CaptureZoomTests: XCTestCase {
     private let tallFill = CaptureZoom.captureFill(
         frame: DataModel.captureFrameSize(in: CGSize(width: 440, height: 956)),
         screen: CGSize(width: 440, height: 956))
-    /// A 3:4 screen, like iPhone Duo's: the capture frame fills it.
+    /// A 3:4 screen: the capture frame fills it.
     private let squareFill = CaptureZoom.captureFill(
         frame: DataModel.captureFrameSize(in: CGSize(width: 600, height: 800)),
         screen: CGSize(width: 600, height: 800))
@@ -35,21 +35,36 @@ final class CaptureZoomTests: XCTestCase {
         }
     }
 
-    /// iPhone Duo: a little taller than 3:4, so the photo leaves thin strips.
-    private let duoFill = CaptureZoom.captureFill(
-        frame: DataModel.captureFrameSize(in: CGSize(width: 466, height: 678)),
-        screen: CGSize(width: 466, height: 678))
+    /// iPhone Duo's outer display: a little taller than 3:4, so the capture
+    /// frame covers it, running a little past its sides.
+    private let duoScreen = CGSize(width: 466, height: 678)
+    private var duoFill: CGFloat {
+        CaptureZoom.captureFill(frame: DataModel.captureFrameSize(in: duoScreen), screen: duoScreen)
+    }
+
+    func testCaptureFrameCoversANearly3By4Screen() {
+        let frame = DataModel.captureFrameSize(in: duoScreen)
+        XCTAssertEqual(frame.height, duoScreen.height, accuracy: 0.001, "As tall as the screen")
+        XCTAssertEqual(frame.width, duoScreen.height * 3 / 4, accuracy: 0.001, "A little past the sides")
+        // The inner display too.
+        let inner = CGSize(width: 669, height: 951)
+        XCTAssertEqual(DataModel.captureFrameSize(in: inner).height, inner.height, accuracy: 0.001)
+        // A tall iPhone still fits the frame to its width.
+        XCTAssertEqual(DataModel.captureFrameSize(in: CGSize(width: 440, height: 956)).width, 440, accuracy: 0.001)
+    }
 
     func testUltraWideAndMainOnANearly3By4Screen() {
-        // The ultra wide's own zoom (0.53 on iPhone Duo), not the ~0.58 that fills the screen.
+        // No strips: each lens fills the screen at its own zoom.
         let lenses = Camera.Lenses(wide: 0.532...5, main: 1...10)
+        XCTAssertEqual(duoFill, 1)
         assertPresets(lenses, fill: duoFill, [0.532, 1, 2])
         let zoom = CaptureZoom(lenses: lenses, captureFill: duoFill)
-        XCTAssertFalse(zoom.wideFeedFillsScreen(at: 0.532), "Thin strips at the ultra wide's own zoom")
-        XCTAssertFalse(zoom.blursAroundFeed(at: 0.532), "Black, not blurred: nothing is wider than the ultra wide")
+        XCTAssertTrue(zoom.wideFeedFillsScreen(at: 0.532), "The ultra wide's whole frame fills the screen")
         XCTAssertEqual(zoom.wideDeviceZoom(at: 0.532), 0.532, accuracy: 0.001)
-        XCTAssertTrue(zoom.wideFeedFillsScreen(at: 0.6), "From about .58 the ultra wide fills the screen again")
-        XCTAssertTrue(zoom.wideFeedFillsScreen(at: 1), "At 1x the ultra wide fills around the main camera")
+        XCTAssertEqual(zoom.mainDeviceZoom(at: 1), 1, "The main camera's whole frame at 1x")
+        XCTAssertEqual(zoom.wideDeviceZoom(at: 1), 1, accuracy: 0.001, "Nothing of the ultra wide shows around it")
+        XCTAssertFalse(zoom.blursAroundFeed(at: 0.532))
+        XCTAssertFalse(zoom.blursAroundFeed(at: 1))
     }
 
     func testFills() {
