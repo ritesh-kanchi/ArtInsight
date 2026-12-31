@@ -7,6 +7,8 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		A6D15CA01F0A4E0400C0FFEE /* ScanningLight.metal in Sources */ = {isa = PBXBuildFile; fileRef = A6D15CA01F0A4E0300C0FFEE /* ScanningLight.metal */; };
+		A6D15CA01F0A4E0200C0FFEE /* ScanningLight.swift in Sources */ = {isa = PBXBuildFile; fileRef = A6D15CA01F0A4E0100C0FFEE /* ScanningLight.swift */; };
 		5A1C0D012F00000000A1000A /* ArtworkGrid.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5A1C0D012F00000000A1000B /* ArtworkGrid.swift */; };
 		5A1C0D012F00000000A10001 /* ArtworkStorage.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5A1C0D012F00000000A10002 /* ArtworkStorage.swift */; };
 		5A1C0D012F00000000A10003 /* PhotoLibraryService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5A1C0D012F00000000A10004 /* PhotoLibraryService.swift */; };
@@ -107,6 +109,8 @@
 /* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
+		A6D15CA01F0A4E0300C0FFEE /* ScanningLight.metal */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.metal; path = ScanningLight.metal; sourceTree = "<group>"; };
+		A6D15CA01F0A4E0100C0FFEE /* ScanningLight.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScanningLight.swift; sourceTree = "<group>"; };
 		5A1C0D012F00000000A1000B /* ArtworkGrid.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ArtworkGrid.swift; sourceTree = "<group>"; };
 		5A1C0D012F00000000A10002 /* ArtworkStorage.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ArtworkStorage.swift; sourceTree = "<group>"; };
 		5A1C0D012F00000000A10004 /* PhotoLibraryService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PhotoLibraryService.swift; sourceTree = "<group>"; };
@@ -393,6 +397,8 @@
 			children = (
 				285B773F2C56DF8B0092C02B /* ButtonStyles.swift */,
 				285B77402C56DF8B0092C02B /* Extensions.swift */,
+				A6D15CA01F0A4E0300C0FFEE /* ScanningLight.metal */,
+				A6D15CA01F0A4E0100C0FFEE /* ScanningLight.swift */,
 				285B77412C56DF8B0092C02B /* Variables.swift */,
 				5A1C0D012F00000000A10006 /* PhotoLibraryImport.swift */,
 			);
@@ -680,6 +686,8 @@
 				A69AFC312CF570B900A35079 /* ArtworkEditView.swift in Sources */,
 				005C0B9D2BEBF4B8009704DD /* Camera.swift in Sources */,
 				285B775E2C56DF8B0092C02B /* Extensions.swift in Sources */,
+				A6D15CA01F0A4E0400C0FFEE /* ScanningLight.metal in Sources */,
+				A6D15CA01F0A4E0200C0FFEE /* ScanningLight.swift in Sources */,
 				285B775F2C56DF8B0092C02B /* Variables.swift in Sources */,
 				282CF4462C2E38EB009EC98F /* AudioRecorder.swift in Sources */,
 				285B776A2C56DF8B0092C02B /* ArtworkList.swift in Sources */,

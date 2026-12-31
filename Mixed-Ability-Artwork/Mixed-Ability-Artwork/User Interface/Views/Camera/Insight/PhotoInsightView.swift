@@ -26,9 +26,6 @@ struct PhotoInsightView: View {
     @State private var addedArtworkInfo = false
     @State private var progress = 0
     
-    
-    @State private var animate = false
-    
     @State private var newImageDescription: ImageDescription? = nil
     
     /// Set when Apple Intelligence can't be used, so the alert can say why.
@@ -58,7 +55,7 @@ struct PhotoInsightView: View {
         // unfolding mid-analysis keeps this view's state.
         NavigationStack {
             ZStack {
-                FSImageInsightView(animate: $animate, newImageDescription: $newImageDescription, image: Image(uiImage: uiImage))
+                FSImageInsightView(newImageDescription: $newImageDescription, image: Image(uiImage: uiImage))
                 if (newImageDescription != nil) {
                     Rectangle()
                         .fill(.ultraThinMaterial)
