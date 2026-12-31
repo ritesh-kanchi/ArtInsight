@@ -28,22 +28,24 @@ struct CameraContainerView: View {
         // The camera runs edge to edge; the header floats over it, like the
         // Camera app's top controls.
         cameraView
-        .ignoresSafeArea()
         .overlay(alignment: .top) {
-            HStack(alignment: .center) {
-                Text("Capture")
-                    .font(.title2)
+            ZStack {
+                Text("ArtInsight")
+                    .font(.title3)
                     .fontWeight(.bold)
+                    .accessibilityLabel("Art Insight")
                     .accessibilityAddTraits(.isHeader)
                     .accessibilityFocused($isHeaderFocused)
+                HStack {
                 Spacer()
                 if !usesToolbarRail {
                 Button {
                     showSettings()
                 } label: {
+                    // Sized like a toolbar button, so it matches the Library's.
                     Image(systemName: "gearshape")
-                        .font(.title3)
-                        .fontWeight(.semibold)
+                        .font(.body)
+                        .fontWeight(.medium)
                         .frame(width: 44, height: 44)
                         .contentShape([.interaction, .accessibility], .circle)
                         .glassEffect(.regular.interactive(), in: .circle)
@@ -51,7 +53,9 @@ struct CameraContainerView: View {
                 .buttonStyle(.plain)
                 .accessibilityLabel("Settings")
                 }
+                }
             }
+            .frame(minHeight: 44)
             .padding(.horizontal)
             .padding(.top, 4)
             .foregroundStyle(.white)

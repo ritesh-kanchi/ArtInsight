@@ -58,32 +58,34 @@ struct CameraView: View {
     }
 
     var body: some View {
-        // The feed fills the display (sized by layout, never UIScreen, so it
-        // is right on both iPhone Duo displays); controls float at the
-        // bottom like the Camera app's.
-        ViewfinderView(image: feed)
-            // The stand-in feed has no lens, so show zoom by scaling it.
-            .scaleEffect(isStubFeed ? max(zoom, 1) : 1)
-            .clipped()
-            .overlay(.white.opacity(flash ? 0.9 : 0))
-            .background(.black)
-            .accessibilityElement()
-            .accessibilityLabel("Camera Viewfinder")
-            .accessibilityAddTraits([.isImage])
-            .gesture(
-                MagnifyGesture()
-                    .onChanged { value in
-                        let start = pinchStartZoom ?? zoom
-                        pinchStartZoom = start
-                        setZoom(start * value.magnification)
-                    }
-                    .onEnded { _ in pinchStartZoom = nil }
-            )
-            .overlay(alignment: .bottom) {
-                controls()
-                    .padding(.horizontal, 28)
-                    .padding(.bottom, 32)
-            }
+        // The feed fills the display, past the safe area (sized by layout,
+        // never UIScreen, so it is right on both iPhone Duo displays). The
+        // controls float at the bottom like the Camera app's, inside the safe
+        // area, so they clear the home indicator and iPhone Duo's rail.
+        ZStack(alignment: .bottom) {
+            ViewfinderView(image: feed)
+                // The stand-in feed has no lens, so show zoom by scaling it.
+                .scaleEffect(isStubFeed ? max(zoom, 1) : 1)
+                .clipped()
+                .overlay(.white.opacity(flash ? 0.9 : 0))
+                .background(.black)
+                .accessibilityElement()
+                .accessibilityLabel("Camera Viewfinder")
+                .accessibilityAddTraits([.isImage])
+                .gesture(
+                    MagnifyGesture()
+                        .onChanged { value in
+                            let start = pinchStartZoom ?? zoom
+                            pinchStartZoom = start
+                            setZoom(start * value.magnification)
+                        }
+                        .onEnded { _ in pinchStartZoom = nil }
+                )
+                .ignoresSafeArea()
+            controls()
+                .padding(.horizontal, 28)
+                .padding(.bottom, 6)
+        }
             .task {
                 await model.camera.start()
                 await model.loadPhotos()
@@ -115,7 +117,7 @@ struct CameraView: View {
             .sensoryFeedback(.impact(weight: .medium), trigger: photoTaken)
             Spacer()
             // Imported photos take the same path as captured ones.
-            PhotoLibraryImportButton(systemImage: "photo.on.rectangle.angled") { image in
+            PhotoLibraryImportButton(systemImage: "photo.badge.plus") { image in
                 didCapturePhoto?(image)
             }
             .labelStyle(.iconOnly)
