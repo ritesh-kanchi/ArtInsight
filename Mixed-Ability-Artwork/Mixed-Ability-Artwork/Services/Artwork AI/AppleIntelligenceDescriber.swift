@@ -16,7 +16,7 @@ import UIKit
 struct AppleIntelligenceDescriber: ArtworkDescriber {
 
     /// Which model the session runs on. Only the session's model changes; the
-    /// prompts, `ArtworkInsight` schema, and options are the same for both.
+    /// prompts, `ArtworkInsight` schema, and retry are the same for both.
     var model: DescriptionModel = .appleIntelligence
 
     /// A condensed version of the description prompts in the project README.
@@ -31,7 +31,7 @@ struct AppleIntelligenceDescriber: ArtworkDescriber {
         paper, and the overall layout. Paragraph 2: each main element once, with its \
         colors, shapes, lines, size, and position. Paragraph 3, only if needed: \
         background details, textures, and any visible text or numbers exactly as \
-        written, in single quotation marks. Do not repeat information. Do not infer emotions, intentions, or \
+        written. Do not repeat information. Do not infer emotions, intentions, or \
         identities, and do not say what an element might be or represent; describe \
         how it looks instead.
 
@@ -39,7 +39,7 @@ struct AppleIntelligenceDescriber: ArtworkDescriber {
         represent and what the piece conveys, while staying grounded in what is visible.
 
         Write both descriptions as paragraphs with no bullets, lists, headings, or \
-        labels, and never use double quotation marks. Respect the young artist and keep a warm, encouraging tone. Never \
+        labels. Respect the young artist and keep a warm, encouraging tone. Never \
         call the work or its lines simple, rough, messy, basic, or childish; use \
         words like bold, thin, flowing, layered, or sketched instead.
         """
@@ -82,6 +82,16 @@ struct AppleIntelligenceDescriber: ArtworkDescriber {
         })
     }
 
+    /// Added to the instructions only when retrying after a failed generation.
+    /// Guided generation writes each field as a JSON string, so a double quotation
+    /// mark the model writes to quote text ends the field early and the response
+    /// can't be decoded. Saying so up front fixes that, but cost about half a point
+    /// on the scoring rubric (Artwork-Description-Scoring/README.md), so it's
+    /// only used for the rare retry.
+    private static let retryNote = """
+        Quote any text in single quotation marks; never use double quotation marks.
+        """
+
     /// The most a response may run to. A full response (title and both descriptions)
     /// is about 500 tokens; without a cap, a model that starts listing a repeated
     /// element one by one keeps going until it fills the context window, which took
@@ -94,9 +104,42 @@ struct AppleIntelligenceDescriber: ArtworkDescriber {
         if let reason = ArtworkAIUnavailable.reason(for: model) {
             throw reason
         }
+        do {
+            return try await generate(prompt, instructions: Self.instructions, temperature: temperature)
+        } catch where Self.isWorthRetrying(error) {
+            // Rare, and usually a response that was cut short (see `retryNote`) or
+            // ran past `maximumResponseTokens`.
+            return try await generate(prompt, instructions: Self.instructions + "\n\n" + Self.retryNote, temperature: temperature)
+        }
+    }
+
+    /// Whether trying again could succeed: not when the model is unavailable, the
+    /// request was cancelled, or the model declined or was rate limited.
+    private static func isWorthRetrying(_ error: any Error) -> Bool {
+        if error is ArtworkAIUnavailable || error is CancellationError {
+            return false
+        }
+        if let error = error as? URLError {
+            return error.code != .cancelled
+        }
+        if let error = error as? CustomEndpointError {
+            return error.isWorthRetrying
+        }
+        if let error = error as? LanguageModelError {
+            switch error {
+            case .guardrailViolation, .refusal, .rateLimited:
+                return false
+            default:
+                return true
+            }
+        }
+        return true
+    }
+
+    private func generate(_ prompt: Prompt, instructions: String, temperature: Double?) async throws -> ArtworkInsight {
         // A new session per request: each one carries the image and any earlier
         // content it needs, so nothing depends on a session surviving app launches.
-        let session = try makeSession(instructions: Self.instructions)
+        let session = try makeSession(instructions: instructions)
         do {
             let response = try await session.respond(
                 to: prompt,
