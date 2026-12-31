@@ -42,9 +42,6 @@ struct ArtworkNavbar: View {
     
     @State private var isSavingToPhotos = false
     @State private var photoSaveResult: PhotoSaveResult?
-    /// Set once this artwork is saved to Photos, to offer Show in Photos in the menu.
-    @State private var isInPhotos = false
-    @Environment(\.openURL) private var openURL
     @AccessibilityFocusState private var isOptionsMenuFocused: Bool
     
     /// The title without the hyphens of older generated names, which VoiceOver reads aloud.
@@ -136,15 +133,6 @@ struct ArtworkNavbar: View {
         }
         .disabled(regenerating || isSavingToPhotos)
         .accessibilityHint("Adds this artwork's picture to your Photos library.")
-
-        if isInPhotos {
-            Button {
-                PhotosApp.open(with: openURL)
-            } label: {
-                Label("Show in Photos", systemImage: "photo.on.rectangle")
-            }
-            .accessibilityHint(PhotosApp.hint)
-        }
         
         Button(action: {
             withAnimation {
@@ -195,7 +183,6 @@ struct ArtworkNavbar: View {
                 result = .failed(saveError)
             }
             isSavingToPhotos = false
-            if result.isSuccess { isInPhotos = true }
             withAnimation { photoSaveResult = result }
             // Return focus to the menu the person used, then speak the outcome. A high-priority
             // announcement isn't cut off by the focus change.
@@ -271,7 +258,7 @@ enum PhotoSaveResult: Equatable {
     var announcement: String {
         switch self {
         case .saved:
-            return "Saved to Photos. Show in Photos is in the Options menu."
+            return "Saved to Photos."
         case .failed(let error):
             return "Couldn't save to Photos. \(error.localizedDescription)"
         }
@@ -320,17 +307,6 @@ struct PhotoSaveStatusView: View {
     }
 }
 
-/// Opens the Photos app. There's no public way to open one photo, so this opens
-/// Photos itself, where a newly saved picture is the most recent one.
-enum PhotosApp {
-    static let hint = "Opens the Photos app. The picture you saved is the most recent one."
-
-    static func open(with openURL: OpenURLAction) {
-        guard let url = URL(string: "photos-redirect://") else { return }
-        openURL(url)
-    }
-}
-
 /// A label whose icon is hidden from VoiceOver. The checkmark symbol would otherwise read "Selected".
 private func statusLabel(_ title: String, systemImage: String) -> some View {
     Label {
@@ -339,7 +315,7 @@ private func statusLabel(_ title: String, systemImage: String) -> some View {
         Image(systemName: systemImage)
             .accessibilityHidden(true)
     }
-    // Otherwise a button's label in the toolbar shows only its icon.
+    // Otherwise a button's label in the toolbar (Allow in Settings) shows only its icon.
     .labelStyle(.titleAndIcon)
 }
 
