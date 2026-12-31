@@ -38,14 +38,38 @@ extension ImageDescription {
     }
 }
 
+// MARK: - Model choice
+
+/// Which model writes descriptions, chosen in Settings.
+enum DescriptionModel: String, CaseIterable, Identifiable {
+    /// Apple Intelligence, on device. Pictures and recordings stay on the device.
+    case appleIntelligence
+    /// A server the person sets up (`CustomEndpoint`). Pictures and transcripts are sent to it.
+    case customEndpoint
+
+    static let storageKey = "descriptionModel"
+
+    var id: Self { self }
+
+    var title: String {
+        switch self {
+        case .appleIntelligence: String(localized: "Apple Intelligence")
+        case .customEndpoint: String(localized: "Your Own Model")
+        }
+    }
+
+    static var current: DescriptionModel {
+        UserDefaults.standard.string(forKey: storageKey).flatMap(DescriptionModel.init) ?? .appleIntelligence
+    }
+}
+
 // MARK: - Availability
 
-/// Why Apple Intelligence can't describe artwork right now.
+/// Why the chosen model can't describe artwork right now.
 ///
-/// Apple Intelligence is the only way the app makes descriptions, so every place
-/// that generates one shows `message` instead of failing silently. The text is
-/// written to be read by VoiceOver and spoken by Siri, so it spells out the
-/// Settings path in words rather than with symbols.
+/// Every place that generates a description shows `message` instead of failing
+/// silently. The text is written to be read by VoiceOver and spoken by Siri, so
+/// it spells out the Settings path in words rather than with symbols.
 enum ArtworkAIUnavailable: LocalizedError, Equatable, CustomLocalizedStringResourceConvertible {
     /// This device doesn't support Apple Intelligence.
     case deviceNotEligible
@@ -55,9 +79,31 @@ enum ArtworkAIUnavailable: LocalizedError, Equatable, CustomLocalizedStringResou
     case modelNotReady
     /// The system reported a reason this version of the app doesn't know about.
     case other
+    /// The person chose their own model but hasn't entered its address and name.
+    case endpointNotSetUp
+    /// The server turned the request down: a wrong API key, address, or model name.
+    case endpointRejected
+    /// The server couldn't be reached.
+    case endpointUnreachable
+
+    /// The reason the model chosen in Settings is unavailable, or `nil` when it's ready to use.
+    static var current: ArtworkAIUnavailable? {
+        reason(for: .current)
+    }
+
+    /// For a server this only checks the settings; connection problems surface
+    /// when a request is made.
+    static func reason(for model: DescriptionModel) -> ArtworkAIUnavailable? {
+        switch model {
+        case .appleIntelligence:
+            appleIntelligence
+        case .customEndpoint:
+            CustomEndpoint.current == nil ? .endpointNotSetUp : nil
+        }
+    }
 
     /// The reason Apple Intelligence is unavailable, or `nil` when it's ready to use.
-    static var current: ArtworkAIUnavailable? {
+    private static var appleIntelligence: ArtworkAIUnavailable? {
         switch SystemLanguageModel.default.availability {
         case .available:
             return nil
@@ -78,6 +124,9 @@ enum ArtworkAIUnavailable: LocalizedError, Equatable, CustomLocalizedStringResou
         case .appleIntelligenceNotEnabled: String(localized: "Apple Intelligence Is Turned Off")
         case .modelNotReady: String(localized: "Apple Intelligence Isn't Ready Yet")
         case .other: String(localized: "Apple Intelligence Isn't Available")
+        case .endpointNotSetUp: String(localized: "Your Model Isn't Set Up")
+        case .endpointRejected: String(localized: "Your Model Didn't Accept the Request")
+        case .endpointUnreachable: String(localized: "Can't Reach Your Model")
         }
     }
 
@@ -92,6 +141,12 @@ enum ArtworkAIUnavailable: LocalizedError, Equatable, CustomLocalizedStringResou
             String(localized: "Apple Intelligence is still getting ready, which can take a while after it's turned on. Keep your device connected to Wi-Fi and power, then try again later.")
         case .other:
             String(localized: "Art Insight can't use Apple Intelligence right now. Try again later.")
+        case .endpointNotSetUp:
+            String(localized: "Art Insight is set to describe artwork with your own model, but it needs the server's address and the model's name. Open Settings in Art Insight, then fill them in under Descriptions.")
+        case .endpointRejected:
+            String(localized: "The server turned down the request. Open Settings in Art Insight, then check the address, model name, and API key under Descriptions.")
+        case .endpointUnreachable:
+            String(localized: "Art Insight couldn't connect to the server for your model. Check your internet connection and the address in Art Insight's Settings, then try again.")
         }
     }
 
@@ -118,9 +173,9 @@ protocol ArtworkDescriber {
 }
 
 enum ArtworkAI {
-    /// The describer that makes every artwork's content: Apple Intelligence, on device.
-    /// Its methods throw `ArtworkAIUnavailable` when the model can't be used.
+    /// The describer that makes every artwork's content, with the model chosen in
+    /// Settings. Its methods throw `ArtworkAIUnavailable` when the model can't be used.
     static var current: any ArtworkDescriber {
-        AppleIntelligenceDescriber()
+        AppleIntelligenceDescriber(model: DescriptionModel.current)
     }
 }

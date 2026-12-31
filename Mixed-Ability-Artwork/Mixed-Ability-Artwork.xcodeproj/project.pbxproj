@@ -56,6 +56,7 @@
 		285B776E2C56DF8B0092C02B /* TabInterfaceView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 285B77562C56DF8B0092C02B /* TabInterfaceView.swift */; };
 		A1A100000000000000000001 /* ArtworkAI.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1A100000000000000000002 /* ArtworkAI.swift */; };
 		A1A100000000000000000003 /* AppleIntelligenceDescriber.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1A100000000000000000004 /* AppleIntelligenceDescriber.swift */; };
+		A1A100000000000000000005 /* CustomEndpointModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1A100000000000000000006 /* CustomEndpointModel.swift */; };
 		A612D03D30E6426D00DF25ED /* WidgetKit.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = A612D03C30E6426D00DF25ED /* WidgetKit.framework */; };
 		A612D03F30E6426D00DF25ED /* SwiftUI.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = A612D03E30E6426D00DF25ED /* SwiftUI.framework */; };
 		A612D04A30E6426E00DF25ED /* ArtInsightControlsExtension.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = A612D03A30E6426D00DF25ED /* ArtInsightControlsExtension.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
@@ -165,6 +166,7 @@
 		285B77562C56DF8B0092C02B /* TabInterfaceView.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = TabInterfaceView.swift; sourceTree = "<group>"; };
 		A1A100000000000000000002 /* ArtworkAI.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ArtworkAI.swift; sourceTree = "<group>"; };
 		A1A100000000000000000004 /* AppleIntelligenceDescriber.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppleIntelligenceDescriber.swift; sourceTree = "<group>"; };
+		A1A100000000000000000006 /* CustomEndpointModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CustomEndpointModel.swift; sourceTree = "<group>"; };
 		A612D03A30E6426D00DF25ED /* ArtInsightControlsExtension.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = ArtInsightControlsExtension.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 		A612D03C30E6426D00DF25ED /* WidgetKit.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = WidgetKit.framework; path = /System/Library/Frameworks/WidgetKit.framework; sourceTree = "<absolute>"; };
 		A612D03E30E6426D00DF25ED /* SwiftUI.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = SwiftUI.framework; path = /System/Library/Frameworks/SwiftUI.framework; sourceTree = "<absolute>"; };
@@ -492,6 +494,7 @@
 			children = (
 				A1A100000000000000000002 /* ArtworkAI.swift */,
 				A1A100000000000000000004 /* AppleIntelligenceDescriber.swift */,
+				A1A100000000000000000006 /* CustomEndpointModel.swift */,
 			);
 			path = "Artwork AI";
 			sourceTree = "<group>";
@@ -701,6 +704,7 @@
 				5A1C0D012F00000000B20002 /* WelcomeView.swift in Sources */,
 				A1A100000000000000000001 /* ArtworkAI.swift in Sources */,
 				A1A100000000000000000003 /* AppleIntelligenceDescriber.swift in Sources */,
+				A1A100000000000000000005 /* CustomEndpointModel.swift in Sources */,
 				A69AFC312CF570B900A35079 /* ArtworkEditView.swift in Sources */,
 				005C0B9D2BEBF4B8009704DD /* Camera.swift in Sources */,
 				285B775E2C56DF8B0092C02B /* Extensions.swift in Sources */,

@@ -15,6 +15,11 @@ struct SettingsView: View {
 
     @AppStorage(LibraryLayout.storageKey) private var layout: LibraryLayout = .list
     @AppStorage(PhotoAutoSave.storageKey) private var savesCapturesToPhotos = false
+    @AppStorage(DescriptionModel.storageKey) private var descriptionModel: DescriptionModel = .appleIntelligence
+    @AppStorage(CustomEndpoint.addressKey) private var endpointAddress = CustomEndpoint.defaultAddress
+    @AppStorage(CustomEndpoint.modelKey) private var endpointModel = ""
+    /// Kept in the Keychain; saved as it's typed.
+    @State private var apiKey = APIKeyStore.apiKey
     /// Set when Photos access is off, so the switch can't save anything.
     @State private var photosAccessDenied = PhotoAutoSave.isAccessDenied
     @Environment(\.scenePhase) private var scenePhase
@@ -27,6 +32,9 @@ struct SettingsView: View {
             Form {
                 librarySection
                 descriptionsSection
+                if descriptionModel == .customEndpoint {
+                    customEndpointSection
+                }
                 photosSection
                 dataSection
                 permissionsSection
@@ -74,21 +82,70 @@ struct SettingsView: View {
 
     private var descriptionsSection: some View {
         Section {
-            LabeledContent {
-                Text(modelStatus.text)
-            } label: {
-                Label("Apple Intelligence", systemImage: "apple.intelligence")
+            Picker("Model", selection: $descriptionModel) {
+                Label(DescriptionModel.appleIntelligence.title, systemImage: "apple.intelligence")
+                    .tag(DescriptionModel.appleIntelligence)
+                Label(DescriptionModel.customEndpoint.title, systemImage: "server.rack")
+                    .tag(DescriptionModel.customEndpoint)
             }
-            .accessibilityElement(children: .combine)
-            if modelStatus.canTurnOn {
-                Button("Open Settings", systemImage: "gear") { openAppSettings() }
-                    .accessibilityHint("Opens the Settings app, where you can turn on Apple Intelligence.")
+            .pickerStyle(.inline)
+            .labelsHidden()
+            if descriptionModel == .appleIntelligence {
+                LabeledContent("Apple Intelligence", value: modelStatus.text)
+                if modelStatus.canTurnOn {
+                    Button("Open Settings", systemImage: "gear") { openAppSettings() }
+                        .accessibilityHint("Opens the Settings app, where you can turn on Apple Intelligence.")
+                }
             }
         } header: {
             Text("Descriptions")
         } footer: {
-            Text(modelStatus.footer)
+            switch descriptionModel {
+            case .appleIntelligence:
+                Text(modelStatus.footer)
+            case .customEndpoint:
+                Text("Your pictures, and transcripts of your recordings, are sent to the server you choose below to write descriptions.")
+            }
         }
+    }
+
+    /// Where to send requests when the person uses their own model.
+    private var customEndpointSection: some View {
+        Section {
+            LabeledContent("Address") {
+                TextField("Address", text: $endpointAddress, prompt: Text(verbatim: CustomEndpoint.defaultAddress))
+                    .keyboardType(.URL)
+                    .textContentType(.URL)
+                    .textInputAutocapitalization(.never)
+                    .autocorrectionDisabled()
+                    .multilineTextAlignment(.trailing)
+            }
+            LabeledContent("Model") {
+                TextField("Model", text: $endpointModel, prompt: Text("Required"))
+                    .textInputAutocapitalization(.never)
+                    .autocorrectionDisabled()
+                    .multilineTextAlignment(.trailing)
+            }
+            LabeledContent("API Key") {
+                SecureField("API Key", text: $apiKey, prompt: Text("Optional"))
+                    .multilineTextAlignment(.trailing)
+            }
+            .onChange(of: apiKey) {
+                APIKeyStore.apiKey = apiKey
+            }
+        } header: {
+            Text("Your Model")
+        } footer: {
+            if !endpoint.isComplete {
+                Text("Enter the server's address and the name of a model that can see images.")
+            } else {
+                Text("Works with any service that offers an OpenAI-compatible Chat Completions API, including local servers. Leave the API key empty if the server doesn't need one. The key is stored in the Keychain on this device.")
+            }
+        }
+    }
+
+    private var endpoint: CustomEndpoint {
+        CustomEndpoint(address: endpointAddress, model: endpointModel, apiKey: apiKey)
     }
 
     private var photosSection: some View {

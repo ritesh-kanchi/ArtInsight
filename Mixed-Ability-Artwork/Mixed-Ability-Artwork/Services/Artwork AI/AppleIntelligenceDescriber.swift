@@ -2,9 +2,11 @@
 //  AppleIntelligenceDescriber.swift
 //  Mixed-Ability-Artwork
 //
-//  Describes artwork with the on-device Apple Foundation Model. The photo is
-//  attached to the prompt directly (multimodal prompting), so it never leaves
-//  the device.
+//  Describes artwork with the Foundation Models framework. By default that's
+//  the on-device Apple Foundation Model, and the photo, attached to the prompt
+//  directly (multimodal prompting), never leaves the device. People who choose
+//  their own model in Settings get the same prompts and guided generation,
+//  sent to their server through `CustomEndpointModel`.
 //
 
 import Foundation
@@ -12,6 +14,10 @@ import FoundationModels
 import UIKit
 
 struct AppleIntelligenceDescriber: ArtworkDescriber {
+
+    /// Which model the session runs on. Only the session's model changes; the
+    /// prompts, `ArtworkInsight` schema, and options are the same for both.
+    var model: DescriptionModel = .appleIntelligence
 
     /// A condensed version of the description prompts in the project README.
     /// On-device models follow short, specific instructions more reliably than
@@ -85,12 +91,12 @@ struct AppleIntelligenceDescriber: ArtworkDescriber {
     /// Throws `ArtworkAIUnavailable` when the model can't be used, so callers can
     /// say why instead of showing a generic failure.
     private func respond(to prompt: Prompt, temperature: Double? = nil) async throws -> ArtworkInsight {
-        if let reason = ArtworkAIUnavailable.current {
+        if let reason = ArtworkAIUnavailable.reason(for: model) {
             throw reason
         }
         // A new session per request: each one carries the image and any earlier
         // content it needs, so nothing depends on a session surviving app launches.
-        let session = LanguageModelSession(instructions: Self.instructions)
+        let session = try makeSession(instructions: Self.instructions)
         do {
             let response = try await session.respond(
                 to: prompt,
@@ -101,7 +107,19 @@ struct AppleIntelligenceDescriber: ArtworkDescriber {
         } catch SystemLanguageModel.Error.assetsUnavailable {
             // The model reported available but its assets went away, for example
             // while an update downloads.
-            throw ArtworkAIUnavailable.current ?? .modelNotReady
+            throw ArtworkAIUnavailable.reason(for: model) ?? .modelNotReady
+        }
+    }
+
+    private func makeSession(instructions: String) throws -> LanguageModelSession {
+        switch model {
+        case .appleIntelligence:
+            return LanguageModelSession(instructions: instructions)
+        case .customEndpoint:
+            guard let endpoint = CustomEndpoint.current else {
+                throw ArtworkAIUnavailable.endpointNotSetUp
+            }
+            return LanguageModelSession(model: CustomEndpointModel(endpoint: endpoint), instructions: instructions)
         }
     }
 }
