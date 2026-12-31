@@ -25,7 +25,7 @@ struct AppleIntelligenceDescriber: ArtworkDescriber {
         paper, and the overall layout. Paragraph 2: each main element once, with its \
         colors, shapes, lines, size, and position. Paragraph 3, only if needed: \
         background details, textures, and any visible text or numbers exactly as \
-        written. Do not repeat information. Do not infer emotions, intentions, or \
+        written, in single quotation marks. Do not repeat information. Do not infer emotions, intentions, or \
         identities, and do not say what an element might be or represent; describe \
         how it looks instead.
 
@@ -33,7 +33,7 @@ struct AppleIntelligenceDescriber: ArtworkDescriber {
         represent and what the piece conveys, while staying grounded in what is visible.
 
         Write both descriptions as paragraphs with no bullets, lists, headings, or \
-        labels. Respect the young artist and keep a warm, encouraging tone. Never \
+        labels, and never use double quotation marks. Respect the young artist and keep a warm, encouraging tone. Never \
         call the work or its lines simple, rough, messy, basic, or childish; use \
         words like bold, thin, flowing, layered, or sketched instead.
         """
@@ -76,6 +76,12 @@ struct AppleIntelligenceDescriber: ArtworkDescriber {
         })
     }
 
+    /// The most a response may run to. A full response (title and both descriptions)
+    /// is about 500 tokens; without a cap, a model that starts listing a repeated
+    /// element one by one keeps going until it fills the context window, which took
+    /// about 3 minutes before failing in the scoring experiments.
+    private static let maximumResponseTokens = 1200
+
     /// Throws `ArtworkAIUnavailable` when the model can't be used, so callers can
     /// say why instead of showing a generic failure.
     private func respond(to prompt: Prompt, temperature: Double? = nil) async throws -> ArtworkInsight {
@@ -89,7 +95,7 @@ struct AppleIntelligenceDescriber: ArtworkDescriber {
             let response = try await session.respond(
                 to: prompt,
                 generating: ArtworkInsight.self,
-                options: GenerationOptions(temperature: temperature)
+                options: GenerationOptions(temperature: temperature, maximumResponseTokens: Self.maximumResponseTokens)
             )
             return response.content
         } catch SystemLanguageModel.Error.assetsUnavailable {
