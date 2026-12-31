@@ -1,0 +1,220 @@
+{
+  "date" : "2026-12-31T21:22:14Z",
+  "failures" : {
+
+  },
+  "macOS" : "Version 27.4 (Build 26D5036l)",
+  "model" : "Apple Intelligence (on-device Foundation Models), prompt v3",
+  "results" : [
+    {
+      "creativeDescription" : "The blue area moves like a wave across the center. The green and yellow marks suggest a growth pattern. The dark green forms a base below. The brown object adds a small touch at the end.",
+      "descriptiveDescription" : "The artwork is on a sheet of white paper. It is made with thick, flowing paint. The paint covers the entire surface in a single layer.\n\nA large area of blue paint covers the central part. A section of green paint is near the top. A small area of yellow paint is near the center. A thin line of green paint extends down from the top. A dark green area covers the lower part. A small brown object is near the bottom.\n\nSome paint has dripped from the top. There are faint marks near the bottom edges. The background is white. The texture shows thick application.",
+      "image" : "Abstract_Work_Blue.jpeg",
+      "seconds" : 5.29451596736908,
+      "title" : "Bold Blue Flow"
+    },
+    {
+      "creativeDescription" : "This drawing shows a large moving shape with a bright trail. The lines move across the space like a fast path. The shape holds a clear path through the image.",
+      "descriptiveDescription" : "This drawing is on a flat surface with a pale background. The lines are made with a pencil on paper. The entire image is centered.\n\nA long shape with a pointed front is drawn across the middle. It has a front section with two small openings and a body with a row of six small openings. Two wings extend from the sides, and a tail section with a yellow tip is at the back. The front has a blue and yellow line flowing from it.\n\nTwo small round shapes with red bands are at the bottom. The entire drawing has gray shading across the surface. The background is a light tone.",
+      "image" : "Airplane.jpeg",
+      "seconds" : 4.922937989234924,
+      "title" : "Bold Flight Drawing"
+    },
+    {
+      "creativeDescription" : "The large round shape shines like a bright light in the sky. The smaller round shapes move like toys floating down. The colors blend into a scene of movement and shape.",
+      "descriptiveDescription" : "This drawing is on a white sheet of paper. The lines are drawn with colored pencils and black marker. The artwork is centered on the page.\n\nA large round shape fills the upper center of the image. It is divided into three vertical bands of red, white, and blue. A smaller round shape is below it on the left. This shape is divided into two vertical bands of blue and yellow. Another round shape is to the right of the first one. This shape is divided into two vertical bands of yellow and red. A fourth round shape is below the second one. This shape is divided into two vertical bands of red and blue. A fifth round shape is to the right of the third one. This shape is divided into two vertical bands of yellow and red. A sixth round shape is at the bottom. This shape is divided into two vertical bands of blue and red.\n\nThe text 'COUNTRY BALLS' is written at the top left corner. There are thin black lines extending from the large round shape. There are thin black lines extending from the smaller round shapes. There are small black dots near the edges. There are small black lines near the bottom.",
+      "image" : "CountryBalls.jpeg",
+      "seconds" : 6.253769040107727,
+      "title" : "Country Shapes in the Sky"
+    },
+    {
+      "creativeDescription" : "Two figures stand close, their shapes linked by bold lines. One wears a 'purple' top with 'orange' and 'blue' patterns, while the other wears a 'blue' top with 'red' and 'purple' details. Their forms meet in a quiet, layered space.",
+      "descriptiveDescription" : "The artwork is on a white paper with a torn edge. The drawing uses colored pencils and black lines. The figures are centered on the page.\n\nOne figure has 'yellow' hair that flows around the head. The other figure has 'red' hair that is thick and curly. Both figures have 'blue' eyes. The figure on the left wears a 'purple' top with 'orange' and 'blue' patterns. The figure on the right wears a 'blue' top with 'red' and 'purple' details. Both figures have 'pink' lips.\n\nThe paper has a faint 'white' background with some 'gray' texture near the edges. There are 'black' outlines around all shapes. The colors are applied in thick layers.",
+      "image" : "IMG_2271.jpeg",
+      "seconds" : 5.916049957275391,
+      "title" : "Two figures in a bold scene"
+    },
+    {
+      "creativeDescription" : "The hand shape stands out as a strong focal point, with the bright center contrasting the surrounding lines. The mix of colors creates a lively pattern across the surface. Each mark adds a distinct touch to the overall design.",
+      "descriptiveDescription" : "The artwork is on a piece of paper that is slightly crumpled. The paper is white with a layer of paint on it. The shapes and lines are spread across the surface.\n\nA large hand shape is drawn in the center using black paint, with a thick outline. The hand has four fingers and a palm, with a yellow area in the middle. Red, green, and orange lines surround the hand. There are also small red marks near the edges.\n\nThe text 'HMBDA' is written in purple near the bottom. The background shows faint red and orange marks around the edges. The paper has a wrinkled texture.",
+      "image" : "IMG_2272.jpeg",
+      "seconds" : 5.257766008377075,
+      "title" : "A bold hand shape with colors"
+    },
+    {
+      "creativeDescription" : "This piece moves like a dance of bold shapes, where bright tones meet in flowing motion. The center holds a cluster of distinct forms, each shaped by the hand of the artist. The movement suggests a gathering of energy across the page.",
+      "descriptiveDescription" : "This artwork is on a sheet of paper with visible edges. The surface shows layers of paint applied across the area. The overall arrangement includes broad areas of color spread across the space.\n\nA large area of 'blue' covers the top left, with a section of 'pink' moving across it. A shape of 'orange' is placed near the center, alongside a region of 'green'. A broad area of 'purple' fills the lower half, with a swirl of 'brown' near the right edge. Thin lines of 'teal' cut through the center.\n\nA small area of 'light green' sits near the bottom left. Some parts show overlapping layers where the paint meets. White marks appear where the paint has lifted slightly. The background shows a flat surface with slight texture.",
+      "image" : "IMG_2273.jpeg",
+      "seconds" : 6.280470967292786,
+      "title" : "A Bold Flow of Color"
+    },
+    {
+      "creativeDescription" : "The bird sits firmly in the center, its bright yellow form forming a bold shape against the quiet background. The black outline gives clear definition to its form, while the orange area adds a distinct touch. The purple line at the base suggests a gentle ground for the bird.",
+      "descriptiveDescription" : "This artwork is on a sheet of paper that is slightly bent. The surface is covered in a light gray tone. The edges show a thin line of purple marks.\n\nA bird is drawn in the center. It is colored yellow with a thick black outline. The bird has an orange area near the front with a round black feature. A jagged black line runs across the back. A thin black line outlines the shape of the bird's head.\n\nSmall blue marks appear near the top left. A thin purple line runs along the bottom edge. The paper shows a slight texture where it meets the surface below.",
+      "image" : "P6 IMG_0511.jpeg",
+      "seconds" : 5.497810006141663,
+      "title" : "A Bright Bird on a Paper"
+    },
+    {
+      "creativeDescription" : "The fish moves through the space as if it is swimming through a world of bright shapes. Each rectangle adds a different tone to the scene. The movement of the fish and the shapes creates a lively impression.",
+      "descriptiveDescription" : "This artwork is made on a flat black surface. The pieces are arranged across the surface in a single layer. The background is uniform and dark.\n\nA large fish is centered in the middle of the piece. Its body is colored with blue, yellow, and purple sections. The fish has a tail that is yellow with black lines. The fish has a head with red and black markings. There are many small rectangles around the fish. The rectangles are in yellow, red, orange, blue, and purple. Some rectangles are long and some are short.\n\nThe small rectangles are placed near the edges and around the fish. The black surface covers the entire background. The texture of the black surface is smooth.",
+      "image" : "P6 IMG_0512.jpeg",
+      "seconds" : 5.292573928833008,
+      "title" : "A vibrant underwater scene"
+    },
+    {
+      "creativeDescription" : "This bold figure uses a flowing base to carry a dynamic pattern of shapes and lines. The varied marks suggest movement across the space. The bright background highlights the distinct layers of design.",
+      "descriptiveDescription" : "This artwork is drawn on a large sheet of paper. The drawing is centered against a flat, bright background. The figure stands above a wide, flowing shape that covers the lower area.\n\nAt the top, a round shape with a white center is shown with blue edges and a small white object on top. The edges of the round shape are lined with thick blue lines. A large white area below the round shape is filled with many small lines and shapes. The area includes star shapes, curved lines, small circles, and varied colored marks. The top of the figure has a wide, flowing base that extends across the full width of the paper.\n\nThe base contains small black shapes near the edges. There are thin, dark lines tracing paths through the white area. Red marks are visible near the center of the round shape. The background is a solid orange color that fills the entire space behind the figure.",
+      "image" : "Vampire.jpeg",
+      "seconds" : 6.439978003501892,
+      "title" : "A bold figure with flowing patterns"
+    },
+    {
+      "creativeDescription" : "The scene shows a figure moving near a tall shape with a small mark. The figure has a round center and a red area. The long purple shape stretches across the base. The white shape has a mark at the top.",
+      "descriptiveDescription" : "The artwork is on a flat surface made of paper. The paper has a white base with a thin line at the bottom. The lines are straight and smooth.\n\nThere is a green shape with a point at the top. It has a small yellow mark at the top. A figure has a round shape in the center. It has a red area on the chest. The figure has a black line for a body. It has a black shape for a head. The figure has two black lines for arms. A long black shape is below the figure. A wide purple shape is across the bottom. There is a white shape with a black line on the side. The white shape has a black mark at the top. The white shape has a black line for a head.\n\nA thin green line runs beneath the shapes. A thin blue line runs beneath the shapes. The paper has a slight texture. There is a small black mark near the top left.",
+      "image" : "Xmas_Artwork.jpeg",
+      "seconds" : 6.112107038497925,
+      "title" : "A joyful scene with a figure and a tree"
+    },
+    {
+      "creativeDescription" : "The red form appears within the spinning white flow, like a quiet presence in motion. The dark blue area holds the space where the swirl begins. The movement of the white marks suggests a steady turn around the red form.",
+      "descriptiveDescription" : "The artwork is on a flat sheet of paper, with a dark blue background. The surface shows a flow of white and clear marks across the area. The arrangement forms a broad, swirling pattern.\n\nA red shape, resembling a small figure, sits near the center of the white swirl. The shape has a pointed top and a curved bottom. The white marks surround the red shape in a circular flow.\n\nSmall clear marks are scattered near the edges of the white flow. The dark blue area covers the entire background. The texture of the white marks shows movement.",
+      "image" : "abstract_blue_white_red.jpeg",
+      "seconds" : 4.733946919441223,
+      "title" : "A Whirl of Red and Blue"
+    },
+    {
+      "creativeDescription" : "This drawing captures a strong presence. The dog's form fills the space with careful marks. The pattern of lines shows a deep sense of presence. The image holds a steady focus.",
+      "descriptiveDescription" : "The artwork is a single image on a flat surface. The drawing uses fine lines and shading across the whole area. The background is dark and uniform.\n\nThe image shows a large dog facing forward. The dog has a round head with two ears positioned near the top. The body is positioned centrally. The texture of the dog's fur is shown with many small lines.\n\nThe dog's face includes a dark area in the center. There are two small dark spots near the top. The mouth shows a wide opening. The shading covers the entire surface. The area behind the dog is dark.",
+      "image" : "bulldog.jpeg",
+      "seconds" : 5.098650932312012,
+      "title" : "A Bold Dog Portrait"
+    },
+    {
+      "creativeDescription" : "The figure holds a thin line that reaches upward, while the small shapes move around it like quiet companions. The arrangement suggests a moment of stillness among moving forms. Each shape has its own quiet space, forming a gentle pattern.",
+      "descriptiveDescription" : "The drawing is on lined paper with a faint gray background. The lines are thin and evenly spaced across the page. The drawing is centered slightly off-center.\n\nA figure stands in the center with a top made of thin lines forming a shape above its head. The figure has a body made of flowing lines with a rounded top and a narrow base. A long, thin line extends from the figure's lower side down to the ground. Below the figure, there are three small shapes with rounded edges and two small shapes with pointed tops. All shapes are drawn with thin lines.\n\nThe small shapes near the bottom have two dark circles for eyes and a curved line for a mouth. The background is a plain light gray with faint horizontal lines. The lines of the paper are visible throughout the drawing.",
+      "image" : "centaur.jpeg",
+      "seconds" : 6.38071608543396,
+      "title" : "A playful scene with a figure and animals"
+    },
+    {
+      "creativeDescription" : "The shape of the central area suggests a rising form. The green strip acts as a base for the rising form. The layered paint creates a bold presence.",
+      "descriptiveDescription" : "The artwork is on a flat surface with a pink background. A round white paper plate is centered, resting on the pink paper. The plate is covered with a thick, layered design.\n\nThe paper plate has a thick, flowing design with red, purple, and blue paint. The paint forms a central shape with jagged edges. The paint surrounds the center with thin, textured lines. A long, thin strip of green paper extends down from the plate. The green paper has folded edges.\n\nThe red paint is dense in the center. The purple and blue paint are scattered around the edges. The green paper has creases. The pink background is flat and wrinkled.",
+      "image" : "craft_flower.jpeg",
+      "seconds" : 4.9034199714660645,
+      "title" : "A bold flower made with a paper plate"
+    },
+    {
+      "creativeDescription" : "The two figures stand in a quiet space, each holding a part of a larger idea. One figure lifts its hand as if to begin a conversation, while the other looks up with a fixed gaze. The shapes suggest a shared moment between two beings in a calm setting.",
+      "descriptiveDescription" : "The drawing is on a sheet of paper with a thin black line dividing it into two sections. The lines are drawn with pencil in a thin, flowing style. The background is plain white.\n\nAt the top, a figure has a raised arm with a clenched fist. The figure has a round head with a large eye, a small mouth, and a crown-like shape on its head. It has wings made of thin, layered lines. The figure is wearing a striped collar and a small, square object near its chest. Below, another figure has a spiky top, large eyes, a small mouth, and a round chest with a star shape. Its arm is extended with a curved end. A long, thin object extends from the top figure down to the bottom figure.\n\nThe text 'Hello!' is written near the top figure. The paper has a faint gray line on the left side. The lines are thin and black, showing a layered texture.",
+      "image" : "creature_hello.jpeg",
+      "seconds" : 6.922526001930237,
+      "title" : "A Bold Sketch of Two Figures"
+    },
+    {
+      "creativeDescription" : "This bold composition shows a rich mix of forms and movement. The round shapes and long lines create a dynamic flow across the space. Each mark adds a distinct layer to the overall pattern.",
+      "descriptiveDescription" : "The artwork is on a white surface with many overlapping marks made with paint. The marks are thick and flow across the entire area. The paper shows a dense arrangement of marks with no clear borders.\n\nThere are many round shapes in yellow, red, and green. Some shapes are large and some are small. There are also long, thin lines in brown that cross through the center. A few shapes have a speckled texture.\n\nNear the bottom, a hand holds the paper, showing a small part of the edge. The background is mostly white with some faint marks. The texture includes a mix of smooth and grainy areas.",
+      "image" : "imprints.jpeg",
+      "seconds" : 5.084856033325195,
+      "title" : "A Bold, Layered Play of Color"
+    },
+    {
+      "creativeDescription" : "This bold figure seems to move with a sense of delight, its wide mouth showing a clear expression. The layered colors suggest a lively moment, where every mark adds to the energy.",
+      "descriptiveDescription" : "This artwork is on a sheet of paper with a flowing background of blue and green. The drawing uses colored liquids and thick lines. The creature is centered against the background.\n\nThe creature is large and round with a purple surface and brown marks. It has two small white shapes on top and a wide black line forming a mouth. There are three pink shapes inside the mouth and two small purple shapes on the sides. The creature has four black lines at the bottom that look like legs.\n\nAt the bottom, there are three green marks that look like feet and a thin black line connecting them. A small orange shape with black marks is near the right edge. The background has a mix of blue and yellow areas.",
+      "image" : "love_monster.jpeg",
+      "seconds" : 5.430620908737183,
+      "title" : "A joyful creature in a bright scene"
+    },
+    {
+      "creativeDescription" : "This design forms a strong center point with flowing lines around it. The bright colors create a balanced pattern across the round shape. Each part fits together like a carefully built structure.",
+      "descriptiveDescription" : "This artwork is a round piece made on paper, held in a hand. The design uses bold lines and layered colors across the surface. The background is a plain wall with a white door.\n\nAt the center is a green square with a pink flower in the middle. Surrounding it are four white petals and pink swirls. The outer area includes pink, red, and blue shapes forming a border. There are also yellow and light blue accents near the edges.\n\nSmall white lines outline each shape. The colors appear thick and distinct. The surface shows a smooth finish with no visible texture.",
+      "image" : "mandala.jpeg",
+      "seconds" : 4.9195640087127686,
+      "title" : "A Bold Circular Design"
+    },
+    {
+      "creativeDescription" : "The cat stands tall with a dragonfly above it, surrounded by a vibrant array of flowers. The patterns weave through the scene like a gentle rhythm. Each detail adds to the lively presence of the drawing.",
+      "descriptiveDescription" : "The artwork is on a sheet of paper with a white background. The drawing uses bold, flowing lines and colors across the surface. The design fills the page with intricate patterns.\n\nA black cat is centered, with a pink and white striped tail. The cat has pink eyes and an orange nose. A yellow dragonfly rests on the cat's head. The cat wears a yellow string around its neck. There is a pink shape on the cat's chest. The background includes black lines forming leaves and swirls. A row of flowers is at the bottom. The flowers are yellow, pink, green, red, and blue.\n\nSmall black lines fill the background around the cat. The flowers have distinct shapes and colors. Text at the bottom reads 'Bwnds Abdovary www.bamboo.com'. The paper has a slight texture.",
+      "image" : "mandala_cat.jpeg",
+      "seconds" : 6.118880987167358,
+      "title" : "A Bold Cat and Flowers"
+    },
+    {
+      "creativeDescription" : "The scene shows two figures standing close, one with a pink body and the other with a purple body. A bright yellow shape shines above, while a colorful flower sits nearby. The soft lines create a peaceful moment under a clear sky.",
+      "descriptiveDescription" : "The image is on a flat surface with a white background. A thin green border frames the edges. A thin purple circle with a white arrow points left in the upper left corner.\n\nA thick blue shape sits above two figures. One figure has a pink body and a purple head. The other figure has a pink body and a purple head. A yellow shape with a pointed top is near the top right. An orange shape with a pink center sits to the right of the figures. A green shape with a rounded bottom sits below the figures. A white shape with a rounded bottom sits near the bottom right.\n\nA thin pink shape rests on the ground near the left figure. A thin green shape rests on the ground near the right figure. A thin white shape sits near the bottom right. A thin white shape sits near the top right. A thin blue shape sits near the top left. The ground is a thin green line with a scalloped edge.",
+      "image" : "mom-daughter.jpeg",
+      "seconds" : 6.64349901676178,
+      "title" : "A Bright Day Together"
+    },
+    {
+      "creativeDescription" : "The bold black shapes move across the paper like quiet figures, each with a clear outline. The flowing lines suggest motion without showing movement. The arrangement feels like a shared space where forms meet.",
+      "descriptiveDescription" : "This artwork is made with black paint on white paper. The shapes are spread across the surface in a balanced arrangement. The paper shows a slight texture.\n\nThere are two large shapes that resemble faces with round forms for eyes and a line for a mouth. The shapes have thick, flowing edges and are positioned near the center. Smaller thick lines extend from the top and bottom of the main forms. There are many thick black strokes that cover much of the space.\n\nSome of the black strokes near the edges are thin and close together. The background remains white throughout. The texture of the paper is visible under the paint.",
+      "image" : "pandas.jpeg",
+      "seconds" : 5.236102938652039,
+      "title" : "Bold Black Shapes"
+    },
+    {
+      "creativeDescription" : "This arrangement of figures creates a vibrant scene where each shape holds a distinct place. The mix of bright colors forms a steady rhythm across the page. The structure feels balanced and full of quiet energy.",
+      "descriptiveDescription" : "The artwork is on white paper with black outlines. The drawing is in a book format, showing a single page. The paper has a printed line at the top right.\n\nThere are many white shapes with black outlines. Some shapes are red, some are green, some are yellow, some are orange, some are blue, and some are purple. All shapes have small black lines near the bottom. Some shapes are larger, others are smaller, and they are arranged in a dense pattern.\n\nThere is a black line running vertically on the right side. The text 'EXPRESS YOUR Personality' is written in a bold font. The background is plain white with a thin black border.",
+      "image" : "peeps.jpeg",
+      "seconds" : 5.269230008125305,
+      "title" : "A Colorful Collection of Figures"
+    },
+    {
+      "creativeDescription" : "This scene captures a bold bloom rising from a quiet space, where the bright center meets the soft edges. The movement of the stem and the shape of the leaf suggest a calm moment. Each part holds a clear place in the flow of the image.",
+      "descriptiveDescription" : "The artwork is on a square piece of paper with a blue background that shows faint white marks. The edges have a textured surface with a reddish tone. The overall arrangement places all parts within the frame.\n\nAt the center is a large flower with 'pink' petals that are thick and rounded. The flower has a 'yellow' circle in the middle with 'red' dots inside. A 'green' stem extends down from the flower. In the top left corner, there is a 'green' shape that resembles a leaf.\n\nAlong the bottom edge, there is a 'green' line that runs across the width. The background has a 'blue' tone with faint white marks. The surface shows a speckled texture.",
+      "image" : "pink_flower.jpeg",
+      "seconds" : 5.722973942756653,
+      "title" : "A Bright Flower Scene"
+    },
+    {
+      "creativeDescription" : "This bold arrangement brings together soft textures and clear forms. The central red shape holds varied small forms. The surrounding heart lines create a flowing frame. Each part contributes to a unified presence.",
+      "descriptiveDescription" : "This piece is made on a flat white surface. The arrangement includes drawn lines and small objects placed in the center. The overall structure is centered on the paper.\n\nA red shape forms the main center. A green tube-like object runs across the middle. Small round objects in red pink blue and green sit inside the red shape. Multiple heart shapes are drawn around the edges.\n\nTiny dots appear near the bottom left. The paper shows a faint texture from the drawing process. The red lines cover much of the background. The green tube extends from left to right.",
+      "image" : "poms.jpeg",
+      "seconds" : 5.342018008232117,
+      "title" : "A heart-shaped creation with pom-poms"
+    },
+    {
+      "creativeDescription" : "The bright rainbow spans the center like a bold arc, with the yellow round shape glowing near the edge. The black shape with the yellow top sits at the base, like a small object resting on the green area. The scene feels full of movement and light.",
+      "descriptiveDescription" : "This artwork is on a sheet of white paper with a flat surface. A thin blue line runs across the top edge. A wide green area covers the bottom portion of the page.\n\nA bold rainbow is drawn across the center, with thin lines in 'red', 'orange', 'yellow', 'green', 'blue', 'pink', 'purple', and 'indigo'. A round yellow shape sits near the top right corner, with thin yellow lines extending outward. A black shape with a yellow top rests at the base of the rainbow.\n\nThe green area at the bottom has a smooth texture. The black shape at the base has a flat surface. No text appears in the image.",
+      "image" : "rainbow.jpeg",
+      "seconds" : 5.179513931274414,
+      "title" : "A Bright Rainbow Scene"
+    },
+    {
+      "creativeDescription" : "This bold sketch presents a character with a mask and a tool, suggesting a role involving labor or protection. The arrangement of the head sketches and the full figure creates a layered impression, showing different angles of the same person. The text and shapes add a structured layer to the composition.",
+      "descriptiveDescription" : "This artwork is a single sheet of paper resting on a textured surface with a pattern of small raised bumps. The paper is slightly worn at the edges, showing a thin line where it meets the background. The drawing is composed of three distinct sections placed near the top of the page.\n\nThree sketches of a person are drawn on the page. Two sketches show a profile of a head with a textured surface on top, while the third sketch shows a front view of a head with a dark covering over the nose. A full figure is drawn below the two head sketches, showing a body with a mask covering the face, a strap across the chest, and a tool held in the right hand. The figure is positioned centrally, with its feet near the bottom of the page.\n\nText is drawn vertically to the right of the full figure. The text includes the words 'FACE JONES' written in a thin line, along with several shapes that resemble hands. The entire drawing is made with thin, flowing lines, and the paper shows a pattern of small raised bumps beneath it.",
+      "image" : "skull_face_jones.jpeg",
+      "seconds" : 7.560593962669373,
+      "title" : "Bold sketch of a character"
+    },
+    {
+      "creativeDescription" : "This image shows a bold flower rising above a flowing blue area, where the colors meet in a dynamic pattern. The bright flower anchors the scene while the sweeping blue forms a strong base. The contrast creates a clear visual rhythm.",
+      "descriptiveDescription" : "This piece is on a sheet of paper with a bright yellow border. The artwork uses thick layers of colored paint. The background is a single sheet with a clear frame.\n\nAt the top, a large flower is centered with a round center in a deep red and wide petals in a bright orange. Below it, a large area of blue covers the lower two-thirds of the space. The blue area has many sweeping strokes that move across the surface.\n\nSmall patches of lighter blue appear near the edges. The blue area shows thick, layered marks. No text is present. The yellow border surrounds the entire piece.",
+      "image" : "sunflower.jpeg",
+      "seconds" : 5.4605830907821655,
+      "title" : "A Sun and Water Scene"
+    },
+    {
+      "creativeDescription" : "This bold bird holds a quiet strength, its brown form centered like a steady point. The green swirls and pink edges echo a lively rhythm. Each shape wraps around the bird like a soft embrace.",
+      "descriptiveDescription" : "The artwork is on a piece of paper with a thick black border around the edges. The background is composed of layered colored washes. The overall arrangement features a central figure surrounded by shapes and lines.\n\nA bird is centered in the image with a round brown body. The bird has a round brown head with white oval eyes and a green triangular beak. Two green shapes with swirls extend from the sides of the bird's head. The bird's lower body is a larger brown shape. A pink shape covers the upper right portion of the bird's body. A green shape covers the upper left portion of the bird's body.\n\nSmall black lines outline the bird's features and the surrounding shapes. Tiny black dots are scattered across the background. A thin brown line curves from the bird's mouth to the bottom of the image. The background includes a blue area at the top and a light brown area below it.",
+      "image" : "turkey.jpeg",
+      "seconds" : 6.447926044464111,
+      "title" : "A Bold Bird in a Colorful Frame"
+    },
+    {
+      "creativeDescription" : "The two figures stand close together, their bold lines forming a clear contrast against the white surface. The colors blend into the shapes, creating a lively scene. Each figure holds a distinct presence within the layered lines.",
+      "descriptiveDescription" : "The artwork is on a sheet of white paper resting on a purple grid surface. The paper is positioned centrally with a thin black outline around the edges. The background shows a series of faint gray lines and numbers.\n\nThere are two figures drawn side by side. The figure on the left has a brown outline around the head and body, with a yellow top and blue bottom. The figure on the right has a black outline around the head and body, with an orange top and purple bottom. Both figures have black lines around their faces and bodies. The left figure has a brown line around the head and a brown line around the mouth. The right figure has a black line around the head and a black line around the mouth.\n\nThe left figure has a brown line around the face and a brown line around the mouth. The right figure has a black line around the face and a black line around the mouth. There are black lines across the face of the right figure. There are black lines around the head of the right figure. There are black lines around the body of the right figure. The paper has faint gray lines and numbers along the bottom and right edges.",
+      "image" : "two_people.jpeg",
+      "seconds" : 6.577008008956909,
+      "title" : "Two Figures in Bold Lines"
+    },
+    {
+      "creativeDescription" : "This scene shows a tall structure holding many small marks. The surrounding area has bright marks and flowing lines. The arrangement feels full of quiet energy.",
+      "descriptiveDescription" : "This artwork is on a sheet of white paper. The drawing uses colored marks and black lines. The elements are placed across the page.\n\nA tall shape with a pointed top is drawn in a flow of gold and green marks. It has a small dot at the top. The shape is filled with many small oval marks in blue, green, and yellow. There are several small boxes with red and pink marks near the base. A long dark line runs across the middle. A flat area with blue marks extends from the base.\n\nSmall dark marks are near the bottom left. Some blue marks are near the base. The edges have thin dark lines. The ground has green marks. The blue area has a smooth flow. The gold and green marks cover most of the main shape.",
+      "image" : "xmas_tree.jpeg",
+      "seconds" : 5.706802010536194,
+      "title" : "A Festive Scene with a Tree"
+    }
+  ]
+}

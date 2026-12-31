@@ -6,12 +6,13 @@ struct ImageDescription: Hashable {
     
     // MARK: Properties
     
+    /// The artwork's folder name. Newer artworks use a UUID string; folders created by
+    /// older versions of the app use a `thread_...` id. Both load the same way.
     var id: String
-    //var threadID: String
     let uiImage: UIImage
     var descriptiveDescription: String
     var creativeDescription: String
-    var questions: String
+    var lastTab: Int
     
     // MARK: Artwork Metadata
     

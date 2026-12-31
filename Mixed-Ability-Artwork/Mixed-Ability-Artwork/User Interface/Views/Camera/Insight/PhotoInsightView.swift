@@ -14,6 +14,7 @@ struct PhotoInsightView: View {
     // MARK: Properties
     
     @Environment(\.dismiss) var dismiss
+    @Environment(\.usesToolbarRail) private var usesToolbarRail
     
     @State private var isAlertPresented = false
     
@@ -23,157 +24,123 @@ struct PhotoInsightView: View {
     @State private var artworkDate: Date = Date()
     
     @State private var addedArtworkInfo = false
-    @State private var continuedOn = false
     @State private var progress = 0
-    
-    @State private var loading = false
-    @State private var messageAdded = false
-    @State private var threadID = ""
-    @State private var imageID = ""
-    @State private var runID = ""
-    
-    @State private var animate = false
     
     @State private var newImageDescription: ImageDescription? = nil
     
+    /// Set when Apple Intelligence can't be used, so the alert can say why.
+    @State private var unavailable: ArtworkAIUnavailable? = nil
+    /// Set when saving the undescribed picture to Photos fails.
+    @State private var photoSaveError: PhotoSaveError? = nil
+    /// Settings' Save Captures to Photos.
+    @AppStorage(PhotoAutoSave.storageKey) private var savesCapturesToPhotos = false
+    /// Set once the picture is in Photos, so a failed description doesn't offer to save it again.
+    @State private var isInPhotos = false
+    
     let uiImage: UIImage
+    /// Whether to offer saving the picture to Photos when it can't be described.
+    /// Off for pictures imported from Photos, which are already there.
+    let offersSaveToPhotos: Bool
+    /// Set when this is drawn in place over the camera instead of presented:
+    /// it closes by calling this, and its picture grows out of the camera's
+    /// capture frame, so the feed seems to freeze into the picture.
+    let closeInPlace: (() -> Void)?
     let completion: Completion?
     
-    init(uiImage: UIImage, completion: Completion? = nil) {
+    init(uiImage: UIImage, offersSaveToPhotos: Bool = true, closeInPlace: (() -> Void)? = nil,
+         completion: Completion? = nil) {
         self.uiImage = uiImage
+        self.offersSaveToPhotos = offersSaveToPhotos
+        self.closeInPlace = closeInPlace
         self.completion = completion
     }
     
+    private var isInPlace: Bool { closeInPlace != nil }
+    
     var body: some View {
-        ZStack {
-            VStack(alignment: .center, spacing: 20) {
-                Spacer()
-                ImageInsightView(animate: $animate, continuedOn: $continuedOn, newImageDescription: $newImageDescription, image: Image(uiImage: uiImage))
-                if !continuedOn {
-                    VStack(alignment: .center, spacing: 10) {
-                        Text("Add artwork info")
-                            .font(.title)
-                            .fontWeight(.semibold)
-                        Text("If you don’t add a name, one will be automatically generated for you.")
-                            .multilineTextAlignment(.center)
-                            .font(.subheadline)
-                            .foregroundColor(.secondary)
-                            .fixedSize(horizontal: false, vertical: true)
-                    }
-                    ArtworkInfoFormView(artworkName: $artworkName, artworkArtist: $artworkArtist, artworkDate: $artworkDate)
-                    
-                } else {
-                    VStack {
-                        Text(addedArtworkInfo ? artworkName : newImageDescription == nil ? "Artwork" : newImageDescription!.name!.replacingOccurrences(of: "-", with: " "))
-                            .font(.title)
-                            .fontWeight(.semibold)
-                            .transition(.identity)
-                        if !artworkArtist.isEmpty {
-                            Text("By \(artworkArtist)")
-                                .font(.headline)
-                        }
-                    }
+        Group {
+            if isInPlace {
+                // Already in the camera's navigation stack, whose rail takes
+                // Cancel on iPhone Duo.
+                stage
+                    .accessibilityAddTraits(.isModal)
+            } else {
+                // A navigation bar is what moves Cancel onto iPhone Duo's rail. The stack
+                // is always present, and its bar hidden elsewhere, so folding or
+                // unfolding mid-analysis keeps this view's state.
+                NavigationStack {
+                    stage
+                        .navigationBarHiddenOffRail()
                 }
-                Spacer()
-                buttons
             }
-            .padding(.horizontal)
-            
-            toolbar
         }
-        .background(.black)
-        .onAppear { sendRequest() }
-        .onDisappear() { dismiss() }
+        .onAppear {
+            saveCaptureIfOn()
+            sendRequest()
+            if isInPlace {
+                // A presented screen moves VoiceOver itself; this one is drawn in place.
+                AccessibilityNotification.ScreenChanged(nil).post()
+            }
+        }
+        .onDisappear() {
+            if !isInPlace { dismiss() }
+        }
         .alert(isPresented: $isAlertPresented, content: { alert })
         .environment(\.colorScheme, .dark)
         .sensoryFeedback(.impact(flexibility: .soft, intensity: 0.5), trigger: newImageDescription != nil)
     }
     
-    @ViewBuilder
-    private var toolbar: some View {
-        VStack {
-            HStack {
-                Button("Cancel") {
-                    dismiss()
+    private var stage: some View {
+        InsightStage(
+            image: Image(uiImage: uiImage),
+            status: newImageDescription != nil ? "Described" : "Describing…",
+            finishedTitle: describedName,
+            statusAccessibilityLabel: describedName ?? "Describing artwork",
+            // On iPhone Duo's outer display, Cancel is on the rail instead.
+            onCancel: usesToolbarRail ? nil : cancel,
+            growsFromCaptureFrame: isInPlace
+        )
+        .toolbar {
+            if usesToolbarRail && newImageDescription == nil {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button("Cancel", systemImage: "xmark", role: .cancel, action: cancel)
                 }
-                .foregroundStyle(.white)
-                .disabled(newImageDescription != nil)
-                .opacity(newImageDescription != nil ? 0.5 : 1)
-                Spacer()
-                HStack(spacing: 5) {
-                    if newImageDescription != nil {
-                        Image(systemName: "checkmark.circle.fill")
-                            .foregroundColor(.green)
-                            .imageScale(.small)
-                    } else {
-                        ProgressView(value: 0.5)  .progressViewStyle(CircularProgressViewStyle(tint: .white))
-                            .controlSize(.small)
-                    }
-                    Text(newImageDescription != nil ? "Image Analyzed!" : "Analyzing Image")
-                }
-                .font(.caption)
-                .fontWeight(.semibold)
-                .padding(8)
-                .background(.ultraThinMaterial)
-                .clipShape(.capsule)
-                .accessibility(addTraits: [.updatesFrequently])
-                .accessibilityLabel(progress < 100 ? "Image \(progress) percent analyzed" : "Image Analyzed")
             }
-            .padding(10)
-            .background(LinearGradient(colors: [.black, .black.opacity(0.5), .clear], startPoint: .top, endPoint: .bottom))
-            Spacer()
         }
     }
     
-    @ViewBuilder
-    private var buttons: some View {
-        VStack(spacing: 10) {
-            if !continuedOn {
-                Button("Save info") {
-                    withAnimation {
-                        if !artworkName.isEmpty || !artworkArtist.isEmpty {
-                            addedArtworkInfo = true
-                        } else {
-                            addedArtworkInfo = false
-                        }
-                        
-                        continuedOn = true
-                        
-                        finishInsight()
-                    }
-                }
-                .buttonStyle(FullWidthWhiteButtonStyle())
-            }
-            if newImageDescription == nil || !continuedOn {
-                Button("\(continuedOn ? "Edit" : "Skip") artwork information") {
-                    withAnimation {
-                        continuedOn.toggle()
-                        
-                        finishInsight()
-                    }
-                }
-                .buttonStyle(FullWidthGlassButtonStyle())
-            }
+    private func cancel() {
+        withAnimation {
+            close()
         }
     }
+    
+    /// Back to the camera, or the Library, that this was shown over.
+    private func close() {
+        if let closeInPlace {
+            closeInPlace()
+        } else {
+            dismiss()
+        }
+    }
+    
+    /// The new artwork's title, once it's described.
+    private var describedName: String? {
+        newImageDescription?.name?.replacingOccurrences(of: "-", with: " ")
+    }
+    
     
     private var dismissButton: Alert.Button {
         let label = Text("Dismiss")
         return Alert.Button.default(label) {
             //requestCompleted(description: "Failed to generate description")
-            dismiss()
+            close()
         }
     }
     
     private func finishInsight() {
         withAnimation {
-            if continuedOn {
-                if addedArtworkInfo && !artworkName.isEmpty {
-                    newImageDescription?.name = artworkName
-                }
-            }
-            
-            if continuedOn && newImageDescription != nil {
+            if newImageDescription != nil {
                 DispatchQueue.main.asyncAfter(deadline: .now() + 3) {
                     completion?(newImageDescription!)
                 }
@@ -182,139 +149,95 @@ struct PhotoInsightView: View {
     }
     
     private var alert: Alert {
+        if let photoSaveError {
+            return Alert(title: Text("Couldn't Save to Photos"), message: Text(photoSaveError.localizedDescription), dismissButton: dismissButton)
+        }
+        
+        if let unavailable {
+            let title = Text(unavailable.title)
+            let message = Text(unavailable.message)
+            guard offersSaveToPhotos, !isInPhotos else {
+                return Alert(title: title, message: message, dismissButton: dismissButton)
+            }
+            // Without a description there's no artwork to add to the library, so
+            // offer to keep the picture in Photos instead of losing it.
+            return Alert(
+                title: title,
+                message: message,
+                primaryButton: .default(Text("Save to Photos"), action: savePhotoWithoutDescription),
+                secondaryButton: .cancel(Text("Dismiss")) { close() }
+            )
+        }
+        
         let title = Text("Oops! Something went wrong")
         let message = Text("Try again later")
         
         return Alert(title: title, message: message, dismissButton: dismissButton)
     }
     
-    private func sendRequest(){
-        createThread { success in
-            guard success else { return }
-            self.uploadImage(uiImage: self.uiImage) { success in
-                guard success else { return }
-                self.addMessage(threadId: self.threadID, imageId: self.imageID, userMessage: "Describe this artwork") { success in
-                    guard success else { return }
-                    self.runThread(threadId: self.threadID)
-                }
+    /// Adds a camera picture to Photos when Settings says to, before it's described,
+    /// so it's kept even if describing fails. Imported pictures are already there.
+    private func saveCaptureIfOn() {
+        guard offersSaveToPhotos, savesCapturesToPhotos else { return }
+        Task { @MainActor in
+            do {
+                try await PhotoLibrarySaver.save(image: uiImage, fileURL: nil)
+                isInPhotos = true
+            } catch {
+                AccessibilityAnnouncer.announce("Couldn't save to Photos.")
+            }
+        }
+    }
+
+    private func savePhotoWithoutDescription() {
+        Task { @MainActor in
+            do {
+                try await PhotoLibrarySaver.save(image: uiImage, fileURL: nil)
+                AccessibilityAnnouncer.announce("Saved to Photos.")
+                close()
+            } catch {
+                photoSaveError = error as? PhotoSaveError ?? .saveFailed(underlying: error)
+                isAlertPresented = true
             }
         }
     }
     
-    private func createThread(completion: @escaping (Bool) -> Void) {
-        loading = true
-        progress = 10
-        OpenAIHelpers.shared.createThread { threadId in
-            loading = false
-            threadID = threadId
-            completion(true)
-        } failure: { error in
-            isAlertPresented = true
-            print("Failed to create thread: \(error.localizedDescription)")
-            completion(false)
-        }
-    }
-    
-    private func uploadImage(uiImage: UIImage, completion: @escaping (Bool) -> Void) {
-        loading = true
-        progress = 20
-        OpenAIHelpers.shared.uploadImage(uiImage: uiImage) { imageId in
-            loading = false
-            imageID = imageId
-            completion(true)
-        } failure: { error in
-            isAlertPresented = true
-            print("Failed to upload image: \(error.localizedDescription)")
-            completion(false)
-        }
-    }
-    
-    private func addMessage(threadId: String, imageId: String = "", userMessage: String, completion: @escaping (Bool) -> Void) {
-        messageAdded = false
-        loading = true
-        progress = 30
-        OpenAIHelpers.shared.addMessage(threadId: threadId, message: userMessage, imageId: imageId) {
-            messageAdded = true
-            loading = false
-            completion(true)
-        } failure: { error in
-            isAlertPresented = true
-            print("Failed to add message: \(error.localizedDescription)")
-            completion(false)
-        }
-    }
-    
-    private func runThread(threadId: String) {
-        loading = true
-        progress = 50
-        OpenAIHelpers.shared.runThread(threadId: threadId) { runId in
-            runID = runId
-            OpenAIHelpers.shared.pollForResult(threadId: threadId, runId: runId, messages: { _ in
-                progress = 70
-                getMessages(threadId: threadId)
-            }, failure: { error in
+    private func sendRequest() {
+        withAnimation { progress = 10 }
+        Task {
+            do {
+                let (id, insight) = try await ArtworkAI.current.describe(uiImage) { percent in
+                    withAnimation { progress = percent }
+                }
+                requestCompleted(id: id, insight: insight)
+            } catch {
+                unavailable = error as? ArtworkAIUnavailable
                 isAlertPresented = true
-                print("Failed to poll for result: \(error.localizedDescription)")
-            })
-        } failure: { error in
-            isAlertPresented = true
-            print("Failed to run thread: \(error.localizedDescription)")
+            }
         }
     }
     
-    private func getMessages(threadId: String) {
-        OpenAIHelpers.shared.getMessages(threadId: threadId) { message in
-            loading = false
-            progress = 90
-            self.requestCompleted(description: message)
-        } failure: { error in
-            isAlertPresented = true
-            print("Failed to get messages: \(error.localizedDescription)")
-        }
-    }
-    
-    private func requestCompleted(description: String) {
-        // Print the raw response for debugging
-        //print("Raw response: \(description)")
-        
-        // Split the description into components
-        let components = description.components(separatedBy: "%%%")
-        guard components.count == 4 else {
-            fatalError("Description content format is incorrect.")
-        }
-        
-        // Extract and format each component
-        let title = components[0].replacingOccurrences(of: "Title: ", with: "").trimmingCharacters(in: .whitespacesAndNewlines)
-        let descriptiveDescription = components[1].replacingOccurrences(of: "Descriptive Description: ", with: "").trimmingCharacters(in: .whitespacesAndNewlines)
-        let creativeDescription = components[2].replacingOccurrences(of: "Creative Description: ", with: "").trimmingCharacters(in: .whitespacesAndNewlines)
-        let questions = components[3].replacingOccurrences(of: "Questions:", with: "").trimmingCharacters(in: .whitespaces)
-        
+    private func requestCompleted(id: String, insight: ArtworkInsight) {
         withAnimation {
-            // Create an ImageDescription instance
+            progress = 100
             
-            let result = ImageDescription(
-                id: threadID, // Use the title as the ID
+            
+            newImageDescription = ImageDescription(
+                id: id,
                 uiImage: uiImage,
-                descriptiveDescription: descriptiveDescription,
-                creativeDescription: creativeDescription,
-                questions: questions,
-                name: title,
+                descriptiveDescription: insight.descriptiveDescription,
+                creativeDescription: insight.creativeDescription,
+                lastTab: 0,
+                name: insight.title,
                 author: artworkArtist,
                 dateTaken: artworkDate
             )
             
-            newImageDescription = result
-            
+            finishInsight()
         }
-        
-        progress = 100
-        
-        // Call the completion handler with the result
-        finishInsight()
-        
     }
 }
 
 #Preview {
-    PhotoInsightView(uiImage: UIImage(named: "Placeholder")!)
+    PhotoInsightView(uiImage: UIImage(named: "preview-artwork")!)
 }

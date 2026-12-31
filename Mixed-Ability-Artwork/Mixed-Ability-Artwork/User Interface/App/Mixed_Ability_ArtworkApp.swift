@@ -11,8 +11,11 @@ import SwiftUI
 struct Mixed_Ability_ArtworkApp: App {
     var body: some Scene {
         WindowGroup {
+            // Follows the system Light/Dark setting. Only the camera and the full-screen
+            // photo analysis stay dark, like the system Camera app.
             ContentView()
-                .environment(\.colorScheme, .dark)
+                // Keep Spotlight and Siri's artwork names in step with the library.
+                .task(priority: .utility) { await ArtworkIndex.refresh() }
         }
     }
 }

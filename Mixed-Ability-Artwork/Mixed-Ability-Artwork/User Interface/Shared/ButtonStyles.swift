@@ -10,10 +10,9 @@ struct IconButtonStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
             .imageScale(.large)
-            .foregroundStyle(.white)
+            .foregroundStyle(Color.primary)
             .frame(width: 44, height: 44)
-            .background(.regularMaterial)
-            .clipShape(Circle())
+            .glassEffect(.regular.interactive(), in: .circle)
     }
 }
 
@@ -23,9 +22,8 @@ struct FullWidthWhiteButtonStyle: ButtonStyle {
             .fontWeight(.medium)
             .frame(maxWidth: .infinity)
             .padding(16)
-            .background(.white)
             .foregroundStyle(.black)
-            .clipShape(.rect(cornerRadius: 12, style: .continuous))
+            .glassEffect(.regular.tint(.white).interactive(), in: .capsule)
     }
 }
 
@@ -35,23 +33,11 @@ struct FullWidthGlassButtonStyle: ButtonStyle {
             .fontWeight(.medium)
             .frame(maxWidth: .infinity)
             .padding(16)
-            .background(.white.opacity(0.1))
-            .foregroundStyle(.white)
-            .clipShape(.rect(cornerRadius: 12, style: .continuous))
+            .foregroundStyle(Color.primary)
+            .glassEffect(.regular.interactive(), in: .capsule)
     }
 }
 
-struct SmallButtonStyle: ButtonStyle {
-    func makeBody(configuration: Configuration) -> some View {
-        configuration.label
-            .padding(.horizontal, 10)
-            .padding(.vertical, 8)
-            .font(.caption)
-            .fontWeight(.medium)
-            .background(.regularMaterial, in: Capsule())
-            .buttonStyle(PlainButtonStyle())
-    }
-}
 
 struct SmallMenuButtonStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
@@ -59,10 +45,9 @@ struct SmallMenuButtonStyle: ButtonStyle {
             .imageScale(.small)
 //            .padding(10)
             .frame(width: 32, height: 32, alignment: .center)
-            .background(.ultraThickMaterial)
-            .clipShape(.circle)
             .fontWeight(.medium)
-            .foregroundStyle(.white)
+            .foregroundStyle(Color.primary)
+            .glassEffect(.regular.interactive(), in: .circle)
     }
 }
 

@@ -37,7 +37,7 @@ for image_file in image_files:
     base_name = os.path.splitext(image_file)[0]
     
     # Read corresponding score files
-    for i in range(1, 5):
+    for i in range(1, 6):
         score_file = os.path.join(scores_folder, f"{base_name}_{i}-score.txt")
         if os.path.isfile(score_file):
             with open(score_file, 'r', encoding='utf-8') as file:
@@ -48,7 +48,7 @@ for image_file in image_files:
     data.append(row)
 
 # Create DataFrame
-columns = ["Image", "Claude 3.5 Sonnet", "GPT-4 Turbo", "GPT-4o", "Gemini 1.5 Flash"]
+columns = ["Image", "Claude 3.5 Sonnet", "GPT-4 Turbo", "GPT-4o", "Gemini 1.5 Flash", "Apple Intelligence"]
 df = pd.DataFrame(data, columns=columns)
 
 # Calculate the average score for each column

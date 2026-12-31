@@ -4,32 +4,72 @@
 //
 //  Created by Melanie Kneitmix on 5/3/24.
 //
+//  Library search and artist filtering.
+//
 
 import XCTest
+import UIKit
+@testable import Mixed_Ability_Artwork
 
-final class Mixed_Ability_ArtworkTests: XCTestCase {
+final class LibraryFilterTests: XCTestCase {
 
-    override func setUpWithError() throws {
-        // Put setup code here. This method is called before the invocation of each test method in the class.
+    private func artwork(_ id: String, name: String, author: String?, description: String = "",
+                         date: Date = Date(timeIntervalSince1970: 0)) -> ImageDescription {
+        ImageDescription(id: id, uiImage: UIImage(), descriptiveDescription: description,
+                         creativeDescription: "", lastTab: 0, name: name, author: author, dateTaken: date)
     }
 
-    override func tearDownWithError() throws {
-        // Put teardown code here. This method is called after the invocation of each test method in the class.
+    private lazy var library = [
+        artwork("1", name: "Rainbow Garden", author: "Maya", description: "Tall flowers under a rainbow.",
+                date: Date(timeIntervalSince1970: 2_000)),
+        artwork("2", name: "Blue Monster", author: " maya ", description: "A friendly monster.",
+                date: Date(timeIntervalSince1970: 1_000)),
+        artwork("3", name: "Family at the Park", author: "Léo", description: "Four people and a cat."),
+        artwork("4", name: "Untitled", author: "  "),
+        artwork("5", name: "Boats", author: nil, description: "Boats on blue water."),
+    ]
+
+    private func ids(_ artworks: [ImageDescription]) -> [String] { artworks.map(\.id) }
+
+    func testArtistsAreMergedIgnoringCaseSpacingAndAccents() {
+        let artists = LibraryFilter.artists(in: library)
+        XCTAssertEqual(artists.map(\.name), ["Léo", "Maya"])
+        XCTAssertEqual(artists.map(\.count), [1, 2])
+        // The spelling on the most recent artwork wins.
+        XCTAssertEqual(artists.last?.name, "Maya")
+        XCTAssertEqual(LibraryFilter.artistKey("LEO"), LibraryFilter.artistKey("Léo"))
     }
 
-    func testExample() throws {
-        // This is an example of a functional test case.
-        // Use XCTAssert and related functions to verify your tests produce the correct results.
-        // Any test you write for XCTest can be annotated as throws and async.
-        // Mark your test throws to produce an unexpected failure when your test encounters an uncaught error.
-        // Mark your test async to allow awaiting for asynchronous code to complete. Check the results with assertions afterwards.
+    func testBlankAuthorsHaveNoArtist() {
+        XCTAssertNil(LibraryFilter.artistKey(nil))
+        XCTAssertNil(LibraryFilter.artistKey("   "))
+        XCTAssertEqual(ids(LibraryFilter.apply(to: library, search: "", artist: .unnamed)), ["4", "5"])
     }
 
-    func testPerformanceExample() throws {
-        // This is an example of a performance test case.
-        measure {
-            // Put the code you want to measure the time of here.
-        }
+    func testArtistFilter() {
+        let maya = LibraryFilter.artistKey("Maya")!
+        XCTAssertEqual(ids(LibraryFilter.apply(to: library, search: "", artist: .artist(maya))), ["1", "2"])
+        XCTAssertEqual(LibraryFilter.apply(to: library, search: "", artist: .all).count, library.count)
     }
 
+    func testSearchMatchesTitleArtistAndDescription() {
+        XCTAssertEqual(ids(LibraryFilter.apply(to: library, search: "monster", artist: .all)), ["2"])
+        XCTAssertEqual(ids(LibraryFilter.apply(to: library, search: "leo", artist: .all)), ["3"])
+        XCTAssertEqual(ids(LibraryFilter.apply(to: library, search: "rainbow", artist: .all)), ["1"])
+        XCTAssertEqual(ids(LibraryFilter.apply(to: library, search: "blue", artist: .all)), ["2", "5"])
+    }
+
+    func testEverySearchWordMustMatch() {
+        XCTAssertEqual(ids(LibraryFilter.apply(to: library, search: "blue water", artist: .all)), ["5"])
+        XCTAssertTrue(LibraryFilter.apply(to: library, search: "blue giraffe", artist: .all).isEmpty)
+    }
+
+    func testSearchAndArtistCombine() {
+        let maya = LibraryFilter.artistKey("Maya")!
+        XCTAssertEqual(ids(LibraryFilter.apply(to: library, search: "blue", artist: .artist(maya))), ["2"])
+    }
+
+    func testBlankSearchShowsEverything() {
+        XCTAssertEqual(LibraryFilter.apply(to: library, search: "   ", artist: .all).count, library.count)
+    }
 }

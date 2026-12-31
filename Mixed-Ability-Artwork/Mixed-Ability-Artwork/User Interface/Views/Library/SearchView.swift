@@ -49,7 +49,7 @@ struct SearchSuggestions: View {
                     .fontWeight(.medium)
                     .foregroundStyle(.accent)
                     .buttonBorderShape(.roundedRectangle)
-                    .buttonStyle(BorderedButtonStyle())
+                    .buttonStyle(.glass)
                 }
             }
             ForEach([items.last!], id: \.self) { text in
@@ -59,7 +59,7 @@ struct SearchSuggestions: View {
                 .fontWeight(.medium)
                 .foregroundStyle(.accent)
                 .buttonBorderShape(.roundedRectangle)
-                .buttonStyle(BorderedButtonStyle())
+                .buttonStyle(.glass)
             }
         }
     }

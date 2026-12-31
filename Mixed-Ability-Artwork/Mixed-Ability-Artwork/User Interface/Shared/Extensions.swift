@@ -43,3 +43,44 @@ extension UINavigationController: UIGestureRecognizerDelegate {
         return viewControllers.count > 1
     }
 }
+
+extension EnvironmentValues {
+    /// Whether the system puts bars in a vertical rail, as on iPhone Duo's
+    /// outer display. Toolbar items move there; custom in-content bars don't.
+    var usesToolbarRail: Bool {
+        guard #available(iOS 27.1, *) else { return false }
+        return toolbarVerticalEdge != nil
+    }
+}
+
+private struct NavigationBarHiddenOffRail: ViewModifier {
+    @Environment(\.usesToolbarRail) private var usesToolbarRail
+
+    // Qualified as `Self.Content` so a top-level `Content` type can't shadow it.
+    func body(content: Self.Content) -> some View {
+        content.navigationBarHidden(!usesToolbarRail)
+    }
+}
+
+private struct NavigationTitleOffRail: ViewModifier {
+    let title: LocalizedStringKey
+    @Environment(\.usesToolbarRail) private var usesToolbarRail
+
+    func body(content: Self.Content) -> some View {
+        content.navigationTitle(usesToolbarRail ? Text(verbatim: "") : Text(title))
+    }
+}
+
+extension View {
+    /// Hides the navigation bar, except where the bar is the vertical rail
+    /// that holds the screen's toolbar items.
+    func navigationBarHiddenOffRail() -> some View {
+        modifier(NavigationBarHiddenOffRail())
+    }
+
+    /// Sets the navigation title, except on the rail, where a title adds a
+    /// header row above content that already draws its own.
+    func navigationTitleOffRail(_ title: LocalizedStringKey) -> some View {
+        modifier(NavigationTitleOffRail(title: title))
+    }
+}

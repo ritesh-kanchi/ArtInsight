@@ -1,0 +1,189 @@
+{
+  "date" : "2026-12-31T20:59:54Z",
+  "failures" : {
+    "CountryBalls.jpeg" : "Content contains 8193 tokens, which exceeds the maximum allowed context size of 8192.",
+    "IMG_2272.jpeg" : "Content contains 8193 tokens, which exceeds the maximum allowed context size of 8192.",
+    "creature_hello.jpeg" : "Content contains 8193 tokens, which exceeds the maximum allowed context size of 8192.",
+    "mandala_cat.jpeg" : "Content contains 8193 tokens, which exceeds the maximum allowed context size of 8192.",
+    "peeps.jpeg" : "Content contains 8193 tokens, which exceeds the maximum allowed context size of 8192."
+  },
+  "macOS" : "Version 27.4 (Build 26D5036l)",
+  "model" : "Apple Intelligence (on-device Foundation Models), prompt v2",
+  "results" : [
+    {
+      "creativeDescription" : "This piece feels like a sudden explosion of light and motion, where deep blue waves meet a bright yellow stem. The dark green forms rise like quiet pillars, while the thin line suggests a hidden path. Each stroke holds a quiet energy, as if the colors are breathing together in a single, bold gesture.",
+      "descriptiveDescription" : "The artwork is on a sheet of white paper. The layout is centered with a large, flowing area of blue paint covering most of the space. There are thick, bold strokes of blue that move across the surface. A section of green paint is present near the top, with a thin line of yellow paint below it. The green area is connected to a larger mass of dark green paint that extends downward. A thin, dark line runs through the center, separating the blue and green areas. Small marks and faint lines are visible near the bottom edges. The paint appears to have been applied with a brush, showing texture.",
+      "image" : "Abstract_Work_Blue.jpeg",
+      "seconds" : 5.877879023551941,
+      "title" : "A Bold Burst of Color"
+    },
+    {
+      "creativeDescription" : "This drawing shows a strong, moving shape that seems to carry something through the air. The lines show a path, like a journey across the sky. The colors highlight motion, with bright touches near the back.",
+      "descriptiveDescription" : "The artwork is on a flat white paper. The drawing is made with pencil and colored pencil. The layout shows a single large figure moving across the page from left to right. The main figure is a large airplane. It is drawn with a gray tone for the body, with thin black lines showing edges and details. The front of the airplane has a rounded tip with two small rectangular windows. A vertical rectangular shape sits near the front center. The wings extend upward from the sides, with thin black lines showing shape. The tail is at the back, with a small horizontal line and a curved section. The engine area shows a yellow stripe near the rear, with a blue section below it. Two small round shapes with red centers are near the bottom, one under each wing. The background is plain white.",
+      "image" : "Airplane.jpeg",
+      "seconds" : 5.8453569412231445,
+      "title" : "A Bold Airplane Drawing"
+    },
+    {
+      "creativeDescription" : "This drawing shows two figures close together, sharing a quiet moment. The yellow hair of one figure moves like a soft wave, while the red hair of the other flows like a gentle current. The colors blend into a shared warmth, showing how two people can hold each other close.",
+      "descriptiveDescription" : "The artwork is on a white paper, with a thin black line border. The materials include colored pencils and a black outline. The layout shows two figures centered, with one figure on the left and the other on the right. The left figure has a thick, flowing yellow hair, a white face, blue eyes, and a red mouth. The right figure has a thick, flowing red hair, a white face, blue eyes, and a pink mouth. The left figure wears a purple top with a pattern of small circles, and a blue bottom with a pattern of small stars. The right figure wears a red top with a pattern of small circles, and a blue bottom with a pattern of small stars. The left figure's arm is wrapped around the right figure's body, and the right figure's arm is wrapped around the left figure's body. The background is white. The paper is slightly torn at the top and bottom edges. The texture of the paper is smooth.",
+      "image" : "IMG_2271.jpeg",
+      "seconds" : 6.709743022918701,
+      "title" : "A joyful embrace between two figures"
+    },
+    {
+      "creativeDescription" : "This piece feels like a vibrant journey across a sky filled with shifting light. Bold shapes move together, like waves of color dancing across a field. The bright orange path suggests a trail, while the deep pink forms feel like soft clouds. Each layered shape holds a quiet strength, like a story built from many touches.",
+      "descriptiveDescription" : "The artwork is on a flat surface with visible paper texture and layered marks. The background consists of broad strokes of blue and teal that cover most of the area. The materials include paint applied in thick and thin areas, with white highlights visible in some spots. The layout features overlapping shapes across the entire space. The top left has a wide band of blue, followed by a stretch of teal. A large section of pink runs diagonally across the center. An orange shape appears near the middle, slightly to the right. A purple area fills the lower right corner. A small green patch is near the center, surrounded by blue and pink. The edges show faint white marks where paint meets the surface.",
+      "image" : "IMG_2273.jpeg",
+      "seconds" : 15.879178047180176,
+      "title" : "A Bold, Layered Scene"
+    },
+    {
+      "creativeDescription" : "This bright bird seems to glide across the quiet space, its yellow form glowing like a small sun. The orange mark on its face hints at a special feature, while the black lines weave a steady path around it. The faint blue and purple marks suggest a hidden world beneath the surface, where quiet moments hold their own rhythm.",
+      "descriptiveDescription" : "The artwork is on a flat, white paper that shows slight bending at the top edge. The paper rests on a textured, brown surface. The materials include yellow and orange colored pencil marks, black lines, and faint blue and purple pencil marks near the bottom. The layout features a central figure with a clear background. The main figure is a bird drawn in the center of the paper. The bird is yellow with a rounded body and a pointed head. An orange shape covers the lower left side of the bird's face. A black circle is near the eye area. A black line outlines the bird's form. A black line forms a jagged shape on the bird's back. A thin black line traces the edge of the bird's head. A faint blue mark appears near the top left corner. A faint purple mark appears near the bottom left edge. The background shows a light blue area with faint blue marks. A thin purple line runs across the bottom edge of the paper.",
+      "image" : "P6 IMG_0511.jpeg",
+      "seconds" : 7.112601041793823,
+      "title" : "A Bright Bird on a Surface"
+    },
+    {
+      "creativeDescription" : "This scene feels like a journey through a shimmering ocean, where the fish moves through a field of bright, fluttering shapes. Each colored piece dances around the main figure, creating a lively rhythm.",
+      "descriptiveDescription" : "The artwork is on a flat, dark surface. The base is a single piece of black paper. A large fish is centered, made with thick, bold lines and colored areas. The fish has a body with multiple stripes in blue, purple, and yellow. The top part of the fish is blue with black lines. The tail is yellow with black lines. The head is red with black lines. Small rectangular pieces of yellow, red, orange, blue, and purple are placed around the fish. These pieces are thin and flat. Some are long and some are short. They are positioned near the fish and across the surface.",
+      "image" : "P6 IMG_0512.jpeg",
+      "seconds" : 4.757036924362183,
+      "title" : "A Vibrant Fish Scene"
+    },
+    {
+      "creativeDescription" : "This piece tells a story of a figure standing tall, with a vibrant outer layer that holds many tiny details. The blue hair frames the face, which shows a strong presence. The flowing cape gathers many small patterns, like stars and curves, creating a rich texture. Each mark feels like a quiet note in a larger sound.",
+      "descriptiveDescription" : "The artwork is on a sheet of paper, which is placed against a flat surface. The background is a solid orange. The materials include colored ink and drawing tools. At the top, there is a large white circle for a head, with a blue shape forming the hair around it. A small white shape with a black tip sits on top of the head. The face has a large opening with red lines inside. Below the head, a wide white shape spreads out like a cape, covering the lower part of the paper. This cape contains many small, distinct markings. There are star shapes, curved lines, small squares, leaf-like forms, and clusters of dots. Some areas have red, yellow, green, and black markings. There are also small black rectangles near the bottom left edge.",
+      "image" : "Vampire.jpeg",
+      "seconds" : 6.427612900733948,
+      "title" : "A Bold, Colorful Story"
+    },
+    {
+      "creativeDescription" : "This scene captures a joyful moment in a snowy world where a cheerful figure moves past a bright structure, while a long, flowing form rests nearby, all under a soft, colored sky.",
+      "descriptiveDescription" : "The artwork is made on a white paper with layers of colored lines and shapes. The layout includes a large green shape at the left, a figure in the center, and a shape on the right. The green shape is a tall, pointed form with a small yellow mark at the top. The figure is a standing shape with a red center, black lines forming arms and legs, and a white top with a small orange mark. The right shape is a long, flowing form with purple areas and black lines forming edges. A thin blue line runs across the bottom. The edges show thin black marks near the corners. The background has a thin green line across the bottom.",
+      "image" : "Xmas_Artwork.jpeg",
+      "seconds" : 5.07519805431366,
+      "title" : "A Festive Winter Scene"
+    },
+    {
+      "creativeDescription" : "This image feels like a sudden gust of wind carrying a tiny figure through a cloud of frost. The red shape stands out like a small character caught in a spinning storm, while the white flow moves around it like a quiet dance. The deep blue holds space, letting the red form shine like a single point in a vast shift.",
+      "descriptiveDescription" : "The artwork is on a flat sheet of paper with a deep blue background. The layout shows a large swirl of white material across the center, forming a broad shape that extends from the left to the right. A small red shape is positioned near the middle of the swirl. The white material covers a wide area, with thin, flowing lines suggesting motion. The blue area surrounds the white swirl, forming a clear boundary. The red shape is flat and distinct, with a pointed top and a curved bottom. There are small white marks scattered across the blue area, near the edges of the image.",
+      "image" : "abstract_blue_white_red.jpeg",
+      "seconds" : 5.282482028007507,
+      "title" : "A Whirl of Red and Blue"
+    },
+    {
+      "creativeDescription" : "This image shows a loyal companion with a bold presence, its features defined by sharp contrasts and deep shadows. The dog's expression speaks of steady strength, its gaze holding a quiet power. Every line in the fur tells a story of resilience, forming a powerful image of trust and calm.",
+      "descriptiveDescription" : "The artwork is made from black and white paper. The image is a single large shape centered in the frame. The shape is a close-up of a dog's face. The dog's face is facing forward. The dog's fur is shown with many thin lines. The dog's fur is mostly dark gray with some lighter gray areas. The dog's eyes are round and dark. The dog's nose is large and dark. The dog's mouth is open with white shapes inside. The dog's ears are small and folded. The background is dark. The texture of the fur is shown with many fine lines.",
+      "image" : "bulldog.jpeg",
+      "seconds" : 5.359560012817383,
+      "title" : "A Strong Friend in Black and White"
+    },
+    {
+      "creativeDescription" : "This image shows a lively moment where a tall figure holds a special item while a large creature moves near it. Tiny figures around suggest a gathering, each with their own expression, creating a quiet world of movement and presence.",
+      "descriptiveDescription" : "The artwork is drawn on lined paper with black pencil lines. The paper has horizontal lines across it. A tall figure is drawn in the center, standing upright with a head, arms crossed, and a body that extends downwards. The figure wears a hat with small shapes on top. Below the figure, a long body with spots forms a creature that resembles a deer, with legs and a tail. Several smaller shapes with eyes and mouths are drawn near the bottom, appearing as small figures. The drawing uses thin lines and simple forms throughout.",
+      "image" : "centaur.jpeg",
+      "seconds" : 4.958311915397644,
+      "title" : "A playful scene with a figure and animals"
+    },
+    {
+      "creativeDescription" : "This bold bloom rises from a soft, crumpled base, its vibrant core glowing like a hidden star. The layered paint forms a crown of motion, while the green strip becomes a gentle stem reaching upward. Each shape holds a quiet strength, showing how small forms can grow with color and shape.",
+      "descriptiveDescription" : "The artwork is created on a flat, smooth surface of light pink paper. At the center is a round, white paper plate with a textured edge. The plate holds a layered design of paint. Red, purple, and blue paint covers the plate in bold, flowing shapes. Dark blue and red paint forms a large shape in the center. Thin, dark lines run across the plate. A thin, green paper strip is placed below the plate. The strip is folded and crumpled, forming a base shape. The background is the light pink paper, which shows slight creases.",
+      "image" : "craft_flower.jpeg",
+      "seconds" : 5.277902007102966,
+      "title" : "A Vibrant Paper Plate Bloom"
+    },
+    {
+      "creativeDescription" : "This piece feels like a burst of energy, where swirling forms dance together—like a garden of glowing circles and flowing threads, each shape breathing life into the whole scene.",
+      "descriptiveDescription" : "The artwork is made on a flat surface of white paper. The layout consists of overlapping shapes and textures across the entire space. The materials include thick layers of paint in various shades. The composition features a dense arrangement of forms that fill the area. The colors include yellow, red, green, and brown. The shapes are circular, oval, and linear, with some areas showing a textured effect. The lines are flowing and irregular, creating a dynamic surface. There are no distinct borders or sections. A hand is visible near the bottom right corner, partially covering the image.",
+      "image" : "imprints.jpeg",
+      "seconds" : 4.756065011024475,
+      "title" : "A vibrant swirl of colors"
+    },
+    {
+      "creativeDescription" : "This lively figure seems to bounce with energy, its purple body wrapped in soft marks, showing a bright smile. The heart-like forms pulse with warmth, while the striped tail suggests a playful leap across the scene.",
+      "descriptiveDescription" : "The artwork is on a sheet of paper with a blue background and a yellow area at the bottom. The materials include watercolor paint and thick black lines. A large purple shape fills the center of the image, with brown marks scattered across it. Two small white shapes sit above the purple shape. The purple shape has a wide black line forming a mouth and two curved black lines for eyes. Two purple shapes with white marks are near the bottom left. A red shape with two rounded parts is in the center of the purple shape. Three black shapes resembling feet are at the bottom. A thin black line extends from the right side of the purple shape, ending in a striped shape.",
+      "image" : "love_monster.jpeg",
+      "seconds" : 5.5203880071640015,
+      "title" : "A joyful purple creature with heart shapes"
+    },
+    {
+      "creativeDescription" : "This circular design glows with a balanced rhythm, like a sun rising over a garden. The green center pulses like a heartbeat, while the pink and red forms swirl like wind through blossoms. Each petal-like shape in yellow and blue adds a quiet song to the pattern, creating a calm, bright scene.",
+      "descriptiveDescription" : "The artwork is a circular piece made on paper, framed by a thin black line, held in a hand. The layout is centered with a bold green square in the middle, surrounded by flowing shapes in pink, red, blue, and yellow. The paper shows layered colors, with each section defined by a clear black outline. The background is a plain surface visible behind the object.",
+      "image" : "mandala.jpeg",
+      "seconds" : 4.418926000595093,
+      "title" : "A Radiant Circular Design"
+    },
+    {
+      "creativeDescription" : "This scene shows two figures standing near a bright light, with a cloud above and a flower growing close by. The colors shine like sunlight, showing how each part holds its own place.",
+      "descriptiveDescription" : "The artwork is on a flat surface, likely paper, with a white background and a thin green border. The layout includes a wide horizontal band of white across the center, with a thin green strip at the bottom. In the upper left corner, there is a circular shape with a purple outer ring, a blue inner ring, and a white arrow pointing left. The main area features a large, thick blue mass at the top left, resembling a cloud. To the right of this mass, a bright yellow shape with pointed ends, like a star, is positioned. Below the cloud, two figures are drawn with thin red lines for bodies and thick pink lines for limbs. The figure on the left has a purple head and blue eyes, while the figure on the right has a purple head and blue eyes. Both figures have thick pink lower limbs. In front of the figures, a round pink shape sits on a green base, resembling a flower. Another round orange shape with a pink center is located to the right of the first flower. A small white mass, like a cloud, is visible in the lower right corner. The entire scene is framed by a thin white edge at the bottom.",
+      "image" : "mom-daughter.jpeg",
+      "seconds" : 7.4093629121780396,
+      "title" : "A Bright Day Together"
+    },
+    {
+      "creativeDescription" : "This piece feels like a quiet gathering of strong, dark gestures—each bold shape a quiet voice in a shared space. The curved lines suggest movement, while the straight strokes hold stillness. Together, they form a rhythmic dance of shadow and form, where every curve feels like a hidden smile.",
+      "descriptiveDescription" : "The artwork is on a flat, off-white paper with a layered arrangement of thick, dark strokes. The paper is evenly spread across the surface without visible gaps. The composition features numerous bold black shapes that overlap and surround each other. Two large, rounded black forms sit near the center, each with a thin, curved line above and below. The top form has a small, rounded shape in the middle, while the bottom form has a similar small shape. A thin, straight black line connects the two rounded forms, forming a horizontal shape. Additional thick black strokes extend outward from the central forms, forming irregular shapes around the edges. Some strokes are straight, others are curved, and many have a textured appearance due to overlapping lines. The background remains consistently off-white throughout.",
+      "image" : "pandas.jpeg",
+      "seconds" : 6.1747729778289795,
+      "title" : "Bold Black Shapes and Lines"
+    },
+    {
+      "creativeDescription" : "This vibrant scene shows a blooming flower standing tall under a sunny sky, where the yellow frond catches the light. The pink petals stretch wide, forming a bold circle around the bright yellow core, while the green stem grows steadily from the base. The blue expanse feels open and full of energy, with the yellow frond adding a lively touch.",
+      "descriptiveDescription" : "The artwork is on a square piece of paper, with a blue background made of thick, uneven strokes. The edges show a textured surface with faint white marks. A large flower is centered, with five thick, rounded petals in pink. Each petal is outlined with a thin black line. The flower has a round center in yellow, with small brown shapes scattered inside. A green stem extends downward from the flower. A small green shape at the bottom suggests a base, with a thin green line at the very bottom edge. A yellow shape resembling a palm frond is in the upper left corner. The entire piece is framed by a faint brown texture around the edges.",
+      "image" : "pink_flower.jpeg",
+      "seconds" : 6.204404950141907,
+      "title" : "A Bright Flower Scene"
+    },
+    {
+      "creativeDescription" : "This scene feels like a cozy world where soft, fuzzy things float within a warm, red container. The green thread holds everything together like a gentle path, guiding the viewer past the heart-shaped patterns. Each fuzzy object adds a quiet touch, as if they are part of a hidden story held within the center.",
+      "descriptiveDescription" : "The artwork is on a white paper with red lines drawn across it. The layout includes a large red shape in the center, surrounded by thin red lines forming a border. There are several small red lines forming heart shapes around the edges. A green, flexible object runs across the middle, resting on a red, fuzzy shape in the center. Inside the red shape, there are several small, soft, fuzzy objects in different colors. The background has thick, dark red marks that cover part of the center area. Below the central shape, there are more thin red lines forming heart shapes in a row. At the bottom, there are small dark marks and the text 'NaNa' written in red.",
+      "image" : "poms.jpeg",
+      "seconds" : 6.092966914176941,
+      "title" : "A Heart-Filled Scene"
+    },
+    {
+      "creativeDescription" : "This scene shows a radiant arch of color stretching across a calm expanse, where a glowing circle shines above a dark shape crowned with light. The vibrant layers move like ripples under a deep blue sky, while the grounded base holds a solid green surface.",
+      "descriptiveDescription" : "The artwork is on a sheet of white paper with a thin blue line at the top edge and a thick green line at the bottom edge. The layout features a wide white area in the center, with a blue band across the top and a green band across the bottom. A series of thin, flowing colored lines forms a large arch in the center, with each line a different shade. A bright yellow circle with thin yellow lines extending outward is positioned to the right of the arch. A black shape with a yellow top sits at the base of the arch on the green band. The colors include blue, green, yellow, orange, red, purple, pink, and blue.",
+      "image" : "rainbow.jpeg",
+      "seconds" : 5.40449595451355,
+      "title" : "A Bright Rainbow Scene"
+    },
+    {
+      "creativeDescription" : "This drawing shows a strong figure standing with a tool, its form defined by sharp lines and a mask-like covering. The faces above suggest different moments, all part of a single story. The text adds a name, grounding the image in a clear identity.",
+      "descriptiveDescription" : "The artwork is a single sheet of white paper resting on a textured brown surface. The paper has a thin black line border around its edges. There are three sketched faces on the top half of the paper. The first face is on the left, showing a profile with a rounded top and a flat bottom. The second face is on the right, showing a front view with a flat top and a raised line across the center. The third face is in the middle, showing a profile with a rounded top and a flat bottom. Below these faces is a full figure sketch. The figure is standing upright with a long, thin arm holding a long, thin object. The figure has a helmet-like head covering with a pattern of lines. The body is made of thick lines forming a rectangular shape with a strap across the chest. The legs are thin lines ending in flat shapes. There are small, thin lines near the bottom of the figure. To the right of the figure is text written vertically. The text includes ",
+      "image" : "skull_face_jones.jpeg",
+      "seconds" : 6.825484037399292,
+      "title" : "A Bold Character Drawing"
+    },
+    {
+      "creativeDescription" : "A bold flower rises from a vast, moving blue expanse, its warm center glowing like a beacon in the shifting waves. The golden petals stretch like fingers reaching toward the light, while the deep blue flow moves like a quiet current beneath the bloom.",
+      "descriptiveDescription" : "The artwork is a single sheet of paper with a thin yellow border. The background is a flat surface with a distinct blue area covering most of the space and a thin yellow border around the edges. The main element is a large flower at the top center, with a thick red center and multiple thin orange petals extending outward. Below the flower, a dense area of dark blue brushstrokes covers the lower two-thirds of the paper, with some lighter blue areas mixed in. The blue area has a textured appearance with overlapping strokes. The paper shows visible edges and a slight sheen.",
+      "image" : "sunflower.jpeg",
+      "seconds" : 5.5232579708099365,
+      "title" : "A Bright Sun in a Flowing Sea"
+    },
+    {
+      "creativeDescription" : "This vibrant bird seems to soar through a sky of soft hues, its bold features cutting through the quiet rhythm of the colors. The curved lines of its wings suggest movement, while the bright eyes hold a steady gaze, as if watching the world unfold in a joyful dance.",
+      "descriptiveDescription" : "The artwork is on a flat surface made of paper with a clear black border. The background is composed of distinct colored sections: a light blue area at the top, followed by a series of horizontal bands in orange, yellow, and pink. The central figure is a bird-like shape with a rounded brown body. Its head is a large brown circle with a green triangular beak pointing down. Two large white eyes with black centers are positioned on the front of the head. The bird's wings are made of thick black outlines, with sections filled in with green, pink, and brown. The wings have flowing lines that curve outward. A thin brown line forms a loop near the bottom of the bird's body, resembling a tail. Small black dots are scattered across the blue background area.",
+      "image" : "turkey.jpeg",
+      "seconds" : 6.357206106185913,
+      "title" : "A Bold Bird in Vibrant Light"
+    },
+    {
+      "creativeDescription" : "Two figures stand close, their shapes defined by strong lines, sharing a quiet space where colors meet. One wears a bright top, the other a soft hue, both showing faces filled with quiet presence, their forms shaped by bold marks.",
+      "descriptiveDescription" : "The artwork is drawn on a sheet of white paper, placed on a purple surface with a grid pattern and measurement lines. The layout features two bold, layered figures positioned side by side, centered on the page. The first figure shows a person with a rounded face, brown lines forming the hair, a light brown area around the cheeks, and a yellow and blue top with an orange bag. The second figure presents a person with a dark, spiky area on top, orange and black lines forming the hair, a light orange face, a pink top, and a purple item hanging from the neck. Both figures have thick black outlines, with visible lines across the face of the second figure. The background is plain white, with no other visible shapes or textures.",
+      "image" : "two_people.jpeg",
+      "seconds" : 6.266791939735413,
+      "title" : "Two Friends Sharing a Moment"
+    },
+    {
+      "creativeDescription" : "This image shows a grand celebration where a tall, shimmering structure rises like a crown over a gathering of gifts. The colors dance together, forming a scene where light and shape come alive in a joyful display.",
+      "descriptiveDescription" : "The artwork is on a single piece of white paper, placed on a dark surface. The layout shows a large central figure with a smaller figure above it. The materials include colored marks and thin black lines. The main figure is a tree-like shape with a pointed top, made of flowing yellow marks, black lines, and small green and blue marks. The tree has a top shape with a small mark, followed by layered sections of yellow marks, black lines, and green and blue marks. The base of the tree is a jagged edge of yellow marks. Below the tree are several small shapes with red and pink marks, green marks, and black lines, arranged in a row. A larger shape with black and brown marks is positioned near the base. The ground area includes green marks, blue marks, and black lines forming a path. Small diamond shapes with blue marks are placed near the bottom. The background is white.",
+      "image" : "xmas_tree.jpeg",
+      "seconds" : 6.389945030212402,
+      "title" : "A Festive Scene with a Tree"
+    }
+  ]
+}

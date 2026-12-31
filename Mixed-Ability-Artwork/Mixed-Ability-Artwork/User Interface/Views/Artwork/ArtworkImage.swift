@@ -8,60 +8,26 @@
 import SwiftUI
 
 struct ArtworkImage: View {
-    
-    @State var animate: Bool = false
-    @Binding var loadingNewDescription: Bool
-    
+
     var image: Image
-    
-    let width = UIScreen.main.bounds.width
-    let height = UIScreen.main.bounds.width * 4 / 3
-    
+
     var body: some View {
-        ZStack {
-            image
-                .resizable()
-                .aspectRatio(contentMode: .fit)
-                .accessibilityAddTraits(.isImage)
-            if loadingNewDescription {
-                Rectangle()
-                    .fill(.white)
-                    .frame(maxWidth: .infinity)
-                    .frame(height: 100)
-                    .position(x: width/2 , y: animate ? 50 : height-50)
-                    .onAppear {
-                        animate = true
-                    }
-                    .onDisappear {
-                        animate = false
-                    }
-                    .animation(
-                        .easeInOut(duration: 2.5)
-                        .repeatForever(autoreverses: true),
-                        value: animate
-                    )
-                    .blur(radius: 25)
-                    .blendMode(.overlay)
-                    .accessibilityHidden(true)
-                    .transition(.opacity)
-            }
-        }
-        .frame(width: width, height: height)
+        image
+            .resizable()
+            .aspectRatio(contentMode: .fit)
+            .accessibilityAddTraits(.isImage)
+            // As large as fits the space the parent offers, centred in it. The
+            // detail screen offers the space above its sheet, so the picture
+            // sits in the middle of what's visible and follows the sheet.
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
 }
 
 #Preview {
-    ZStack {
-        VStack {
-            Spacer()
-            ArtworkImage(loadingNewDescription: .constant(true), image: Image("Placeholder"))
-            Spacer()
-        }
-        VStack {
-            Text("Width: \(UIScreen.main.bounds.width)")
-            Text("Height: \(UIScreen.main.bounds.width * 4 / 3)")
-            Spacer()
-        }
+    VStack {
+        Spacer()
+        ArtworkImage(image: Image("Placeholder"))
+        Spacer()
     }
     .foregroundStyle(.white)
     .background(.black)

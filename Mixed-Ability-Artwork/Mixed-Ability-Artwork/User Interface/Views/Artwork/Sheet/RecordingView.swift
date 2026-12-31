@@ -7,343 +7,503 @@
 
 import SwiftUI
 
-var audioRecorder = AudioRecorder()
-var audioPlayer = AudioPlayer()
+/// Where VoiceOver focus goes after the recorder and the player swap places.
+enum RecordingFocus: Hashable {
+    case recorder, player
+}
 
 struct RecordingView: View {
-    
+
+    var session: RecordingSession
+
     @Binding var name: String
     @Binding var usingRecording: Bool
     @Binding var sheetTab: Int
-    @Binding var loadingNewDescription: Bool
-    
+    @Binding var isAlertPresented: Bool
+    @Binding var regenError: Bool
+
     @Binding var currentDescriptive: String
     @Binding var currentCreative: String
-    @Binding var currentQuestions: String
     @Binding var imageDescription: ImageDescription
-    
+
     @Binding var regenerating: Bool
-    
+
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.scenePhase) private var scenePhase
+    @AccessibilityFocusState private var focus: RecordingFocus?
+
+    private var hasRecording: Bool { session.phase == .saved }
+
     var body: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            VStack(alignment: .leading, spacing: 10) {
-                Text(regenerating ? "Please wait for the regeneration to finish to add a voice recording." : "Pair your artwork with a voice recording!")
-            }
-            if !regenerating {
-                RecorderWidget(imageDescription: imageDescription)
-                Divider()
-                    .padding(.vertical)
-                Transcript()
-                Divider()
-                    .padding(.vertical)
-                VStack(alignment: .leading, spacing: 10) {
-                    Text("Update Description")
-                        .font(.title3)
-                        .fontWeight(.semibold)
-                    Text(!usingRecording ? "Do you want to use your recording to improve or inform your provided description?" : "You are currently using the recording to update your description.")
-                    if !usingRecording {
-                        Button("Use recording") {
-                            withAnimation {
-                                loadingNewDescription = true
-                                sheetTab = 0
-                                addMessage(threadId: imageDescription.id)
-                                usingRecording = true
-                            }
-                        }
-                        .buttonStyle(FullWidthWhiteButtonStyle())
-                        Text("Future recordings will result in updated descriptions as well.")
-                            .font(.footnote)
-                            .foregroundStyle(.secondary)
+        VStack(alignment: .leading, spacing: 20) {
+            if regenerating {
+                Text("Please wait for the regeneration to finish to add a voice recording.")
+            } else {
+                Text(hasRecording ? "Your voice recording for this artwork." : "Pair your artwork with a voice recording!")
+
+                // Both cards share one slot, so switching between them changes
+                // the slot's height smoothly instead of stacking two cards mid-fade.
+                ZStack(alignment: .top) {
+                    if hasRecording {
+                        RecordingPlayer(session: session, focus: $focus)
+                            .transition(cardTransition)
+                    } else {
+                        RecorderCard(session: session, focus: $focus)
+                            .transition(cardTransition)
                     }
-                    
+                }
+
+                if !hasRecording {
+                    if session.problem == .microphoneDenied {
+                        PermissionMessage(text: "ArtInsight needs microphone access to record.", showsSettings: true)
+                    } else if session.problem == .couldNotRecord {
+                        PermissionMessage(text: "Recording couldn't start. Try again.", showsSettings: false)
+                    }
+                    if session.speechDenied {
+                        PermissionMessage(text: Self.speechOffText, showsSettings: true)
+                    }
+                }
+
+                if hasRecording {
+                    actions
+                        .transition(.opacity)
+                    if session.speechDenied {
+                        PermissionMessage(text: Self.speechOffText, showsSettings: true)
+                            .transition(.opacity)
+                    }
+                    TranscriptSection(session: session)
+                        .transition(.opacity)
                 }
             }
         }
         .padding(.horizontal)
         .padding(5)
-    }
-    
-    private func addMessage(threadId: String) {
-        OpenAIHelpers.shared.addMessage(threadId: threadId, message: transcriptionPrompt + audioRecorder.transcription) {
-            runThread(threadId: threadId)
-        } failure: { error in
-            print("Failed to add message: \(error.localizedDescription)")
-        }
-    }
-
-    private func runThread(threadId: String) {
-        OpenAIHelpers.shared.runThread(threadId: threadId) { runId in
-            OpenAIHelpers.shared.pollForResult(threadId: threadId, runId: runId, messages: { _ in
-                getMessages(threadId: threadId)
-            }, failure: { error in
-                print("Failed to poll for result: \(error.localizedDescription)")
-            })
-        } failure: { error in
-            print("Failed to run thread: \(error.localizedDescription)")
-        }
-    }
-
-    private func getMessages(threadId: String) {
-        OpenAIHelpers.shared.getMessages(threadId: threadId) { message in
-            requestCompleted(description: message)
-        } failure: { error in
-            print("Failed to get messages: \(error.localizedDescription)")
-        }
-    }
-    
-    private func requestCompleted(description: String) {
-        withAnimation {
-            // Print the raw response for debugging
-            //print("Raw response: \(description)")
-            
-            print("NEW DESCRIPTION")
-            print(description)
-
-            // Split the description into components
-            let components = description.components(separatedBy: "%%%")
-            guard components.count == 4 else {
-                fatalError("Description content format is incorrect.")
+        // Back from Settings: pick up a newly allowed microphone or speech recognition.
+        .onChange(of: scenePhase) { _, phase in
+            if phase == .active {
+                session.refreshPermissions()
             }
-            
-            // Extract and format each component
-            name = components[0].replacingOccurrences(of: "Title: ", with: "").trimmingCharacters(in: .whitespacesAndNewlines)
-            currentDescriptive = components[1].replacingOccurrences(of: "Descriptive Description: ", with: "").trimmingCharacters(in: .whitespacesAndNewlines)
-            currentCreative = components[2].replacingOccurrences(of: "Creative Description: ", with: "").trimmingCharacters(in: .whitespacesAndNewlines)
-            currentQuestions = components[3].trimmingCharacters(in: .whitespacesAndNewlines)
-            
-            imageDescription.name = name
-            imageDescription.descriptiveDescription = currentDescriptive
-            imageDescription.creativeDescription = currentCreative
-            imageDescription.questions = currentQuestions
-            ImageManager.shared.save(item: imageDescription)
-            
-            loadingNewDescription = false
         }
+        .animation(reduceMotion ? .easeInOut(duration: 0.2) : .smooth(duration: 0.35), value: hasRecording)
     }
-}
 
-struct Transcript: View {
-    @State private var showTranscript = false
-    
-    var body: some View {
-        VStack(spacing: 20) {
-            Button(action: {
+    private static let speechOffText = "Speech recognition is off. Recordings are saved, but they can't be transcribed or used to update the descriptions."
+
+    private var cardTransition: AnyTransition {
+        reduceMotion ? .opacity : AnyTransition(.blurReplace)
+    }
+
+    // MARK: - Use Recording
+
+    private var transcriptReady: Bool {
+        !session.transcript.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+    }
+
+    @ViewBuilder
+    private var actions: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Button {
+                withAnimation(SheetTabAnimation.animation(reduceMotion: reduceMotion)) {
+                    sheetTab = 0
+                }
                 withAnimation {
-                    showTranscript.toggle()
+                    regenerating = true
+                    incorporateRecording()
+                    usingRecording = true
                 }
-            }) {
-                HStack {
-                    Text("Transcript")
-                        .font(.title3)
-                        .fontWeight(.semibold)
-                    Spacer()
-                    Image(systemName: showTranscript ? "chevron.up" : "chevron.down")
-                        .imageScale(.medium)
-                        .foregroundColor(.gray)
-                }
+            } label: {
+                Label("Use Recording", systemImage: "text.badge.plus")
+                    .frame(maxWidth: .infinity)
             }
-            .accessibilityAddTraits(.isToggle)
-            .accessibilityRepresentation(representation: {
-                Toggle(isOn: $showTranscript) {
-                    Text("Show Audio Transcription")
-                }
-            })
-            if showTranscript {
-                
-                Text(audioRecorder.transcription.isEmpty ? "No transcription yet" : audioRecorder.transcription)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .lineSpacing(10)
-                    .multilineTextAlignment(.leading)
-                
-                
-            }
-        }
-        .onReceive(audioRecorder.$transcription, perform: { isEmpty in
-            showTranscript.toggle()
-        })
-    }
-}
+            .buttonStyle(.glassProminent)
+            .controlSize(.large)
+            .disabled(!transcriptReady || usingRecording)
+            .accessibilityHint("Updates both descriptions with what you said in the recording.")
 
-enum RecorderStates {
-    case none, recording, existing, playing, stopped
-}
+            Group {
+                if usingRecording {
+                    Text("You are currently using the recording to update your description.")
+                } else if transcriptReady {
+                    Text("Updates both descriptions with what you said in the recording.")
+                } else if session.isTranscribing {
+                    Text("Transcribing your recording…")
+                } else if session.speechDenied {
+                    // The message below says why and links to Settings.
+                    Text("This recording hasn't been transcribed.")
+                } else if !session.canTranscribe {
+                    Text("Allow speech recognition to transcribe this recording.")
+                } else {
+                    Text("No words were recognized in this recording, so it can't update the descriptions.")
+                }
+            }
+            .font(.footnote)
+            .fixedSize(horizontal: false, vertical: true)
 
-struct RecorderWidget: View {
-    
-    @State private var currentState: RecorderStates = .none
-    @State private var filename: String = ""
-    @State private var accessibilityLabel: String = "Start recording"
-    
-    var imageDescription: ImageDescription
-    
-    private let root = "Mixed-Ability-Artwork/Descriptions"
-    
-    
-    init(imageDescription: ImageDescription) {
-        self.imageDescription = imageDescription
-        _filename = .init(initialValue: imageDescription.id)
-        ImageManager.shared.createDirIfNeeded(for: filename)
-        
-        // Reinitialize audioRecorder and audioPlayer for each view instance
-        audioRecorder = AudioRecorder()
-        audioPlayer = AudioPlayer()
-        
-        if recordingExists(filename: filename) {
-            currentState = .existing
-            accessibilityLabel = "Play recording"
-            let recordingURL = audioRecorder.getFileURL(filename: filename)
-            audioRecorder.transcribeAudio(url: recordingURL)
-        }
-        else{
-            currentState = .none
-        }
-    }
-    
-    var body: some View {
-        HStack {
-            //            if currentState == .none {
-            //                Text("Tap to start recording")
-            //                    .fontWeight(.semibold)
-            //                    .padding(.leading, 10)
-            //            } else if currentState == .recording {
-            //                Text("Recording...")
-            //                    .font(.system(size: 32, weight: .regular, design: .default))
-            //                    .padding(.leading, 10)
-            //                    .foregroundColor(.red)
-            //            } else if !audioRecorder.isRecording, currentState == .existing {
-            //                Text("Play Recording")
-            //                    .fontWeight(.semibold)
-            //                    .padding(.leading, 10)
-            //                    .padding(.trailing, 15)
-            //            }
-            //            else if audioPlayer.isPlaying {
-            //                Text("Playing Recording...")
-            //                    .fontWeight(.semibold)
-            //                    .padding(.leading, 10)
-            //                    .padding(.trailing, 15)
-            //            }
-            Text(currentState == .none ? "Tap to start recording" : currentState == .recording ? "Recording..." : (!audioRecorder.isRecording && currentState == .existing) ? "Play recording" : audioPlayer.isPlaying ? "Playing Recording..." : "Tap to start recording")
-                .fontWeight(.semibold)
-                .padding(.leading, 10)
-                .foregroundColor(currentState == .recording ? .red : .white)
-            
-            Spacer()
-            Button(action: {
-                withAnimation {
-                    let recordingURL = audioRecorder.getFileURL(filename: filename)
-                    if currentState == .none {
-                        accessibilityLabel = "Stop recording"
-                        audioRecorder.startRecording(fileName: imageDescription.id)
-                        if audioRecorder.isRecording {
-                            currentState = .recording
-                        }
-                    } else if currentState == .recording {
-                        accessibilityLabel = "Play recording"
-                        audioRecorder.stopRecording()
-                        currentState = .existing
-                        audioRecorder.transcribeAudio(url: recordingURL)
-                    } else if currentState == .existing {
-                        accessibilityLabel = "Stop playback"
-                        audioPlayer.playAudio(url: recordingURL)
-                        if audioPlayer.isPlaying {
-                            currentState = .playing
-                        }
-                    } else if currentState == .playing, audioPlayer.isPlaying{
-                        currentState = .existing
-                        audioPlayer.stopAudio()
-                    } else if currentState == .playing, !audioPlayer.isPlaying{
-                        currentState = .existing
-                    }
-                    else {
-                        currentState = .none
-                    }
+            // A recording made before speech recognition was ever asked for.
+            if !session.canTranscribe && !session.speechDenied && !transcriptReady {
+                Button("Transcribe Recording", systemImage: "text.quote") {
+                    session.requestTranscription()
                 }
-            })  {
-                ZStack {
-                    ZStack {
-                        Circle()
-                            .strokeBorder(.white, lineWidth: 3)
-                            .frame(width: 48, height: 48)
-                        if currentState == .recording || currentState == .none {
-                            Rectangle()
-                                .fill(.red)
-                                .clipShape(.rect(cornerRadius: currentState == .none ? 100 : 5, style: .continuous))
-                                .frame(width: currentState == .none ? 40 : 23, height: currentState == .none ? 40 : 23)
-                        } else {
-                            Image(systemName: currentState == .playing ? "stop.fill" : "play.fill")
-                                .imageScale(.large)
-                                .foregroundStyle(.red)
-                        }
-                        
-                    }
-                }
-            }
-            .accessibilityLabel(accessibilityLabel)
-            .onReceive(audioPlayer.$isPlaying, perform: { isPlaying in
-                if !isPlaying, recordingExists(filename: filename) {
-                    currentState = .existing
-                    accessibilityLabel = "Play recording"
-                }
-                if !isPlaying, !recordingExists(filename: filename) {
-                    currentState = .none
-                    accessibilityLabel = "Start recording"
-                }
-            })
-            if currentState == .existing || currentState == .playing  {
-                Button(action: {
-                    withAnimation {
-                        deleteRecordingFile(filename: filename)
-                        audioRecorder.transcription = ""
-                        currentState = .none
-                        accessibilityLabel = "Start recording"
-                    }
-                })  {
-                    ZStack {
-                        ZStack {
-                            Circle()
-                                .strokeBorder(.white, lineWidth: 3)
-                                .frame(width: 48, height: 48)
-                            Image(systemName: "arrow.counterclockwise")
-                                .imageScale(.large)
-                                .foregroundStyle(.white)
-                        }
-                    }
-                }
-                .accessibilityLabel("Re-record voice recording")
+                .buttonStyle(.glass)
+                .accessibilityHint("Asks for speech recognition, then transcribes the recording.")
             }
         }
-        .foregroundStyle(.white)
-        .padding(10)
-        .frame(maxWidth: .infinity)
-        .background(Color(uiColor: .secondarySystemGroupedBackground))
-        .clipShape(.rect(cornerRadius: 12, style: .continuous))
-        .padding(.top)
     }
-    
-    func recordingExists(filename: String) -> Bool {
-        let dir = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0].appendingPathComponent("\(root)/\(filename)" + "/")
-        let filePath = dir.appendingPathComponent("recording.m4a").path
-        return FileManager.default.fileExists(atPath: filePath)
-    }
-    
-    func deleteRecordingFile(filename: String) {
-        let dir = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0].appendingPathComponent("\(root)/\(filename)" + "/")
-        let filePath = dir.appendingPathComponent("recording.m4a").path
-        
-        if FileManager.default.fileExists(atPath: filePath) {
+
+    private func incorporateRecording() {
+        let transcript = session.transcript
+        Task {
             do {
-                try FileManager.default.removeItem(atPath: filePath)
+                let insight = try await ArtworkAI.current.incorporate(transcript: transcript, into: imageDescription)
+                requestCompleted(insight)
             } catch {
-                print("Error deleting recording file: \(error.localizedDescription)")
+                regenError = true
+                isAlertPresented = true
             }
-        } else {
-            print("Recording file does not exist.")
         }
     }
-    
+
+    private func requestCompleted(_ insight: ArtworkInsight) {
+        withAnimation {
+            imageDescription.apply(insight)
+            ImageManager.shared.save(item: imageDescription)
+
+            name = insight.title
+            currentDescriptive = insight.descriptiveDescription
+            currentCreative = insight.creativeDescription
+
+
+            usingRecording = false
+            regenerating = false
+
+        }
+    }
 }
-//
-//#Preview {
-//    //    RecorderWidget()
-////    RecordingView(imageDescription: SampleData.sampleImageDescriptions.first!)
-//}
+
+// MARK: - Recorder
+
+/// The record button and timer, shown until a recording exists.
+private struct RecorderCard: View {
+    var session: RecordingSession
+    var focus: AccessibilityFocusState<RecordingFocus?>.Binding
+
+    @ScaledMetric(relativeTo: .largeTitle) private var buttonSize: CGFloat = 64
+
+    private var isRecording: Bool { session.phase == .recording }
+
+    private var status: String {
+        switch session.phase {
+        case .countdown: "Get Ready"
+        case .recording: "Recording"
+        case .idle, .saved: "New Recording"
+        }
+    }
+
+    private var readout: String {
+        if case .countdown(let secondsLeft) = session.phase {
+            return "\(secondsLeft)"
+        }
+        return RecordingSession.preciseClock(session.elapsed)
+    }
+
+    private var spokenValue: String {
+        switch session.phase {
+        case .countdown(let secondsLeft): "Starting in \(secondsLeft)"
+        case .recording: RecordingSession.spoken(session.elapsed)
+        case .idle, .saved: ""
+        }
+    }
+
+    var body: some View {
+        VStack(spacing: 14) {
+            VStack(spacing: 4) {
+                Label {
+                    Text(status)
+                } icon: {
+                    Image(systemName: isRecording ? "record.circle" : "waveform")
+                        .foregroundStyle(isRecording ? .red : .primary)
+                }
+                .font(.subheadline.weight(.semibold))
+
+                Text(readout)
+                    .font(.system(.largeTitle, design: .rounded, weight: .semibold))
+                    .monospacedDigit()
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.6)
+            }
+            // One element: the time is its value, read when focused rather
+            // than announced every second.
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(status)
+            .accessibilityValue(spokenValue)
+
+            RecordButton(session: session, size: buttonSize, focus: focus)
+        }
+        .padding(20)
+        .frame(maxWidth: .infinity)
+        .cardBackground()
+    }
+}
+
+/// Record, or stop while counting down and recording. Red dot on glass at rest,
+/// white stop square on red glass while it's running, like Voice Memos.
+private struct RecordButton: View {
+    var session: RecordingSession
+    var size: CGFloat
+    var focus: AccessibilityFocusState<RecordingFocus?>.Binding
+
+    private var isCapturing: Bool { session.isCapturing }
+
+    private var label: String {
+        switch session.phase {
+        case .countdown: "Cancel Recording"
+        case .recording: "Stop Recording"
+        case .idle, .saved: "Start Recording"
+        }
+    }
+
+    private var hint: String {
+        switch session.phase {
+        case .countdown: "Stops the countdown without recording."
+        case .recording: "Stops and saves the recording."
+        case .idle, .saved: "Counts down from 3, then records your voice."
+        }
+    }
+
+    var body: some View {
+        Button {
+            if isCapturing {
+                let wasRecording = session.phase == .recording
+                session.stop()
+                if wasRecording {
+                    // This button goes away with the recorder; land on the new
+                    // recording once "Recording stopped" has been spoken.
+                    moveFocus(focus, to: .player)
+                }
+            } else {
+                session.record()
+            }
+        } label: {
+            Image(systemName: isCapturing ? "stop.fill" : "circle.fill")
+                .font(.system(size: size * (isCapturing ? 0.42 : 0.72)))
+                .foregroundStyle(isCapturing ? .white : .red)
+                .contentTransition(.symbolEffect(.replace))
+                .frame(width: size, height: size)
+        }
+        .buttonStyle(.glass(isCapturing ? .regular.tint(.recordingRed).interactive() : .regular.interactive()))
+        .buttonBorderShape(.circle)
+        .accessibilityLabel(label)
+        .accessibilityValue(session.phase == .recording ? RecordingSession.spoken(session.elapsed) : "")
+        .accessibilityHint(hint)
+        .accessibilityFocused(focus, equals: .recorder)
+        // Like the system's record buttons: VoiceOver stays quiet when this is
+        // activated, so it doesn't talk over (or into) the recording.
+        .accessibilityAddTraits(.startsMediaSession)
+        .sensoryFeedback(.impact(weight: .medium), trigger: session.phase == .recording)
+    }
+}
+
+// MARK: - Player
+
+/// Play and scrub the saved recording, and delete it.
+private struct RecordingPlayer: View {
+    @Bindable var session: RecordingSession
+    var focus: AccessibilityFocusState<RecordingFocus?>.Binding
+
+    @State private var confirmingDelete = false
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @ScaledMetric(relativeTo: .title) private var playSize: CGFloat = 44
+
+    private var position: Binding<Double> {
+        Binding(get: { session.playbackTime }, set: { session.seek(to: $0) })
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            let layout = dynamicTypeSize.isAccessibilitySize
+                ? AnyLayout(VStackLayout(alignment: .leading, spacing: 12))
+                : AnyLayout(HStackLayout(alignment: .center, spacing: 14))
+
+            layout {
+                playButton
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("Voice Recording")
+                        .font(.headline)
+                    Text(RecordingSession.clock(session.duration))
+                        .font(.subheadline)
+                        .monospacedDigit()
+                }
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel("Voice Recording")
+                .accessibilityValue(RecordingSession.spoken(session.duration))
+                .accessibilityFocused(focus, equals: .player)
+                if !dynamicTypeSize.isAccessibilitySize {
+                    Spacer(minLength: 0)
+                }
+                deleteButton
+            }
+
+            // The times sit on the slider's ends as part of the slider, so
+            // VoiceOver reads them once, through the slider's value.
+            Slider(value: position, in: 0...max(session.duration, 0.1)) {
+                Text("Playback Position")
+            } minimumValueLabel: {
+                Text(RecordingSession.clock(session.playbackTime))
+            } maximumValueLabel: {
+                Text("-" + RecordingSession.clock(max(0, session.duration - session.playbackTime)))
+            } onEditingChanged: { editing in
+                session.isScrubbing = editing
+            }
+            .font(.caption.monospacedDigit())
+            .tint(.red)
+            .accessibilityValue("\(RecordingSession.spoken(session.playbackTime)) of \(RecordingSession.spoken(session.duration))")
+            .accessibilityAdjustableAction { direction in
+                switch direction {
+                case .increment: session.seek(to: session.playbackTime + 5)
+                case .decrement: session.seek(to: session.playbackTime - 5)
+                @unknown default: break
+                }
+            }
+        }
+        .padding(16)
+        .frame(maxWidth: .infinity)
+        .cardBackground()
+    }
+
+    private var playButton: some View {
+        Button {
+            session.togglePlayback()
+        } label: {
+            Image(systemName: session.isPlaying ? "pause.fill" : "play.fill")
+                .font(.title2)
+                .contentTransition(.symbolEffect(.replace))
+                .frame(width: playSize, height: playSize)
+        }
+        .buttonStyle(.glass)
+        .buttonBorderShape(.circle)
+        .accessibilityLabel(session.isPlaying ? "Pause" : "Play")
+        .accessibilityHint(session.isPlaying ? "" : "Plays the voice recording.")
+        .accessibilityAddTraits(.startsMediaSession)
+    }
+
+    private var deleteButton: some View {
+        Button(role: .destructive) {
+            confirmingDelete = true
+        } label: {
+            Label("Delete Recording", systemImage: "trash")
+                .labelStyle(.iconOnly)
+                .frame(minWidth: 24, minHeight: 24)
+        }
+        .buttonStyle(.glass)
+        .buttonBorderShape(.circle)
+        .tint(.red)
+        .accessibilityHint("Deletes the recording and its transcript. The descriptions stay as they are.")
+        .confirmationDialog("Delete this recording?", isPresented: $confirmingDelete, titleVisibility: .visible) {
+            Button("Delete", role: .destructive) {
+                session.deleteRecording()
+                moveFocus(focus, to: .recorder)
+            }
+        } message: {
+            Text("The recording and its transcript will be deleted. The descriptions stay as they are.")
+        }
+    }
+}
+
+// MARK: - Transcript
+
+private struct TranscriptSection: View {
+    var session: RecordingSession
+
+    @State private var isExpanded = false
+
+    var body: some View {
+        DisclosureGroup(isExpanded: $isExpanded) {
+            Group {
+                if session.transcript.isEmpty {
+                    Text(session.isTranscribing ? "Transcribing…" : "No transcription yet")
+                } else {
+                    Text(session.transcript)
+                        .textSelection(.enabled)
+                }
+            }
+            .lineSpacing(6)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.top, 8)
+        } label: {
+            Text("Transcript")
+                .font(.headline)
+                .foregroundStyle(.primary)
+        }
+        .tint(.primary)
+    }
+}
+
+// MARK: - Permissions and problems
+
+/// A short explanation, with a way to open Settings when that's the fix.
+private struct PermissionMessage: View {
+    var text: String
+    var showsSettings: Bool
+
+    @Environment(\.openURL) private var openURL
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            // One element, read as a single sentence. The symbol is decoration.
+            Label {
+                Text(text)
+                    .fixedSize(horizontal: false, vertical: true)
+            } icon: {
+                Image(systemName: "exclamationmark.triangle.fill")
+                    .foregroundStyle(.orange)
+                    .accessibilityHidden(true)
+            }
+            .font(.subheadline)
+            .accessibilityElement(children: .combine)
+
+            if showsSettings, let settings = URL(string: UIApplication.openSettingsURLString) {
+                Button("Open Settings", systemImage: "gear") {
+                    openURL(settings)
+                }
+                .buttonStyle(.glass)
+                .accessibilityHint("Opens ArtInsight's settings, where you can allow access.")
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+}
+
+// MARK: - Focus
+
+/// Moves VoiceOver focus after a short pause, so the announcement for what
+/// just happened isn't cut off by VoiceOver reading the newly focused element.
+@MainActor
+private func moveFocus(_ focus: AccessibilityFocusState<RecordingFocus?>.Binding, to target: RecordingFocus) {
+    Task { @MainActor in
+        try? await Task.sleep(for: .seconds(1.2))
+        focus.wrappedValue = target
+    }
+}
+
+// MARK: - Card
+
+private struct CardBackground: ViewModifier {
+    @Environment(\.colorSchemeContrast) private var contrast
+
+    func body(content: Content) -> some View {
+        let shape = RoundedRectangle(cornerRadius: 26, style: .continuous)
+        content
+            .background(.fill.quaternary, in: shape)
+            .overlay {
+                if contrast == .increased {
+                    shape.strokeBorder(.separator, lineWidth: 1)
+                }
+            }
+    }
+}
+
+private extension View {
+    func cardBackground() -> some View {
+        modifier(CardBackground())
+    }
+}

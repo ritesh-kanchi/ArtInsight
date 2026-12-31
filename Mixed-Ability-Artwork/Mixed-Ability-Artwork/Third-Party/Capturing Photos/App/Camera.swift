@@ -4,20 +4,89 @@ See the License.txt file for this sample’s licensing information.
 
 import AVFoundation
 import CoreImage
+import Synchronization
 import UIKit
-import os.log
 import SwiftUI
 
 class Camera: NSObject {
-    private let captureSession = AVCaptureSession()
+    
+    /// The camera's live feeds.
+    enum Feed: Sendable {
+        /// The feed that fills the screen: the only camera's, or, when the
+        /// ultra wide and the main camera run together, the ultra wide's.
+        case wide
+        /// The main camera's, when it runs alongside the ultra wide.
+        case main
+    }
+    
+    /// A frame of one of the live feeds.
+    struct PreviewFrame {
+        let feed: Feed
+        let image: CIImage
+    }
+    
+    /// The display zooms each feed's camera reaches (1 = main camera,
+    /// 0.5 = ultra wide), from the lenses the phone actually has.
+    struct Lenses: Equatable, Sendable {
+        /// The camera of the feed that fills the screen.
+        var wide: ClosedRange<CGFloat>
+        /// Only while the main camera runs alongside the ultra wide.
+        var main: ClosedRange<CGFloat>? = nil
+        /// The native zooms of the telephoto lenses the capturing camera
+        /// changes to (2, 2.5, 3, 4 or 5), if it has any.
+        var telephotos: [CGFloat] = []
+    }
+    
+    /// Set up as the session is configured: a multi-camera session (the
+    /// ultra wide and the main camera together) where the phone supports it.
+    private var captureSession = AVCaptureSession()
     private var isCaptureSessionConfigured = false
     private var deviceInput: AVCaptureDeviceInput?
     private var photoOutput: AVCapturePhotoOutput?
     private var videoOutput: AVCaptureVideoDataOutput?
     private var sessionQueue: DispatchQueue!
+    private let videoDataQueue = DispatchQueue(label: "VideoDataOutputQueue")
+    
+    /// With two cameras: the ultra wide, which fills the screen.
+    private var wideDevice: AVCaptureDevice?
+    /// With two cameras: the main camera (with the telephoto, as one
+    /// virtual camera, where the phone can run that alongside the ultra
+    /// wide), and its outputs.
+    private var mainDevice: AVCaptureDevice?
+    /// The main camera's display zoom at its raw zoom factor 1 (1).
+    private var mainDisplayScale: CGFloat = 1
+    private var mainPhotoOutput: AVCapturePhotoOutput?
+    private var mainVideoOutput: AVCaptureVideoDataOutput?
+    /// The ultra wide's display zoom at its raw zoom factor 1 (about 0.5),
+    /// from the two cameras' fields of view.
+    private var wideDisplayScale: CGFloat = 0.5
+    
+    private let lensesState = Mutex(Lenses(wide: 1...1, main: nil))
+    /// Changes once, when the session is configured.
+    var lenses: Lenses { lensesState.withLock { $0 } }
+    /// Called on the main queue when `lenses` changes.
+    var lensesDidChange: (() -> Void)?
+    /// Whether to pass on the main camera's frames, set with the zoom.
+    private let deliversMainFeed = Mutex(false)
+    
+    /// Tracks how the phone is held, from its motion, so photos come out
+    /// upright. Unlike `UIDevice.orientation` it holds steady when the
+    /// phone lies flat. Set up on the session queue.
+    private var rotationCoordinator: AVCaptureDevice.RotationCoordinator?
+    private var rotationObservation: NSKeyValueObservation?
+    /// Watches how hot the two-camera session is running; see `followSystemPressure`.
+    private var pressureObservation: NSKeyValueObservation?
+    /// Called on the main queue with the rotation a photo needs to come out
+    /// upright (90 when the phone is upright, 0 or 180 held sideways).
+    var captureRotationDidChange: ((CGFloat) -> Void)?
+    /// The interface is portrait only, so the live feed is always upright
+    /// for portrait.
+    private static let previewRotation: CGFloat = 90
     
     private var allCaptureDevices: [AVCaptureDevice] {
-        AVCaptureDevice.DiscoverySession(deviceTypes: [.builtInTrueDepthCamera, .builtInDualCamera, .builtInDualWideCamera, .builtInWideAngleCamera, .builtInDualWideCamera], mediaType: .video, position: .unspecified).devices
+        // Virtual multi-camera devices first: they switch lenses as the zoom
+        // changes, which is what makes 0.5x and telephoto zoom possible.
+        AVCaptureDevice.DiscoverySession(deviceTypes: [.builtInTripleCamera, .builtInDualWideCamera, .builtInDualCamera, .builtInWideAngleCamera, .builtInTrueDepthCamera], mediaType: .video, position: .unspecified).devices
     }
     
     private var frontCaptureDevices: [AVCaptureDevice] {
@@ -54,7 +123,6 @@ class Camera: NSObject {
     private var captureDevice: AVCaptureDevice? {
         didSet {
             guard let captureDevice = captureDevice else { return }
-            logger.debug("Using capture device: \(captureDevice.localizedName)")
             sessionQueue.async {
                 self.updateSessionForCaptureDevice(captureDevice)
             }
@@ -75,26 +143,16 @@ class Camera: NSObject {
         return backCaptureDevices.contains(captureDevice)
     }
 
-    private var addToPhotoStream: ((AVCapturePhoto) -> Void)?
-    
-    private var addToPreviewStream: ((CIImage) -> Void)?
+    private var addToPreviewStream: ((PreviewFrame) -> Void)?
     
     var isPreviewPaused = false
     
-    lazy var previewStream: AsyncStream<CIImage> = {
+    lazy var previewStream: AsyncStream<PreviewFrame> = {
         AsyncStream { continuation in
-            addToPreviewStream = { ciImage in
+            addToPreviewStream = { frame in
                 if !self.isPreviewPaused {
-                    continuation.yield(ciImage)
+                    continuation.yield(frame)
                 }
-            }
-        }
-    }()
-    
-    lazy var photoStream: AsyncStream<AVCapturePhoto> = {
-        AsyncStream { continuation in
-            addToPhotoStream = { photo in
-                continuation.yield(photo)
             }
         }
     }()
@@ -110,12 +168,27 @@ class Camera: NSObject {
         sessionQueue = DispatchQueue(label: "session queue")
         
         captureDevice = availableCaptureDevices.first ?? AVCaptureDevice.default(for: .video)
+        if let captureDevice {
+            lensesState.withLock { $0 = Self.lenses(of: captureDevice) }
+        }
         
         UIDevice.current.beginGeneratingDeviceOrientationNotifications()
         NotificationCenter.default.addObserver(self, selector: #selector(updateForDeviceOrientation), name: UIDevice.orientationDidChangeNotification, object: nil)
     }
     
     private func configureCaptureSession(completionHandler: (_ success: Bool) -> Void) {
+        // The ultra wide and the main camera together where the phone can,
+        // so photos from 1x come from the main camera while the ultra wide
+        // fills the screen around them; otherwise one camera that changes
+        // lenses as it zooms.
+        if let (session, lenses) = configureDualCameraSession() {
+            captureSession = session
+            isCaptureSessionConfigured = true
+            lensesState.withLock { $0 = lenses }
+            DispatchQueue.main.async { self.lensesDidChange?() }
+            completionHandler(true)
+            return
+        }
         
         var success = false
         
@@ -130,7 +203,6 @@ class Camera: NSObject {
             let captureDevice = captureDevice,
             let deviceInput = try? AVCaptureDeviceInput(device: captureDevice)
         else {
-            logger.error("Failed to obtain video input.")
             return
         }
         
@@ -139,18 +211,15 @@ class Camera: NSObject {
         captureSession.sessionPreset = AVCaptureSession.Preset.photo
 
         let videoOutput = AVCaptureVideoDataOutput()
-        videoOutput.setSampleBufferDelegate(self, queue: DispatchQueue(label: "VideoDataOutputQueue"))
+        videoOutput.setSampleBufferDelegate(self, queue: videoDataQueue)
   
         guard captureSession.canAddInput(deviceInput) else {
-            logger.error("Unable to add device input to capture session.")
             return
         }
         guard captureSession.canAddOutput(photoOutput) else {
-            logger.error("Unable to add photo output to capture session.")
             return
         }
         guard captureSession.canAddOutput(videoOutput) else {
-            logger.error("Unable to add video output to capture session.")
             return
         }
         
@@ -162,32 +231,222 @@ class Camera: NSObject {
         self.photoOutput = photoOutput
         self.videoOutput = videoOutput
         
+        resetZoom(on: captureDevice)
+        
         photoOutput.isHighResolutionCaptureEnabled = true
         photoOutput.maxPhotoQualityPrioritization = .quality
         
         updateVideoOutputConnection()
+        Self.setRotation(Self.previewRotation, of: videoOutput.connection(with: .video))
+        trackRotation(of: captureDevice)
         
         isCaptureSessionConfigured = true
         
+        let lenses = Self.lenses(of: captureDevice)
+        lensesState.withLock { $0 = lenses }
+        DispatchQueue.main.async { self.lensesDidChange?() }
+        
         success = true
+    }
+    
+    // MARK: Rotation
+    
+    private static func setRotation(_ angle: CGFloat, of connection: AVCaptureConnection?) {
+        guard let connection, connection.isVideoRotationAngleSupported(angle) else { return }
+        connection.videoRotationAngle = angle
+    }
+    
+    /// Follows how the phone is held, for upright photos and for the
+    /// controls' glyphs, which turn to face the way the phone is held.
+    private func trackRotation(of device: AVCaptureDevice) {
+        let coordinator = AVCaptureDevice.RotationCoordinator(device: device, previewLayer: nil)
+        rotationCoordinator = coordinator
+        rotationObservation = coordinator.observe(\.videoRotationAngleForHorizonLevelCapture, options: [.initial, .new]) { [weak self] coordinator, _ in
+            let angle = coordinator.videoRotationAngleForHorizonLevelCapture
+            DispatchQueue.main.async { self?.captureRotationDidChange?(angle) }
+        }
+    }
+    
+    // MARK: Two cameras
+    
+    /// The pairs of back cameras the phone can run together, best first:
+    /// the ultra wide with the main camera and telephoto as one virtual
+    /// camera (which changes to the telephoto as it zooms), then the ultra
+    /// wide with the main camera alone.
+    private static func dualCameraCandidates() -> [(ultraWide: AVCaptureDevice, main: AVCaptureDevice)] {
+        guard AVCaptureMultiCamSession.isMultiCamSupported else { return [] }
+        let discovery = AVCaptureDevice.DiscoverySession(
+            deviceTypes: [.builtInUltraWideCamera, .builtInDualCamera, .builtInWideAngleCamera], mediaType: .video, position: .back)
+        guard let ultraWide = discovery.devices.first(where: { $0.deviceType == .builtInUltraWideCamera }) else { return [] }
+        let mains = [AVCaptureDevice.DeviceType.builtInDualCamera, .builtInWideAngleCamera].compactMap { type in
+            discovery.devices.first(where: { $0.deviceType == type })
+        }
+        return mains
+            .filter { main in discovery.supportedMultiCamDeviceSets.contains(where: { $0.contains(ultraWide) && $0.contains(main) }) }
+            .map { (ultraWide, $0) }
+    }
+    
+    /// Runs the ultra wide and the main camera together, each with a live
+    /// feed and a photo output: the first pair the phone can afford, at the
+    /// largest preview it can afford. Nil if it can't afford any, so the
+    /// caller falls back to one camera.
+    private func configureDualCameraSession() -> (AVCaptureMultiCamSession, Lenses)? {
+        for (ultraWide, main) in Self.dualCameraCandidates() {
+            // The ultra wide's feed is cheaper to cut first: from 1x it only
+            // fills the screen outside the photo.
+            for (mainWidth, wideWidth): (Int32, Int32) in [(1920, 1920), (1920, 1280), (1280, 1280)] {
+                if let session = configureDualCameraSession(ultraWide: ultraWide, main: main, mainWidth: mainWidth, wideWidth: wideWidth) {
+                    let lenses = Lenses(
+                        wide: Self.displayZoomRange(of: ultraWide, scale: wideDisplayScale),
+                        main: Self.displayZoomRange(of: main, scale: mainDisplayScale),
+                        telephotos: Self.telephotoZooms(of: main, scale: mainDisplayScale))
+                    return (session, lenses)
+                }
+            }
+        }
+        return nil
+    }
+    
+    private func configureDualCameraSession(ultraWide: AVCaptureDevice, main: AVCaptureDevice,
+                                            mainWidth: Int32, wideWidth: Int32) -> AVCaptureMultiCamSession? {
+        let session = AVCaptureMultiCamSession()
+        session.beginConfiguration()
+        defer { session.commitConfiguration() }
+        
+        guard
+            Self.selectMultiCamFormat(for: ultraWide, maxWidth: wideWidth),
+            Self.selectMultiCamFormat(for: main, maxWidth: mainWidth),
+            let wide = addFeed(from: ultraWide, to: session),
+            let primary = addFeed(from: main, to: session),
+            // Above 1 the session won't run. `systemPressureCost` isn't
+            // checked here: on some phones it stays above 1 whatever the
+            // resolution or frame rate, which would rule out two cameras
+            // entirely. Heat is handled as it happens instead; see
+            // `followSystemPressure`.
+            session.hardwareCost <= 1
+        else { return nil }
+        
+        // The two cameras' fields of view line their feeds up: the ultra
+        // wide's display zoom at raw factor 1 (about 0.5).
+        mainDisplayScale = main.displayVideoZoomFactorMultiplier
+        let mainFieldOfView = CGFloat(main.activeFormat.videoFieldOfView) * .pi / 180
+        let wideFieldOfView = CGFloat(ultraWide.activeFormat.videoFieldOfView) * .pi / 180
+        if mainFieldOfView > 0, wideFieldOfView > mainFieldOfView {
+            wideDisplayScale = mainDisplayScale * tan(mainFieldOfView / 2) / tan(wideFieldOfView / 2)
+        }
+        
+        wideDevice = ultraWide
+        mainDevice = main
+        deviceInput = wide.input
+        photoOutput = wide.photo
+        videoOutput = wide.video
+        mainPhotoOutput = primary.photo
+        mainVideoOutput = primary.video
+        for output in [wide.video, primary.video] {
+            Self.setRotation(Self.previewRotation, of: output.connection(with: .video))
+        }
+        trackRotation(of: main)
+        followSystemPressure(of: main, and: ultraWide)
+        applyRequestedZooms()
+        return session
+    }
+    
+    /// Lowers both cameras' frame rates while the phone reports serious or
+    /// critical system pressure (heat, power), and restores them once it
+    /// eases, so the two-camera session slows down instead of being stopped.
+    /// The ultra wide drops furthest: from 1x it only fills the screen
+    /// around the photo.
+    private func followSystemPressure(of main: AVCaptureDevice, and ultraWide: AVCaptureDevice) {
+        pressureObservation = main.observe(\.systemPressureState, options: [.initial, .new]) { [weak self] device, _ in
+            let level = device.systemPressureState.level
+            let isUnderPressure = level == .serious || level == .critical
+            self?.sessionQueue.async {
+                Self.setFrameRate(isUnderPressure ? 20 : 30, of: main)
+                Self.setFrameRate(isUnderPressure ? 10 : 30, of: ultraWide)
+            }
+        }
+    }
+    
+    private static func setFrameRate(_ framesPerSecond: Int32, of device: AVCaptureDevice) {
+        let supported = device.activeFormat.videoSupportedFrameRateRanges.contains {
+            Double(framesPerSecond) >= $0.minFrameRate && Double(framesPerSecond) <= $0.maxFrameRate
+        }
+        guard supported else { return }
+        let duration = CMTime(value: 1, timescale: framesPerSecond)
+        guard device.activeVideoMinFrameDuration != duration else { return }
+        do {
+            try device.lockForConfiguration()
+            device.activeVideoMinFrameDuration = duration
+            device.activeVideoMaxFrameDuration = duration
+            device.unlockForConfiguration()
+        } catch {
+        }
+    }
+    
+    /// A 4:3 format both cameras can stream at once: the largest preview
+    /// up to `maxWidth`, then the largest photos.
+    private static func selectMultiCamFormat(for device: AVCaptureDevice, maxWidth: Int32) -> Bool {
+        func photoArea(_ format: AVCaptureDevice.Format) -> Int {
+            format.supportedMaxPhotoDimensions.map { Int($0.width) * Int($0.height) }.max() ?? 0
+        }
+        let formats = device.formats.filter { format in
+            let dimensions = format.formatDescription.dimensions
+            return format.isMultiCamSupported
+                && dimensions.width * 3 == dimensions.height * 4
+                && dimensions.width <= maxWidth
+        }
+        guard let format = formats.max(by: {
+            ($0.formatDescription.dimensions.width, photoArea($0)) < ($1.formatDescription.dimensions.width, photoArea($1))
+        }) else { return false }
+        do {
+            try device.lockForConfiguration()
+            device.activeFormat = format
+            device.unlockForConfiguration()
+            return true
+        } catch {
+            return false
+        }
+    }
+    
+    /// Connects a camera to its own live feed and photo output.
+    private func addFeed(from device: AVCaptureDevice, to session: AVCaptureMultiCamSession)
+        -> (input: AVCaptureDeviceInput, video: AVCaptureVideoDataOutput, photo: AVCapturePhotoOutput)? {
+        guard let input = try? AVCaptureDeviceInput(device: device), session.canAddInput(input) else { return nil }
+        session.addInputWithNoConnections(input)
+        guard let port = input.ports(for: .video, sourceDeviceType: device.deviceType, sourceDevicePosition: device.position).first else { return nil }
+        
+        let video = AVCaptureVideoDataOutput()
+        video.setSampleBufferDelegate(self, queue: videoDataQueue)
+        let photo = AVCapturePhotoOutput()
+        guard session.canAddOutput(video), session.canAddOutput(photo) else { return nil }
+        session.addOutputWithNoConnections(video)
+        session.addOutputWithNoConnections(photo)
+        
+        let videoConnection = AVCaptureConnection(inputPorts: [port], output: video)
+        let photoConnection = AVCaptureConnection(inputPorts: [port], output: photo)
+        guard session.canAddConnection(videoConnection), session.canAddConnection(photoConnection) else { return nil }
+        session.addConnection(videoConnection)
+        session.addConnection(photoConnection)
+        
+        if let largest = device.activeFormat.supportedMaxPhotoDimensions.max(by: { Int($0.width) * Int($0.height) < Int($1.width) * Int($1.height) }) {
+            photo.maxPhotoDimensions = largest
+        }
+        photo.maxPhotoQualityPrioritization = .quality
+        return (input, video, photo)
     }
     
     private func checkAuthorization() async -> Bool {
         switch AVCaptureDevice.authorizationStatus(for: .video) {
         case .authorized:
-            logger.debug("Camera access authorized.")
             return true
         case .notDetermined:
-            logger.debug("Camera access not determined.")
             sessionQueue.suspend()
             let status = await AVCaptureDevice.requestAccess(for: .video)
             sessionQueue.resume()
             return status
         case .denied:
-            logger.debug("Camera access denied.")
             return false
         case .restricted:
-            logger.debug("Camera library access restricted.")
             return false
         @unknown default:
             return false
@@ -199,13 +458,13 @@ class Camera: NSObject {
         do {
             return try AVCaptureDeviceInput(device: validDevice)
         } catch let error {
-            logger.error("Error getting capture device input: \(error.localizedDescription)")
             return nil
         }
     }
     
     private func updateSessionForCaptureDevice(_ captureDevice: AVCaptureDevice) {
-        guard isCaptureSessionConfigured else { return }
+        // The two-camera session keeps its cameras.
+        guard isCaptureSessionConfigured, mainDevice == nil else { return }
         
         captureSession.beginConfiguration()
         defer { captureSession.commitConfiguration() }
@@ -222,7 +481,14 @@ class Camera: NSObject {
             }
         }
         
+        resetZoom(on: captureDevice)
+        
         updateVideoOutputConnection()
+        
+        // A different camera (the front one, say) has its own lenses.
+        let lenses = Self.lenses(of: captureDevice)
+        lensesState.withLock { $0 = lenses }
+        DispatchQueue.main.async { self.lensesDidChange?() }
     }
     
     private func updateVideoOutputConnection() {
@@ -236,20 +502,18 @@ class Camera: NSObject {
     func start() async {
         let authorized = await checkAuthorization()
         guard authorized else {
-            logger.error("Camera access was not authorized.")
             return
         }
         
-        if isCaptureSessionConfigured {
-            if !captureSession.isRunning {
-                sessionQueue.async { [self] in
+        // Decided on the session queue, which runs one block at a time, so
+        // two quick calls configure the session once and start it once.
+        sessionQueue.async { [self] in
+            if self.isCaptureSessionConfigured {
+                if !self.captureSession.isRunning {
                     self.captureSession.startRunning()
                 }
+                return
             }
-            return
-        }
-        
-        sessionQueue.async { [self] in
             self.configureCaptureSession { success in
                 guard success else { return }
                 self.captureSession.startRunning()
@@ -267,6 +531,83 @@ class Camera: NSObject {
         }
     }
     
+    // MARK: Zoom
+    
+    /// Zoom is expressed as people see it: 1 is the main (wide) camera and
+    /// 0.5 the ultra wide. On a virtual device, raw factor 1.0 is the ultra
+    /// wide, so display zoom = raw factor x `displayVideoZoomFactorMultiplier`.
+    private static let maxDisplayZoom: CGFloat = 10
+    
+    /// The display zooms a camera reaches, where its raw factor 1 is `scale`.
+    private static func displayZoomRange(of device: AVCaptureDevice, scale: CGFloat) -> ClosedRange<CGFloat> {
+        let lower = device.minAvailableVideoZoomFactor * scale
+        let upper = min(device.maxAvailableVideoZoomFactor * scale, maxDisplayZoom)
+        return lower...max(lower, upper)
+    }
+    
+    /// The native display zooms of the telephoto lenses a virtual camera
+    /// changes to as it zooms (none for a single lens). Its switch-over to
+    /// the main camera, at 1, is left out.
+    private static func telephotoZooms(of device: AVCaptureDevice, scale: CGFloat) -> [CGFloat] {
+        device.virtualDeviceSwitchOverVideoZoomFactors
+            .map { CGFloat(truncating: $0) * scale }
+            .filter { $0 > 1.05 && $0 <= maxDisplayZoom }
+    }
+    
+    /// The lenses of a camera used on its own: its zoom range and, for a
+    /// virtual camera, its telephotos. A front camera has just its own range.
+    private static func lenses(of device: AVCaptureDevice) -> Lenses {
+        let scale = device.displayVideoZoomFactorMultiplier
+        return Lenses(wide: displayZoomRange(of: device, scale: scale),
+                      telephotos: telephotoZooms(of: device, scale: scale))
+    }
+    
+    /// The last zooms asked for, applied again whenever the session is
+    /// (re)configured. Only used on the session queue.
+    private var requestedWideZoom: CGFloat = 1
+    private var requestedMainZoom: CGFloat = 1
+    
+    /// Sets each feed's display zoom, clamped to what its camera supports.
+    /// - Parameter main: The main camera's zoom, or nil while its feed
+    ///   isn't shown (its frames are then dropped).
+    func setDisplayZooms(wide: CGFloat, main: CGFloat?) {
+        deliversMainFeed.withLock { $0 = main != nil }
+        sessionQueue.async {
+            self.requestedWideZoom = wide
+            if let main { self.requestedMainZoom = main }
+            self.applyRequestedZooms()
+        }
+    }
+    
+    /// Starts at the last zooms asked for (1x, the main camera, unless the
+    /// viewfinder asked for another before the session was ready), not the
+    /// virtual device's ultra wide.
+    private func resetZoom(on device: AVCaptureDevice) {
+        applyRequestedZooms()
+    }
+    
+    private func applyRequestedZooms() {
+        if let mainDevice, let wideDevice {
+            applyDisplayZoom(requestedWideZoom, to: wideDevice, scale: wideDisplayScale)
+            applyDisplayZoom(requestedMainZoom, to: mainDevice, scale: mainDisplayScale)
+        } else if let captureDevice {
+            applyDisplayZoom(requestedWideZoom, to: captureDevice, scale: captureDevice.displayVideoZoomFactorMultiplier)
+        }
+    }
+    
+    private func applyDisplayZoom(_ displayZoom: CGFloat, to device: AVCaptureDevice, scale: CGFloat) {
+        let lower = device.minAvailableVideoZoomFactor
+        let upper = max(lower, min(device.maxAvailableVideoZoomFactor, Self.maxDisplayZoom / scale))
+        let factor = min(max(displayZoom / scale, lower), upper)
+        guard device.videoZoomFactor != factor else { return }
+        do {
+            try device.lockForConfiguration()
+            device.videoZoomFactor = factor
+            device.unlockForConfiguration()
+        } catch {
+        }
+    }
+    
     func switchCaptureDevice() {
         if let captureDevice = captureDevice, let index = availableCaptureDevices.firstIndex(of: captureDevice) {
             let nextIndex = (index + 1) % availableCaptureDevices.count
@@ -276,33 +617,26 @@ class Camera: NSObject {
         }
     }
 
-    private var deviceOrientation: UIDeviceOrientation {
-        var orientation = UIDevice.current.orientation
-        if orientation == UIDeviceOrientation.unknown {
-            orientation = UIScreen.main.orientation
-        }
-        return orientation
-    }
-    
     @objc
     func updateForDeviceOrientation() {
         //TODO: Figure out if we need this for anything.
     }
     
-    private func videoOrientationFor(_ deviceOrientation: UIDeviceOrientation) -> AVCaptureVideoOrientation? {
-        switch deviceOrientation {
-        case .portrait: return AVCaptureVideoOrientation.portrait
-        case .portraitUpsideDown: return AVCaptureVideoOrientation.portraitUpsideDown
-        case .landscapeLeft: return AVCaptureVideoOrientation.landscapeRight
-        case .landscapeRight: return AVCaptureVideoOrientation.landscapeLeft
-        default: return nil
-        }
-    }
+    /// The share of each photo's width and height to keep, centred, by
+    /// capture ID. Written on the session queue, read on the photo output's.
+    private let pendingPhotoCrops = Mutex<[Int64: CGFloat]>([:])
     
-    func takePhoto() {
-        guard let photoOutput = self.photoOutput else { return }
-        
+    /// Takes a photo.
+    /// - Parameter crop: The share of the photo's width and height to keep,
+    ///   centred (1 keeps it all). The viewfinder can hold the camera wider
+    ///   than the zoom people chose, to fill a tall screen; this crops the
+    ///   photo back to what the 3:4 capture frame showed.
+    func takePhoto(from feed: Feed = .wide, crop: CGFloat = 1) {
         sessionQueue.async {
+            let usesMainCamera = feed == .main && self.mainPhotoOutput != nil
+            guard let photoOutput = usesMainCamera ? self.mainPhotoOutput : self.photoOutput else { return }
+            let device = usesMainCamera ? self.mainDevice : self.deviceInput?.device
+
         
             var photoSettings = AVCapturePhotoSettings()
 
@@ -312,21 +646,28 @@ class Camera: NSObject {
             
             
             
-            let isFlashAvailable = self.deviceInput?.device.isFlashAvailable ?? false
+            let isFlashAvailable = device?.isFlashAvailable ?? false
             photoSettings.flashMode = isFlashAvailable ? .auto : .off
-            photoSettings.isHighResolutionPhotoEnabled = true
+            if self.mainDevice != nil {
+                photoSettings.maxPhotoDimensions = photoOutput.maxPhotoDimensions
+            } else {
+                photoSettings.isHighResolutionPhotoEnabled = true
+            }
             if let previewPhotoPixelFormatType = photoSettings.availablePreviewPhotoPixelFormatTypes.first {
                 photoSettings.previewPhotoFormat = [kCVPixelBufferPixelFormatTypeKey as String: previewPhotoPixelFormatType]
             }
             photoSettings.photoQualityPrioritization = .balanced
             
-            if let photoOutputVideoConnection = photoOutput.connection(with: .video) {
-                if photoOutputVideoConnection.isVideoOrientationSupported,
-                    let videoOrientation = self.videoOrientationFor(self.deviceOrientation) {
-                    photoOutputVideoConnection.videoOrientation = videoOrientation
-                }
-            }
+            // Upright for the way the phone is held. The crop below is
+            // centred and the same share both ways, so it still matches the
+            // capture frame when the photo comes out landscape.
+            Self.setRotation(self.rotationCoordinator?.videoRotationAngleForHorizonLevelCapture ?? Self.previewRotation,
+                             of: photoOutput.connection(with: .video))
             
+            if crop < 1 {
+                let id = photoSettings.uniqueID
+                self.pendingPhotoCrops.withLock { $0[id] = crop }
+            }
             photoOutput.capturePhoto(with: photoSettings, delegate: self)
         }
     }
@@ -335,26 +676,38 @@ class Camera: NSObject {
 extension Camera: AVCapturePhotoCaptureDelegate {
     
     func photoOutput(_ output: AVCapturePhotoOutput, didFinishProcessingPhoto photo: AVCapturePhoto, error: Error?) {
+        let crop = pendingPhotoCrops.withLock { $0.removeValue(forKey: photo.resolvedSettings.uniqueID) } ?? 1
         
-        if let error = error {
-            logger.error("Error capturing photo: \(error.localizedDescription)")
-            return
-        }
+        guard error == nil else { return }
         
         // Mixed-Ability-Artwork
         
         guard let data = photo.fileDataRepresentation(), let image = UIImage(data: data) else {
-            print("Error! Failed to initialize photo")
             return
         }
+        let captured = Self.centerCropped(image, keeping: crop)
         
         DispatchQueue.main.async {
-            if let uiImage = UIImage(data: data) {
-                self.didCapturePhoto?(uiImage)
-            } else {
-                self.didCapturePhoto?(nil)
-            }
+            self.didCapturePhoto?(captured)
         }
+    }
+    
+    func photoOutput(_ output: AVCapturePhotoOutput, didFinishCaptureFor resolvedSettings: AVCaptureResolvedPhotoSettings, error: Error?) {
+        // A capture that failed before delivering a photo leaves its crop behind.
+        pendingPhotoCrops.withLock { _ = $0.removeValue(forKey: resolvedSettings.uniqueID) }
+    }
+    
+    /// Keeps the centred `share` of the image's width and height. A centred
+    /// crop is the same whichever way the pixels are stored, so the image
+    /// keeps its orientation as it is.
+    private static func centerCropped(_ image: UIImage, keeping share: CGFloat) -> UIImage {
+        guard share < 1, let cgImage = image.cgImage else { return image }
+        let width = CGFloat(cgImage.width), height = CGFloat(cgImage.height)
+        let cropWidth = (width * share).rounded(), cropHeight = (height * share).rounded()
+        let rect = CGRect(x: ((width - cropWidth) / 2).rounded(), y: ((height - cropHeight) / 2).rounded(),
+                          width: cropWidth, height: cropHeight)
+        guard let cropped = cgImage.cropping(to: rect) else { return image }
+        return UIImage(cgImage: cropped, scale: image.scale, orientation: image.imageOrientation)
     }
 }
 
@@ -362,33 +715,9 @@ extension Camera: AVCaptureVideoDataOutputSampleBufferDelegate {
     
     func captureOutput(_ output: AVCaptureOutput, didOutput sampleBuffer: CMSampleBuffer, from connection: AVCaptureConnection) {
         guard let pixelBuffer = sampleBuffer.imageBuffer else { return }
-        
-        if connection.isVideoOrientationSupported,
-           let videoOrientation = videoOrientationFor(deviceOrientation) {
-            connection.videoOrientation = videoOrientation
-        }
+        let feed: Feed = output === mainVideoOutput ? .main : .wide
+        if feed == .main, !deliversMainFeed.withLock({ $0 }) { return }
 
-        addToPreviewStream?(CIImage(cvPixelBuffer: pixelBuffer))
+        addToPreviewStream?(PreviewFrame(feed: feed, image: CIImage(cvPixelBuffer: pixelBuffer)))
     }
 }
-
-fileprivate extension UIScreen {
-
-    var orientation: UIDeviceOrientation {
-        let point = coordinateSpace.convert(CGPoint.zero, to: fixedCoordinateSpace)
-        if point == CGPoint.zero {
-            return .portrait
-        } else if point.x != 0 && point.y != 0 {
-            return .portraitUpsideDown
-        } else if point.x == 0 && point.y != 0 {
-            return .landscapeRight //.landscapeLeft
-        } else if point.x != 0 && point.y == 0 {
-            return .landscapeLeft //.landscapeRight
-        } else {
-            return .unknown
-        }
-    }
-}
-
-fileprivate let logger = Logger(subsystem: "com.apple.swiftplaygroundscontent.capturingphotos", category: "Camera")
-

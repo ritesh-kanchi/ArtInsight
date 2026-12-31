@@ -8,184 +8,354 @@
 import Foundation
 import UIKit
 
-class ImageManager {
-    
+/// Stores artworks on disk. See `ArtworkStorage.swift` for the file formats.
+///
+/// All disk access runs on one serial background queue. Saves and deletes run in the order they
+/// were requested, and a load always sees every save or delete requested before it.
+///
+/// Legacy artworks are migrated as they are loaded. Migration is per artwork, idempotent, and safe
+/// if interrupted:
+/// 1. Build the record: start from `artwork.json` if present, and lay any legacy text files over it
+///    when they are newer than the JSON (or the JSON is missing).
+/// 2. Write `artwork.json` atomically (temporary file plus rename), then decode it again to verify it.
+/// 3. Only then delete the legacy text files. `image.jpg` and other files (such as `recording.m4a`)
+///    are never moved or deleted by migration.
+/// If the app stops after step 2, the leftover legacy files are older than the JSON and are cleaned up
+/// on the next load. If a tool later writes legacy files into a migrated folder, they are newer than the
+/// JSON, so they win and are migrated again.
+final class ImageManager: @unchecked Sendable {
+
     // MARK: Properties
-    
-    private let root = "Mixed-Ability-Artwork/Descriptions"
-    
-    private let dateFormatter = DateFormatter()
-    
+
     static let shared = ImageManager()
-    
-    // MARK: Initiazliation
-    
-    private init() {
+
+    /// `Documents/Mixed-Ability-Artwork/Descriptions`
+    let rootDirectory: URL
+
+    private let descriptionsFile = "descriptions.txt"
+
+    private let fileManager = FileManager.default
+
+    /// Serial queue for every read and write. Mutable state below is only touched on it.
+    private let queue = DispatchQueue(label: "ArtInsight.ImageManager", qos: .userInitiated)
+
+    /// Ids deleted during this session, so a late save can't bring an artwork back.
+    private var deletedIDs = Set<String>()
+
+
+    private let exportDateFormatter: DateFormatter = {
+        let formatter = DateFormatter()
+        formatter.dateFormat = LegacyArtworkLayout.dateFormat
+        return formatter
+    }()
+
+    // MARK: Initialization
+
+    private convenience init() {
+        let documents = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
+        self.init(rootDirectory: documents.appendingPathComponent("Mixed-Ability-Artwork/Descriptions", isDirectory: true))
+    }
+
+    /// Creates a store rooted at `rootDirectory`. The app uses `shared`; tests pass a temporary folder.
+    init(rootDirectory: URL) {
+        self.rootDirectory = rootDirectory
         createDirIfNeeded(for: "")
-        dateFormatter.dateFormat = "yyyy-MM-dd HH:mm:ss"
     }
-    
-    // MARK: Images
-    
-    func save(item: ImageDescription) {
-        let image = item.uiImage
-        let name = item.name ?? ""
-        let descriptiveDescription = item.descriptiveDescription
-        let creativeDescription = item.creativeDescription
-        let questions = item.questions
-        let author = item.author ?? ""
-        let dateTaken = dateFormatter.string(from: item.dateTaken ?? Date())
 
-        guard let data = image.jpegData(compressionQuality: 1.0) else { return }
-        
-        let fileName = item.id
-        let nameURL = getNameURL(for: fileName)
-        let imageURL = getImageURL(for: fileName)
-        let descriptiveURL = getDescriptiveDescriptionURL(for: fileName)
-        let creativeURL = getCreativeDescriptionURL(for: fileName)
-        let questionsURL = getQuestionsURL(for: fileName)
-        let authorURL = getAuthorURL(for: fileName)
-        let dateURL = getDateURL(for: fileName)
-        
-        do {
-            try data.write(to: imageURL)
-            try name.write(to: nameURL, atomically: true, encoding: .utf8)
-            try descriptiveDescription.write(to: descriptiveURL, atomically: true, encoding: .utf8)
-            try creativeDescription.write(to: creativeURL, atomically: true, encoding: .utf8)
-            try questions.write(to: questionsURL, atomically: true, encoding: .utf8)
-            try author.write(to: authorURL, atomically: true, encoding: .utf8)
-            try dateTaken.write(to: dateURL, atomically: true, encoding: .utf8)
+    // MARK: Loading
 
-            print("Saved image and description to \(root)/\(fileName)")
-        } catch {
-            print("Failed to save image and description: \(error)")
+    /// Loads every artwork off the main thread, migrating legacy folders as it goes.
+    ///
+    /// Artworks that can't be read are logged and skipped. Throws only if the library folder itself
+    /// can't be listed, so callers can keep what they already show instead of clearing it.
+    func loadAllArtworks() async throws -> [ImageDescription] {
+        try await withCheckedThrowingContinuation { continuation in
+            queue.async {
+                continuation.resume(with: Result { try self.loadAllOnQueue() })
+            }
         }
     }
-    
-    func getImageDescription(fileName: String) -> ImageDescription? {
-        let imageURL = getImageURL(for: fileName)
-        let nameURL = getNameURL(for: fileName)
-        let descriptiveURL = getDescriptiveDescriptionURL(for: fileName)
-        let creativeURL = getCreativeDescriptionURL(for: fileName)
-        let questionsURL = getQuestionsURL(for: fileName)
-        let authorURL = getAuthorURL(for: fileName)
-        let dateURL = getDateURL(for: fileName)
-        
-        guard let uiImage = UIImage(contentsOfFile: imageURL.path) else {
-            return nil
+
+    /// Loads one artwork off the main thread, migrating it if needed.
+    func loadArtwork(id: String) async throws -> ImageDescription? {
+        try await withCheckedThrowingContinuation { continuation in
+            queue.async {
+                continuation.resume(with: Result { try self.loadOnQueue(id: id) })
+            }
         }
-        
-        guard let name = try? String(contentsOf: nameURL) else {
-            return nil
-        }
-        
-        guard let author = try? String(contentsOf: authorURL) else {
-            return nil
-        }
-        
-        guard let dateTaken = try? dateFormatter.date(from: String(contentsOf: dateURL)) else {
-            return nil
-        }
-        
-        guard let descriptiveDescription = try? String(contentsOf: descriptiveURL) else {
-            return nil
-        }
-        
-        guard let creativeDescription = try? String(contentsOf: creativeURL) else {
-            return nil
-        }
-        
-        guard let questions = try? String(contentsOf: questionsURL) else {
-            return nil
-        }
-        
-        return ImageDescription(id: fileName, uiImage: uiImage, descriptiveDescription: descriptiveDescription, creativeDescription: creativeDescription, questions: questions, name: name, author: author, dateTaken: dateTaken)
     }
-    
+
+    /// Blocking version of `loadAllArtworks()`. Prefer the async version from UI code.
     func getAllImageDescriptions() -> [ImageDescription] {
-        let documentsDirectory = getDocumentsDirectory()
-        let rootDirectory = documentsDirectory.appendingPathComponent(root)
-        var imageDescriptions = [ImageDescription]()
-        
-        do {
-            let fileURLs = try FileManager.default.contentsOfDirectory(at: rootDirectory, includingPropertiesForKeys: nil)
-            
-            for fileURL in fileURLs {
-                let fileName = fileURL.lastPathComponent
-                
-                if let imageDescription = getImageDescription(fileName: fileName) {
-                    imageDescriptions.append(imageDescription)
-                }
+        queue.sync {
+            do {
+                return try loadAllOnQueue()
+            } catch {
+                return []
             }
-        } catch {
-            print("Failed to read contents of directory: \(error)")
-        }
-        print("Successfully returned all image descriptions!")
-        return imageDescriptions
-    }
-    
-    // MARK: `FileManager`
-    
-    private func getDocumentsDirectory() -> URL {
-        return FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
-    }
-    
-    private func getImageURL(for filename: String) -> URL
-    {
-        return getDocumentsDirectory().appendingPathComponent("\(root)/\(filename)/image.jpg")
-    }
-    
-    private func getNameURL(for filename: String) -> URL
-    {
-        return getDocumentsDirectory().appendingPathComponent("\(root)/\(filename)/name.txt")
-    }
-    
-    private func getAuthorURL(for filename: String) -> URL
-    {
-        return getDocumentsDirectory().appendingPathComponent("\(root)/\(filename)/author.txt")
-    }
-    
-    private func getDateURL(for filename: String) -> URL
-    {
-        return getDocumentsDirectory().appendingPathComponent("\(root)/\(filename)/date.txt")
-    }
-    
-    private func getDescriptiveDescriptionURL(for filename: String) -> URL
-    {
-        return getDocumentsDirectory().appendingPathComponent("\(root)/\(filename)/descriptiveDescription.txt")
-    }
-    
-    private func getCreativeDescriptionURL(for filename: String) -> URL
-    {
-        return getDocumentsDirectory().appendingPathComponent("\(root)/\(filename)/creativeDescription.txt")
-    }
-    
-    private func getQuestionsURL(for filename: String) -> URL
-    {
-        return getDocumentsDirectory().appendingPathComponent("\(root)/\(filename)/questions.txt")
-    }
-    
-    func createDirIfNeeded(for filename: String) {
-        let dir = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0].appendingPathComponent("\(root)/\(filename)" + "/")
-        do {
-            try FileManager.default.createDirectory(atPath: dir.path, withIntermediateDirectories: true, attributes: nil)
-        } catch {
-            print(error.localizedDescription)
         }
     }
-    
+
+    /// Blocking load of one artwork. Prefer `loadArtwork(id:)` from UI code.
+    func getImageDescription(fileName: String) -> ImageDescription? {
+        queue.sync {
+            do {
+                return try loadOnQueue(id: fileName)
+            } catch {
+                return nil
+            }
+        }
+    }
+
+    // MARK: Saving
+
+    /// Saves an artwork off the main thread. The metadata is rewritten atomically; the picture is
+    /// written only when it isn't on disk yet, because an artwork's picture never changes.
+    func save(_ item: ImageDescription) async throws {
+        try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<Void, Error>) in
+            queue.async {
+                continuation.resume(with: Result { try self.saveOnQueue(item) })
+            }
+        }
+    }
+
+    /// Fire-and-forget save for UI call sites. Failures are logged.
+    func save(item: ImageDescription) {
+        queue.async {
+            do {
+                try self.saveOnQueue(item)
+            } catch {
+            }
+        }
+    }
+
+    // MARK: Deleting
+
+    /// Deletes an artwork's folder (picture, metadata, and recording) after any pending saves.
     func deleteDirIfExists(for filename: String) {
-        let dir = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0].appendingPathComponent("\(root)/\(filename)" + "/")
-        do {
-            if FileManager.default.fileExists(atPath: dir.path) {
-                try FileManager.default.removeItem(atPath: dir.path)
-                print("Directory deleted successfully.")
-            } else {
-                print("Directory does not exist.")
+        guard !filename.isEmpty else { return }
+        queue.async {
+            self.deletedIDs.insert(filename)
+            let dir = self.directory(for: filename)
+            guard self.fileManager.fileExists(atPath: dir.path) else { return }
+            do {
+                try self.fileManager.removeItem(at: dir)
+            } catch {
             }
-        } catch {
-            print(error.localizedDescription)
         }
     }
-    
+
+    // MARK: Folders and files
+
+    /// Creates the artwork's folder. Saving creates it too, so calling this first is optional.
+    func createDirIfNeeded(for filename: String) {
+        do {
+            try fileManager.createDirectory(at: directory(for: filename), withIntermediateDirectories: true)
+        } catch {
+        }
+    }
+
+    /// The artwork's picture on disk, or `nil` if it hasn't been written yet.
+    func imageFileURL(for id: String) -> URL? {
+        let url = directory(for: id).appendingPathComponent(ArtworkFiles.image)
+        return fileManager.fileExists(atPath: url.path) ? url : nil
+    }
+
+    // MARK: Export
+
+    /// Writes `descriptions.txt` (a plain-text dump of every artwork) and returns its URL.
+    /// Used by Internal ▸ Share Descriptions.
+    func getDescriptionsFileURL() -> URL? {
+        queue.sync {
+            do {
+                let url = try generateDescriptionsOnQueue()
+                return fileManager.fileExists(atPath: url.path) ? url : nil
+            } catch {
+                return nil
+            }
+        }
+    }
+
+    func generateDescriptions() {
+        _ = getDescriptionsFileURL()
+    }
+
+    private func generateDescriptionsOnQueue() throws -> URL {
+        dispatchPrecondition(condition: .onQueue(queue))
+        let fileURL = rootDirectory.appendingPathComponent(descriptionsFile)
+        var entries = ""
+        for image in try loadAllOnQueue() {
+            guard let name = image.name, let dateTaken = image.dateTaken else { continue }
+            entries.append("""
+            Image ID: \(image.id)
+            Name: \(name)
+            Date Taken: \(exportDateFormatter.string(from: dateTaken))
+            Descriptive: \(image.descriptiveDescription)
+            Creative: \(image.creativeDescription)
+            ------------------------------
+
+            """)
+        }
+        try Data(entries.utf8).write(to: fileURL, options: .atomic)
+        return fileURL
+    }
+
+    // MARK: - Queue-confined implementation
+
+    private func directory(for id: String) -> URL {
+        id.isEmpty ? rootDirectory : rootDirectory.appendingPathComponent(id, isDirectory: true)
+    }
+
+    private func metadataURL(for id: String) -> URL {
+        directory(for: id).appendingPathComponent(ArtworkFiles.metadata)
+    }
+
+    private func loadAllOnQueue() throws -> [ImageDescription] {
+        dispatchPrecondition(condition: .onQueue(queue))
+
+        let folders: [URL]
+        do {
+            folders = try fileManager.contentsOfDirectory(
+                at: rootDirectory,
+                includingPropertiesForKeys: [.isDirectoryKey],
+                options: [.skipsHiddenFiles]
+            )
+        } catch let error as CocoaError where error.code == .fileReadNoSuchFile {
+            return []
+        } catch {
+            throw ArtworkStorageError.directoryUnreadable(rootDirectory, underlying: error)
+        }
+
+        var artworks: [ImageDescription] = []
+        for folder in folders where (try? folder.resourceValues(forKeys: [.isDirectoryKey]).isDirectory) == true {
+            let id = folder.lastPathComponent
+            do {
+                if let artwork = try loadOnQueue(id: id) {
+                    artworks.append(artwork)
+                }
+            } catch {
+            }
+        }
+        return artworks.sorted { ($0.dateTaken ?? .distantPast) > ($1.dateTaken ?? .distantPast) }
+    }
+
+    /// Loads one folder. Returns `nil` for folders that hold no artwork (for example a folder that
+    /// only has a recording). Migrates legacy files as described on the type.
+    private func loadOnQueue(id: String) throws -> ImageDescription? {
+        dispatchPrecondition(condition: .onQueue(queue))
+
+        let dir = directory(for: id)
+        let jsonURL = metadataURL(for: id)
+        let legacy = LegacyArtworkLayout(directory: dir)
+
+        let jsonDate = modificationDate(of: jsonURL)
+        let legacyDate = legacy.newestModificationDate(fileManager: fileManager)
+
+        var storedRecord: ArtworkRecord?
+        var storedRecordError: Error?
+        if jsonDate != nil {
+            do {
+                storedRecord = try readRecord(at: jsonURL)
+            } catch {
+                storedRecordError = error
+            }
+        }
+
+        // Legacy files win when they are newer than a readable JSON, or when there is no readable JSON.
+        let legacyIsSourceOfTruth: Bool = {
+            guard let legacyDate else { return false }
+            guard storedRecord != nil, let jsonDate else { return true }
+            return legacyDate > jsonDate
+        }()
+
+        let record: ArtworkRecord
+        if legacyIsSourceOfTruth {
+            guard let migrated = legacy.record(id: id, overlaying: storedRecord) else {
+                // Not enough data to build an artwork. Leave every file untouched.
+                throw storedRecordError ?? ArtworkStorageError.incompleteLegacyArtwork(id: id)
+            }
+            try migrate(id: id, to: migrated, legacy: legacy)
+            record = migrated
+        } else if let storedRecord {
+            record = storedRecord
+            // Older legacy files next to the JSON are leftovers from an interrupted migration.
+            if legacyDate != nil {
+                removeLegacyTextFiles(legacy, id: id)
+            }
+        } else if let storedRecordError {
+            throw storedRecordError
+        } else {
+            return nil
+        }
+
+        return try makeDescription(id: id, record: record)
+    }
+
+    private func makeDescription(id: String, record: ArtworkRecord) throws -> ImageDescription {
+        let imageURL = directory(for: id).appendingPathComponent(ArtworkFiles.image)
+        guard let image = UIImage(contentsOfFile: imageURL.path) else {
+            throw ArtworkStorageError.imageMissing(id: id)
+        }
+        let fallbackDate = modificationDate(of: imageURL) ?? Date()
+        return record.imageDescription(id: id, image: image, fallbackDate: fallbackDate)
+    }
+
+    private func migrate(id: String, to record: ArtworkRecord, legacy: LegacyArtworkLayout) throws {
+        let jsonURL = metadataURL(for: id)
+        try writeRecord(record, to: jsonURL)
+        // Verify before removing anything. Compare canonical encodings, because ISO 8601 dates
+        // drop fractional seconds.
+        guard let readBack = try? readRecord(at: jsonURL),
+              let expected = try? ArtworkRecord.encoder.encode(record),
+              (try? ArtworkRecord.encoder.encode(readBack)) == expected else {
+            throw ArtworkStorageError.migrationVerificationFailed(id: id)
+        }
+        removeLegacyTextFiles(legacy, id: id)
+    }
+
+    private func saveOnQueue(_ item: ImageDescription) throws {
+        dispatchPrecondition(condition: .onQueue(queue))
+        guard !deletedIDs.contains(item.id) else {
+            throw ArtworkStorageError.artworkWasDeleted(id: item.id)
+        }
+
+        let dir = directory(for: item.id)
+        try fileManager.createDirectory(at: dir, withIntermediateDirectories: true)
+
+        let imageURL = dir.appendingPathComponent(ArtworkFiles.image)
+        if !fileManager.fileExists(atPath: imageURL.path) {
+            guard let data = item.uiImage.jpegData(compressionQuality: 1.0) else {
+                throw ArtworkStorageError.imageEncodingFailed(id: item.id)
+            }
+            try data.write(to: imageURL, options: .atomic)
+        }
+
+        try writeRecord(ArtworkRecord(item), to: metadataURL(for: item.id))
+        // The JSON now holds the latest data, so any legacy text files are stale.
+        removeLegacyTextFiles(LegacyArtworkLayout(directory: dir), id: item.id)
+    }
+
+    private func readRecord(at url: URL) throws -> ArtworkRecord {
+        try ArtworkRecord.decoder.decode(ArtworkRecord.self, from: Data(contentsOf: url))
+    }
+
+    private func writeRecord(_ record: ArtworkRecord, to url: URL) throws {
+        let data = try ArtworkRecord.encoder.encode(record)
+        try data.write(to: url, options: .atomic)
+    }
+
+    private func removeLegacyTextFiles(_ legacy: LegacyArtworkLayout, id: String) {
+        for url in legacy.presentTextFiles(fileManager: fileManager) {
+            do {
+                try fileManager.removeItem(at: url)
+            } catch {
+                // Harmless: the files are older than the JSON, so the next load removes them.
+            }
+        }
+    }
+
+    private func modificationDate(of url: URL) -> Date? {
+        guard fileManager.fileExists(atPath: url.path) else { return nil }
+        return try? url.resourceValues(forKeys: [.contentModificationDateKey]).contentModificationDate
+    }
 }
