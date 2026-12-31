@@ -8,7 +8,7 @@
 import SwiftUI
 
 
-/// The saved artworks. Uses the enclosing `NavigationStack` (in `TabInterfaceView`) for its
+/// The saved artworks. Uses its own `NavigationStack` (in `TabInterfaceView`) for its
 /// large title, subtitle, and toolbar, so VoiceOver gets the system header and button semantics.
 struct LibraryView: View {
     
@@ -58,9 +58,8 @@ struct LibraryView: View {
                 ToolbarItemGroup(placement: .topBarTrailing) {
                     PhotoLibraryImportButton(onImport: { importedImage = $0 })
                     Button {
-                        withAnimation {
-                            selectedTab = 1
-                        }
+                        // The Library shrinks back into the camera's Library button.
+                        selectedTab = 1
                     } label: {
                         Label("Capture", systemImage: "camera")
                     }

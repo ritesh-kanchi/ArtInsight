@@ -7,12 +7,16 @@ import SwiftUI
 /// The live feed, edge to edge on the whole display (under the status bar,
 /// the home indicator, and iPhone Duo's rail), like the Camera app.
 ///
-/// The photo is the 3:4 capture frame: as wide as the screen, centred. The
+/// The photo is the 3:4 capture frame: as wide as the screen, centred. Each
 /// camera's frame is drawn so that the capture frame shows exactly the zoom
-/// people chose. Where the camera reaches past the capture frame (above and
-/// below it on a tall iPhone) the picture is real but gently dimmed, so
-/// sighted helpers can see what the photo will hold. Where it can't (0.5x on
-/// a tall iPhone) there are black bars.
+/// people chose, and the feed always fills the screen, so on a tall iPhone
+/// the screen shows a little more above and below than the photo holds.
+/// From 1x, where the phone can run two cameras, the main camera's feed
+/// (which takes the photo) is drawn over the ultra wide's, which fills the
+/// rest of the screen. With no wider lens to fill with (a phone without an
+/// ultra wide, or one camera on a telephoto), a heavily blurred copy of the
+/// feed fills the screen around it instead, so nothing outside the photo
+/// looks sharp, and there are no black bands.
 ///
 /// Decorative, so hidden from VoiceOver, which reads the camera's "Camera
 /// Viewfinder" element instead (it also takes the pinch to zoom).
@@ -25,17 +29,18 @@ struct ViewfinderView: View {
             let captureFrame = DataModel.captureFrameSize(in: screen)
             ZStack {
                 Color.black
-                if let image = model.stubFeed ?? model.viewfinderImage {
-                    image
-                        .resizable()
-                        // The camera's frame is 3:4, the shape of the capture frame.
-                        .scaledToFill()
-                        .frame(width: captureFrame.width, height: captureFrame.height)
-                        .scaleEffect(model.stubFrameZoom)
-                        .clipped()
-                        .scaleEffect(model.frameScale)
+                if let image = model.stubFeed ?? model.wideImage {
+                    let magnification = model.stubMagnification(atDeviceZoom: model.wideDeviceZoom)
+                    if !model.wideFeedFillsScreen {
+                        feed(image, in: captureFrame, magnifiedBy: magnification, scale: 1 / model.captureFill)
+                            .blur(radius: 40, opaque: true)
+                    }
+                    feed(image, in: captureFrame, magnifiedBy: magnification, scale: model.wideFrameScale)
                 }
-                OutsideCaptureFrameDimming(captureFrame: captureFrame)
+                if model.showsMainFeed, let image = model.stubFeed ?? model.mainImage {
+                    feed(image, in: captureFrame, magnifiedBy: model.stubMagnification(atDeviceZoom: model.mainDeviceZoom),
+                         scale: model.mainFrameScale)
+                }
                 Color.white.opacity(model.isFlashing ? 0.9 : 0)
             }
             .frame(width: screen.width, height: screen.height)
@@ -48,25 +53,16 @@ struct ViewfinderView: View {
         .allowsHitTesting(false)
         .accessibilityHidden(true)
     }
-}
 
-/// Dims the picture outside the capture frame, like the Camera app does
-/// outside a 3:4 photo.
-private struct OutsideCaptureFrameDimming: View {
-    let captureFrame: CGSize
-
-    var body: some View {
-        GeometryReader { geometry in
-            let bounds = CGRect(origin: .zero, size: geometry.size)
-            let frame = CGRect(x: bounds.midX - captureFrame.width / 2,
-                               y: bounds.midY - captureFrame.height / 2,
-                               width: captureFrame.width, height: captureFrame.height)
-            Path { path in
-                path.addRect(bounds)
-                path.addRect(frame)
-            }
-            .fill(.black.opacity(0.35), style: FillStyle(eoFill: true))
-        }
+    /// A camera's frame, 3:4 like the capture frame, drawn `scale` times its size.
+    private func feed(_ image: Image, in captureFrame: CGSize, magnifiedBy magnification: CGFloat, scale: CGFloat) -> some View {
+        image
+            .resizable()
+            .scaledToFill()
+            .frame(width: captureFrame.width, height: captureFrame.height)
+            .scaleEffect(magnification)
+            .clipped()
+            .scaleEffect(scale)
     }
 }
 

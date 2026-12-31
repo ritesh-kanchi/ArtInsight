@@ -23,60 +23,98 @@ struct TabInterfaceView: View {
     /// The camera and its live feed, shared by the camera's controls and
     /// the feed it draws.
     @StateObject private var cameraModel = DataModel()
+    
+    /// An artwork just described from a camera photo, opened in the Library.
+    @State private var newArtwork: ImageDescription?
+    /// Settings opened from the Library, which is presented over the camera.
+    @State private var isLibrarySettingsPresented = false
+    /// The Library grows out of the camera's Library button.
+    @Namespace private var libraryTransition
+    /// The camera's controls, removed while the Library covers them (see
+    /// `CameraContainerView.showsControls`).
+    @State private var showsCameraControls = true
 
     /// - Parameter initialTab: 0 for the Library, 1 for the camera (the default).
     init(initialTab: Int = 1) {
         _selectedTab = State(initialValue: initialTab)
     }
+    
+    private var isLibraryPresented: Binding<Bool> {
+        Binding(get: { selectedTab == 0 }, set: { $0 ? (selectedTab = 0) : closeLibrary() })
+    }
+    
+    /// The Library's view of the selected screen: its Capture button closes it.
+    private var librarySelectedTab: Binding<Int> {
+        Binding(get: { selectedTab }, set: { $0 == 1 ? closeLibrary() : (selectedTab = $0) })
+    }
+    
+    /// Brings the camera's controls back, then closes the Library, so it
+    /// has the Library button to shrink into.
+    private func closeLibrary() {
+        showsCameraControls = true
+        Task {
+            try? await Task.sleep(for: .milliseconds(50))
+            selectedTab = 1
+        }
+    }
 
     var body: some View {
         NavigationStack {
-            // No swiping between the screens: a swipe while aiming at artwork
-            // could leave the camera by accident. The camera's Library button
-            // and the Library's Capture button switch screens.
             ZStack {
                 // The live feed, edge to edge, under iPhone Duo's rail too.
-                // It keeps running under the Library.
                 ViewfinderView(model: cameraModel)
-                // Always there, so the screens the camera opens (photo
-                // analysis, the new artwork) stay open while the Library
-                // shows; it draws its controls only while the camera shows.
                 // Dark in both appearances, like the system Camera app.
-                CameraContainerView(selectedTab: $selectedTab, artworks: $artworks, model: cameraModel)
+                CameraContainerView(selectedTab: $selectedTab, artworks: $artworks, model: cameraModel,
+                                    showNewArtwork: showNewArtwork, showsControls: showsCameraControls)
+                    .environment(\.controlRotation, cameraModel.controlRotation)
                     .foregroundStyle(.white)
                     .environment(\.colorScheme, .dark)
-                if selectedTab == 0 {
-                    // The Library supplies its own title and toolbar to this stack,
-                    // and covers the camera, bars and all.
-                    LibraryView(selectedTab: $selectedTab, artworks: $artworks)
-                        .background(Color(.systemBackground))
-                        .transition(reduceMotion ? .opacity : .move(edge: .leading))
-                }
             }
-            // The camera's title, set out here: the camera stays under the
-            // Library, and a title set on it would hide the Library's own.
             .navigationTitleOffRail("Capture")
             // Light status bar and rail text over the camera in both appearances.
-            .toolbarColorScheme(selectedTab == 1 ? .dark : nil, for: .navigationBar)
-            // The bar belongs to the Library. The camera draws its own
-            // floating controls and stays full-bleed, except on iPhone Duo's
-            // rail, where its toolbar items live in the bar.
-            .toolbar(selectedTab == 0 || usesToolbarRail ? .visible : .hidden, for: .navigationBar)
-            .navigationDestination(item: $routedArtwork) { artwork in
-                ArtworkDetailView(imageDescription: artwork, showSave: false)
+            .toolbarColorScheme(.dark, for: .navigationBar)
+            // The camera draws its own floating controls and stays
+            // full-bleed, except on iPhone Duo's rail, where its toolbar
+            // items live in the bar.
+            .toolbar(usesToolbarRail ? .visible : .hidden, for: .navigationBar)
+        }
+        .environment(\.libraryTransition, libraryTransition)
+        // The Library grows out of the camera's Library button and shrinks
+        // back into it, like Photos from the Camera app's thumbnail, with
+        // its title, toolbar and status bar. A crossfade with Reduce Motion.
+        // No swiping between the screens: a swipe while aiming at artwork
+        // could leave the camera by accident. The camera's Library button
+        // and the Library's Capture button switch screens.
+        .fullScreenCover(isPresented: isLibraryPresented) {
+            NavigationStack {
+                LibraryView(selectedTab: librarySelectedTab, artworks: $artworks)
+                    .navigationDestination(item: $routedArtwork) { artwork in
+                        ArtworkDetailView(imageDescription: artwork, showSave: false)
+                    }
+                    .navigationDestination(item: $newArtwork) { artwork in
+                        ArtworkDetailView(imageDescription: artwork, showSave: true)
+                    }
             }
-            .onChange(of: selectedTab) {
-                // Opening the Library moves VoiceOver to the top of the screen
-                // (its title), as opening the camera does. The Library can't
-                // post this itself: it is created as it opens.
-                if selectedTab == 0 {
-                    AccessibilityNotification.ScreenChanged(nil).post()
-                }
+            .environment(\.showSettings, { isLibrarySettingsPresented = true })
+            .sheet(isPresented: $isLibrarySettingsPresented) {
+                SettingsView()
             }
+            .interactiveDismissDisabled()
+            .navigationTransition(reduceMotion
+                ? AnyNavigationTransition(.crossFade)
+                : AnyNavigationTransition(.zoom(sourceID: LibraryButton.transitionID, in: libraryTransition)))
         }
         .environment(\.showSettings, { isSettingsPresented = true })
         .sheet(isPresented: $isSettingsPresented) {
             SettingsView()
+        }
+        .onChange(of: selectedTab) {
+            // Once the Library has grown over the camera's controls.
+            guard selectedTab == 0 else { return }
+            Task {
+                try? await Task.sleep(for: .milliseconds(700))
+                if selectedTab == 0 { showsCameraControls = false }
+            }
         }
         .task {
             // Load (and migrate) the library off the main thread instead of blocking launch.
@@ -99,12 +137,13 @@ struct TabInterfaceView: View {
         let hadOpenContent = !isInitial
         if hadOpenContent {
             routedArtwork = nil
+            newArtwork = nil
             router.returnToRoot()
         }
 
         switch destination {
         case .camera:
-            selectedTab = 1
+            closeLibrary()
             announceScreenChange()
         case .library:
             selectedTab = 0
@@ -122,6 +161,16 @@ struct TabInterfaceView: View {
         }
     }
 
+    /// Opens a newly described artwork: the Library grows out of the Library
+    /// button, then the artwork slides in over it.
+    private func showNewArtwork(_ artwork: ImageDescription) {
+        selectedTab = 0
+        Task {
+            try? await Task.sleep(for: .milliseconds(500))
+            newArtwork = artwork
+        }
+    }
+
     private func reloadArtworks() async {
         if let loaded = try? await ImageManager.shared.loadAllArtworks() {
             artworks = loaded
@@ -135,6 +184,11 @@ struct TabInterfaceView: View {
             UIAccessibility.post(notification: .screenChanged, argument: nil)
         }
     }
+}
+
+extension EnvironmentValues {
+    /// Where the Library's zoom transition is defined (see `LibraryButton`).
+    @Entry var libraryTransition: Namespace.ID?
 }
 
 #Preview("Camera") {
