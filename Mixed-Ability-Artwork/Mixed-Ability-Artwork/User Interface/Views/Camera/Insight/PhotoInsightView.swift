@@ -50,8 +50,7 @@ struct PhotoInsightView: View {
                 Rectangle()
                     .fill(.ultraThinMaterial)
                     .colorScheme(.dark)
-                    .frame(width: UIScreen.main.bounds.width, height: UIScreen.main.bounds.height)
-                    .edgesIgnoringSafeArea(.all)
+                    .ignoresSafeArea()
                     .transition(.opacity)
             }
             toolbar
@@ -91,7 +90,9 @@ struct PhotoInsightView: View {
             .frame(maxWidth: .infinity)
             .padding(.horizontal)
             .padding(.top, 70)
-            .edgesIgnoringSafeArea(.all)
+            // Top only, so the pill centers in the safe area with Cancel rather
+            // than under iPhone Duo's trailing system-controls inset.
+            .ignoresSafeArea(edges: .top)
             
             if(newImageDescription != nil) {
                 Spacer()
@@ -100,8 +101,8 @@ struct PhotoInsightView: View {
                     .fontWeight(.semibold)
                     .transition(.opacity)
                     .multilineTextAlignment(.center)
-                    .frame(width: UIScreen.main.bounds.width-40)
-                    .fixedSize(horizontal: true, vertical: false)
+                    .padding(.horizontal, 20)
+                    .frame(maxWidth: .infinity)
                     .accessibilitySortPriority(5)
                     .padding(.top, -160)
                 Spacer()
@@ -130,8 +131,10 @@ struct PhotoInsightView: View {
             .frame(maxWidth: .infinity)
             .padding(.horizontal)
             .padding(.bottom, 50)
+            // Pad from the display's bottom edge, but keep horizontal insets.
+            .ignoresSafeArea(edges: .bottom)
         }
-        
+
     }
     
     

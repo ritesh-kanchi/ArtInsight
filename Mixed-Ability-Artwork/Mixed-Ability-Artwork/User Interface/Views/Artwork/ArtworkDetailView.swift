@@ -47,24 +47,30 @@ struct ArtworkDetailView: View {
     }
     
     var body: some View {
-        VStack {
-            ArtworkNavbar(imageDescription: $imageDescription, name: $name, isAlertPresented: $isAlertPresented, regenError: $regenError, sheetPresent: $sheetPresent, currentDescriptive: $currentDescriptive, currentCreative: $currentCreative, descriptionTab: $descriptionTab, regenerating: $regenerating, usingRecording: $usingRecording, openEditView: $openEditView, toDelete: $toDelete, author: $author, date: $date)
-                .toolbarColorScheme(.dark)
-            ArtworkImage(regenerating: $regenerating, image: imageDescription.image)
-                .sheet(isPresented: $sheetPresent) {
-                    ArtworkBottomSheet(isAlertPresented: $isAlertPresented, regenError: $regenError, imageDescription: $imageDescription, name: $name, currentDescriptive: $currentDescriptive, currentCreative: $currentCreative, descriptionTab: $descriptionTab, regenerating: $regenerating, usingRecording: $usingRecording, toDelete: $toDelete)
-                        .onDisappear {
-                            if !openEditView {
-                                sheetPresent = true
+        GeometryReader { proxy in
+            VStack {
+                ArtworkNavbar(imageDescription: $imageDescription, name: $name, isAlertPresented: $isAlertPresented, regenError: $regenError, sheetPresent: $sheetPresent, currentDescriptive: $currentDescriptive, currentCreative: $currentCreative, descriptionTab: $descriptionTab, regenerating: $regenerating, usingRecording: $usingRecording, openEditView: $openEditView, toDelete: $toDelete, author: $author, date: $date)
+                    .toolbarColorScheme(.dark)
+                ArtworkImage(regenerating: $regenerating, image: imageDescription.image)
+                    .layoutPriority(1)
+                    .sheet(isPresented: $sheetPresent) {
+                        ArtworkBottomSheet(isAlertPresented: $isAlertPresented, regenError: $regenError, imageDescription: $imageDescription, name: $name, currentDescriptive: $currentDescriptive, currentCreative: $currentCreative, descriptionTab: $descriptionTab, regenerating: $regenerating, usingRecording: $usingRecording, toDelete: $toDelete)
+                            .onDisappear {
+                                if !openEditView {
+                                    sheetPresent = true
+                                }
+                                if toDelete{
+                                    dismiss()
+                                }
                             }
-                            if toDelete{
-                                dismiss()
-                            }
-                        }
-                        .disabled(regenerating)
-                    //                .onDisappear { dismiss() }
-                }
-            Spacer()
+                            .disabled(regenerating)
+                        //                .onDisappear { dismiss() }
+                    }
+                Spacer()
+            }
+            // On a partially open iPhone Duo, keep the artwork above the fold
+            // instead of letting the hinge cut through it. The sheet adapts itself.
+            .frame(maxHeight: foldTop(in: proxy))
         }
         .onAppear(perform: {
             sheetPresent = true
@@ -130,6 +136,17 @@ struct ArtworkDetailView: View {
                 .zIndex(2)
             }
         })
+    }
+
+    /// The top of an active horizontal fold, or `nil` when the display is flat.
+    /// The app is portrait-only, and a folded iPhone Duo in portrait divides
+    /// top from bottom, so only horizontal divisions matter here.
+    private func foldTop(in proxy: GeometryProxy) -> CGFloat? {
+        // Reserved regions arrived in iOS 27.1. Earlier systems have no fold.
+        guard #available(iOS 27.1, *) else { return nil }
+        return proxy.reservedRegions(kind: .division)
+            .first { $0.frame.width > $0.frame.height }
+            .map(\.frame.minY)
     }
 }
 

@@ -29,7 +29,10 @@ struct TabInterfaceView: View {
                     .navigationTitle("Capture")
             }
             .tabViewStyle(.page(indexDisplayMode: .never))
-            .ignoresSafeArea(.all)
+            // Vertical only. iPhone Duo's outer display puts system controls in a
+            // trailing inset, and a paging TabView that ignores horizontal insets
+            // shifts its pages, clipping the library's leading edge.
+            .ignoresSafeArea(.all, edges: .vertical)
             .background(.black)
             .foregroundStyle(.white)
             .navigationBarHidden(true)

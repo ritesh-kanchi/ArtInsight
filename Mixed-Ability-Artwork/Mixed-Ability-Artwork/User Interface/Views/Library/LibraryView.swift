@@ -39,8 +39,24 @@ struct LibraryView: View {
 }
 
 #Preview {
-    TabInterfaceView()
-        .environment(\.colorScheme, .dark)
+    // Mirrors TabInterfaceView's container, without the camera tab.
+    NavigationStack {
+        TabView {
+            // ArtworkListItem builds ArtworkDetailView eagerly, which unwraps `author`.
+            LibraryView(selectedTab: .constant(0), artworks: .constant(samples.map { sample in
+                var artwork = sample
+                artwork.author = "Artist"
+                return artwork
+            }))
+            .navigationBarHidden(true)
+        }
+        .tabViewStyle(.page(indexDisplayMode: .never))
+        .ignoresSafeArea(.all, edges: .vertical)
+        .background(.black)
+        .foregroundStyle(.white)
+        .navigationBarHidden(true)
+    }
+    .environment(\.colorScheme, .dark)
 }
 
 
