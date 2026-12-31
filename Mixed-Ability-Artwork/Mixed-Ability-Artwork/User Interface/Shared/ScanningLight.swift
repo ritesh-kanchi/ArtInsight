@@ -72,15 +72,23 @@ private struct ScanningLightLayer: ViewModifier, Animatable {
                         .float(time),
                         .float(period),
                         .float(intensity),
-                        .float(motion)
+                        .float(motion),
+                        .float(Self.hdr)
                     ),
                     // Widest reach: the lens bend (about 3 pt) and the contour taps.
                     maxSampleOffset: CGSize(width: 2, height: 6),
                     isEnabled: isVisible
                 )
             }
+            // An extended-range buffer, so the light can go brighter than white on
+            // HDR displays instead of clipping. Only while the light is showing.
+            .drawingGroup(opaque: false, colorMode: isVisible ? .extendedLinear : .nonLinear)
+            .allowedDynamicRange(isVisible ? .high : nil)
         }
     }
+
+    /// How far past SDR white the scan line reaches, as a linear multiple of white.
+    nonisolated static let hdr: Float = 0.35
 }
 
 #Preview {
@@ -122,8 +130,10 @@ private func frame(time: Double, period: Double, motion: Double) -> some View {
         .aspectRatio(contentMode: .fit)
         .visualEffect { view, proxy in
             view.layerEffect(
-                ShaderLibrary.scanningLight(.float2(proxy.size), .float(time), .float(period), .float(1), .float(motion)),
+                ShaderLibrary.scanningLight(.float2(proxy.size), .float(time), .float(period), .float(1), .float(motion), .float(ScanningLightLayer.hdr)),
                 maxSampleOffset: CGSize(width: 2, height: 6)
             )
         }
+        .drawingGroup(opaque: false, colorMode: .extendedLinear)
+        .allowedDynamicRange(.high)
 }
