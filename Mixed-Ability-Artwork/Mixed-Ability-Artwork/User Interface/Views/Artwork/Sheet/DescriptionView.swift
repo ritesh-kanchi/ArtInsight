@@ -15,7 +15,6 @@ struct DescriptionView: View {
     @Binding var currentCreative: String
         
     let pasteboard = UIPasteboard.general
-    let instanceID = LogManager.installID
     
     init(imageDescription: Binding<ImageDescription>, descriptionTab: Binding<Int>, regenerating: Binding<Bool>, currentDescriptive: Binding<String>, currentCreative: Binding<String>) {
         _imageDescription = imageDescription
@@ -34,7 +33,6 @@ struct DescriptionView: View {
             .pickerStyle(SegmentedPickerStyle())
             .onChange(of: descriptionTab, {
                 imageDescription.lastTab = descriptionTab
-                LogManager.shared.save(item: LogItem(name: "descriptionTabChanged", parameters: ["description_kind": descriptionTab == 0 ? "Descriptive" : "Creative", "artwork_title" : imageDescription.name  ?? "N/A","user_id": instanceID]))
                 ImageManager.shared.save(item: imageDescription)
             })
             Text(descriptionTab == 0 ? currentDescriptive : currentCreative)

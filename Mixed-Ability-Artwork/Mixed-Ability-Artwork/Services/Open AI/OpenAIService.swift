@@ -26,7 +26,6 @@ class OpenAIService {
     // MARK: Image Description
     
     func describe(uiImage: UIImage, completion: @escaping Completion) {
-        print("OpenAI! Uploading image...")
         
         guard let upload = Request.upload(uiImage: uiImage) else {
             completion(.failure(.uploadFailed))
@@ -44,7 +43,6 @@ class OpenAIService {
     }
     
     private func describe(imageId: String, completion: @escaping Completion) {
-        print("OpenAI! Describing image...")
         
         guard let describe = Request.describe(imageId: imageId) else {
             completion(.failure(.describeFailed))
@@ -70,7 +68,6 @@ class OpenAIService {
     }
     
     private func poll(threadId: String, runId: String, interval: TimeInterval, deadline: Date, completion: @escaping Completion) {
-        print("OpenAI! Polling for response...")
         
         guard let poll = Request.poll(threadId: threadId, runId: runId) else {
             completion(.failure(.pollFailed))
@@ -100,7 +97,6 @@ class OpenAIService {
     }
     
     private func newPoll(threadId: String, runId: String, interval: TimeInterval, deadline: Date, completion: @escaping Completion) {
-        print("OpenAI! Polling for response...")
         
         guard let poll = Request.poll(threadId: threadId, runId: runId) else {
             completion(.failure(.pollFailed))
@@ -131,7 +127,6 @@ class OpenAIService {
     
     
     func messages(threadId: String, completion: @escaping Completion) {
-        print("OpenAI! Getting response message...")
         
         guard let messages = Request.messages(threadId: threadId) else {
             completion(.failure(.pollFailed))
@@ -164,7 +159,6 @@ class OpenAIService {
     }
     
     func createThread(completion: @escaping Completion) {
-        print("OpenAI! Creating thread...")
         
         guard let thread = Request.createThread() else {
             completion(.failure(.threadFailed))
@@ -178,14 +172,12 @@ class OpenAIService {
                 
                 completion(.success(decoded.id))
             } catch {
-                print(String(describing: error)) // <- ✅ Use this for debuging!
             }
         }.resume()
     }
     
     
     func addMessageToThread(threadId: String, message: String, imageId:String = "", completion: @escaping Completion) {
-        print("OpenAI! Adding \"\(message)\" to message thread...")
         
         guard let update = Request.addMessageToThread(threadId: threadId, message: message, imageId: imageId) else {
             completion(.failure(.describeFailed))
@@ -203,7 +195,6 @@ class OpenAIService {
     }
     
     func runThread(threadId: String, completion: @escaping Completion) {
-        print("OpenAI! Running thread \(threadId)...")
         
         guard let thread = Request.runThread(threadId: threadId) else {
             completion(.failure(.threadFailed))
@@ -221,7 +212,6 @@ class OpenAIService {
     }
     
     func uploadImage(uiImage: UIImage, completion: @escaping Completion) {
-        print("OpenAI! Uploading image...")
         
         guard let upload = Request.upload(uiImage: uiImage) else {
             completion(.failure(.uploadFailed))
@@ -243,21 +233,16 @@ class OpenAIService {
     
     func tryDecode<T>(_ type: T.Type, from data: Data?, error: Error?) -> T? where T: Decodable {
         if let error = error {
-            print("Error! Request failed with error [\(error.localizedDescription)]")
-            LogManager.shared.save(item: LogItem(name: "openAIServiceDecodeRequestError", parameters: ["error" : error.localizedDescription]));
             return nil
         }
         
         guard let data = data else {
-            print("Error! Data is undefined")
             return nil
         }
         
         do {
             return try decoder.decode(type, from: data)
         } catch {
-            print("Error! Failed to decode data [\(error.localizedDescription)]")
-            LogManager.shared.save(item: LogItem(name: "openAIServiceDecodeDataError", parameters: ["error" : error.localizedDescription]));
             return nil
         }
     }

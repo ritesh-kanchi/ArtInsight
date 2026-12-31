@@ -9,7 +9,6 @@ import SwiftUI
 
 var audioRecorder = AudioRecorder()
 var audioPlayer = AudioPlayer()
-let instanceID = LogManager.installID
 
 struct RecordingView: View {
     
@@ -45,7 +44,6 @@ struct RecordingView: View {
                                 //loadingNewDescription = true
                                 regenerating = true
                                 sheetTab = 0
-                                LogManager.shared.save(item: LogItem(name: "audioRecordingUpdateRequested", parameters: ["audio_transcription_update": "Requested", "user_id": instanceID]))
                                 incorporateRecording()
                                 usingRecording = true
                             }
@@ -68,7 +66,6 @@ struct RecordingView: View {
     
     private func incorporateRecording() {
         let transcript = audioRecorder.transcription
-        LogManager.shared.save(item: LogItem(name: "addTranscriptionMessage", parameters: ["transcription": transcript, "user_id": instanceID]))
         Task {
             do {
                 let insight = try await ArtworkAI.current.incorporate(transcript: transcript, into: imageDescription)
@@ -76,8 +73,6 @@ struct RecordingView: View {
             } catch {
                 regenError = true
                 isAlertPresented = true
-                print("Failed to update artwork content from recording: \(error.localizedDescription)")
-                LogManager.shared.save(item: LogItem(name: "recordingUpdateError", parameters: ["error": error.localizedDescription]))
             }
         }
     }
@@ -91,12 +86,10 @@ struct RecordingView: View {
             currentDescriptive = insight.descriptiveDescription
             currentCreative = insight.creativeDescription
             
-            LogManager.shared.save(item: LogItem(name: "artworkUpdatedAudio", parameters: ["descriptive": currentDescriptive, "creative": currentCreative, "title": name]))
             
             usingRecording = false
             regenerating = false
             
-            LogManager.shared.save(item: LogItem(name: "audioRecordingUpdateSuccessful", parameters: ["audio_transcription_update": "Successful", "user_id": instanceID]))
         }
     }
 }
@@ -222,7 +215,6 @@ struct RecorderWidget: View {
                             audioPlayer.stopAudio()
                         }
                         currentState = .initial
-                        print("Current state: \(currentState)")
                         accessibilityLabel = "Start recording"
                     }
                 }) {
@@ -260,11 +252,8 @@ struct RecorderWidget: View {
             do {
                 try FileManager.default.removeItem(atPath: filePath)
             } catch {
-                print("Error deleting recording file: \(error.localizedDescription)")
-                LogManager.shared.save(item: LogItem(name: "deleteRecordingError", parameters: ["error" : error.localizedDescription]));
             }
         } else {
-            print("Recording file does not exist.")
         }
     }
     
@@ -357,7 +346,6 @@ struct RecorderWidget: View {
                 accessibilityLabel = "Play recording"
                 audioRecorder.stopRecording()
                 audioRecorder.transcribeAudio(url: recordingURL)
-                LogManager.shared.save(item: LogItem(name: "createdRecording", parameters: ["audio_recording": "created", "user_id": instanceID]))
             case .existing:
                 currentState = .playing
                 accessibilityLabel = "Stop playback"

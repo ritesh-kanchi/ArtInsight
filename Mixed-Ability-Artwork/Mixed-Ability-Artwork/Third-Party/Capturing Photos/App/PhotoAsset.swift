@@ -3,7 +3,6 @@ See the License.txt file for this sample’s licensing information.
 */
 
 import Photos
-import os.log
 
 struct PhotoAsset: Identifiable {
     var id: String { identifier }
@@ -46,7 +45,6 @@ struct PhotoAsset: Identifiable {
                     request.isFavorite = isFavorite
                 }
             } catch (let error) {
-                logger.error("Failed to change isFavorite: \(error.localizedDescription)")
             }
         }
     }
@@ -57,9 +55,7 @@ struct PhotoAsset: Identifiable {
             try await PHPhotoLibrary.shared().performChanges {
                 PHAssetChangeRequest.deleteAssets([phAsset] as NSArray)
             }
-            logger.debug("PhotoAsset asset deleted: \(index ?? -1)")
         } catch (let error) {
-            logger.error("Failed to delete photo: \(error.localizedDescription)")
         }
     }
 }
@@ -80,5 +76,4 @@ extension PHObject: Identifiable {
     public var id: String { localIdentifier }
 }
 
-fileprivate let logger = Logger(subsystem: "com.apple.swiftplaygroundscontent.capturingphotos", category: "PhotoAsset")
 

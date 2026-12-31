@@ -16,6 +16,8 @@ struct CameraContainerView: View {
     @Binding var artworks: [ImageDescription]
     
     @AccessibilityFocusState private var isHeaderFocused: Bool
+    @State private var isSettingsPresented = false
+    @Environment(\.systemColorScheme) private var systemColorScheme
     
     /// iPhone Duo's outer display: screen controls belong on the system rail.
     @Environment(\.usesToolbarRail) private var usesToolbarRail
@@ -37,16 +39,18 @@ struct CameraContainerView: View {
                     .accessibilityFocused($isHeaderFocused)
                 Spacer()
                 if !usesToolbarRail {
-                NavigationLink(destination: InternalView()) {
-                    Image(systemName: "gear")
+                Button {
+                    isSettingsPresented = true
+                } label: {
+                    Image(systemName: "gearshape")
                         .font(.title3)
                         .fontWeight(.semibold)
-                        .foregroundStyle(.yellow)
                         .frame(width: 44, height: 44)
+                        .contentShape([.interaction, .accessibility], .circle)
                         .glassEffect(.regular.interactive(), in: .circle)
                 }
                 .buttonStyle(.plain)
-                .accessibilityLabel("Development")
+                .accessibilityLabel("Settings")
                 }
             }
             .padding(.horizontal)
@@ -67,16 +71,21 @@ struct CameraContainerView: View {
         .toolbar {
             if usesToolbarRail {
                 ToolbarItem(placement: .topBarTrailing) {
-                    NavigationLink(destination: InternalView()) {
-                        Label("Development", systemImage: "gear")
+                    Button("Settings", systemImage: "gearshape") {
+                        isSettingsPresented = true
                     }
-                    .tint(.yellow)
                 }
             }
         }
         // Always dark, like the Camera app, whatever the system appearance:
         // glass over a live feed reads best as dark glass.
         .environment(\.colorScheme, .dark)
+        .sheet(isPresented: $isSettingsPresented) {
+            SettingsView()
+                // Settings follow the system appearance, not the camera's dark one.
+                .environment(\.colorScheme, systemColorScheme)
+                .presentationDetents([.medium, .large])
+        }
         .fullScreenCover(item: $uiImage) { uiImage in
             PhotoInsightView(uiImage: uiImage) { imageDescription in
                 self.uiImage = nil
@@ -125,4 +134,7 @@ struct CameraContainerView: View {
     TabInterfaceView()
 }
 
-
+extension EnvironmentValues {
+    /// The system appearance, kept for screens presented from the always-dark camera.
+    @Entry var systemColorScheme: ColorScheme = .light
+}

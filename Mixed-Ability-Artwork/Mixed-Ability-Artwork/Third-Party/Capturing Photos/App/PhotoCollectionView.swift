@@ -3,7 +3,6 @@ See the License.txt file for this sample’s licensing information.
 */
 
 import SwiftUI
-import os.log
 
 struct PhotoCollectionView: View {
     @ObservedObject var photoCollection : PhotoCollection

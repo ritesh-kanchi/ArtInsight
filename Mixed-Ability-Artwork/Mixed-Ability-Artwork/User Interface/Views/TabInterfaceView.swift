@@ -17,6 +17,7 @@ struct TabInterfaceView: View {
     private let router = AppRouter.shared
 
     @Environment(\.usesToolbarRail) private var usesToolbarRail
+    @Environment(\.colorScheme) private var colorScheme
 
     /// - Parameter initialTab: 0 for the Library, 1 for the camera (the default).
     init(initialTab: Int = 1) {
@@ -24,6 +25,7 @@ struct TabInterfaceView: View {
     }
 
     var body: some View {
+        GeometryReader { window in
         NavigationStack {
             TabView(selection: $selectedTab) {
                 // The Library supplies its own title and toolbar to this stack.
@@ -33,6 +35,14 @@ struct TabInterfaceView: View {
                 CameraContainerView(selectedTab: $selectedTab, artworks: $artworks)
                     // Each page is hosted separately, so the camera can only
                     // run edge to edge if the page itself ignores safe areas.
+                    // A paging TabView lays its pages out inside the safe area
+                    // whatever they ask for, so reach past it into the status bar
+                    // and home indicator areas to run the feed edge to edge, and
+                    // hand the camera's controls those insets back.
+                    .safeAreaPadding(.top, window.safeAreaInsets.top)
+                    .safeAreaPadding(.bottom, window.safeAreaInsets.bottom)
+                    .padding(.top, -window.safeAreaInsets.top)
+                    .padding(.bottom, -window.safeAreaInsets.bottom)
                     .ignoresSafeArea()
                     .background(.black)
                     .foregroundStyle(.white)
@@ -45,6 +55,14 @@ struct TabInterfaceView: View {
             // trailing inset, and a paging TabView that ignores horizontal insets
             // shifts its pages, clipping the library's leading edge.
             .ignoresSafeArea(.all, edges: .vertical)
+            // Fills the status bar, home indicator, and Duo rail areas behind the
+            // pages: black behind the camera, the system background behind the Library.
+            .background {
+                (selectedTab == 1 ? Color.black : Color(.systemBackground))
+                    .ignoresSafeArea()
+            }
+            // Light status bar and rail text over the camera in both appearances.
+            .toolbarColorScheme(selectedTab == 1 ? .dark : nil, for: .navigationBar)
             // The bar belongs to the Library. The camera page draws its own
             // floating controls and stays full-bleed, except on iPhone Duo's
             // rail, where its toolbar items live in the bar.
@@ -53,6 +71,8 @@ struct TabInterfaceView: View {
                 ArtworkDetailView(imageDescription: artwork, showSave: false)
             }
         }
+        }
+        .environment(\.systemColorScheme, colorScheme)
         .task {
             // Load (and migrate) the library off the main thread instead of blocking launch.
             if let loaded = try? await ImageManager.shared.loadAllArtworks() {

@@ -60,7 +60,6 @@ struct ArtworkGridItem: View {
 
     var imageDescription: ImageDescription
 
-    let instanceID = LogManager.installID
 
     private var name: String {
         (imageDescription.name ?? "").replacingOccurrences(of: "-", with: " ")
@@ -107,46 +106,11 @@ struct ArtworkGridItem: View {
         .simultaneousGesture(TapGesture().onEnded {
             let formatter = DateFormatter()
             formatter.dateFormat = "yyyy-MM-dd"
-            LogManager.shared.save(item: LogItem(name: "previousArtworkOpened", parameters: ["name": imageDescription.name ?? "none", "date": formatter.string(from: imageDescription.dateTaken ?? Date()), "layout": "grid", "user_id": instanceID]))
         })
     }
 }
 
 /// Library settings, presented as a sheet from the Library toolbar.
-struct LibrarySettingsView: View {
-
-    @Environment(\.dismiss) private var dismiss
-    @AppStorage(LibraryLayout.storageKey) private var layout: LibraryLayout = .list
-
-    var body: some View {
-        NavigationStack {
-            Form {
-                Section {
-                    Picker("Layout", selection: $layout) {
-                        ForEach(LibraryLayout.allCases) { option in
-                            Label(option.title, systemImage: option.systemImage)
-                                .tag(option)
-                        }
-                    }
-                    .pickerStyle(.inline)
-                    .labelsHidden()
-                } header: {
-                    Text("Library Layout")
-                } footer: {
-                    Text("List shows each artwork's title, artist, and date. Grid shows larger pictures.")
-                }
-            }
-            .navigationTitle("Settings")
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .confirmationAction) {
-                    Button("Done") { dismiss() }
-                }
-            }
-        }
-    }
-}
-
 #Preview("Grid") {
     NavigationStack {
         ArtworkGrid(artworks: .constant(samples.map { sample in
@@ -156,8 +120,4 @@ struct LibrarySettingsView: View {
         }))
         .navigationTitle("Library")
     }
-}
-
-#Preview("Settings") {
-    LibrarySettingsView()
 }

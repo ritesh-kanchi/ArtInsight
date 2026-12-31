@@ -125,7 +125,6 @@ enum ArtworkIndex {
             try await index.deleteAppEntities(ofType: ArtworkEntity.self)
             try await index.indexAppEntities(ArtworkQuery.allArtworks())
         } catch {
-            print("Failed to index artworks in Spotlight: \(error)")
         }
     }
 }

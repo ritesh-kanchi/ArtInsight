@@ -4,7 +4,6 @@ See the License.txt file for this sample’s licensing information.
 
 import AVFoundation
 import SwiftUI
-import os.log
 
 final class DataModel: ObservableObject {
     let camera = Camera()
@@ -69,9 +68,7 @@ final class DataModel: ObservableObject {
         Task {
             do {
                 try await photoCollection.addImage(imageData)
-                logger.debug("Added image data to photo collection.")
             } catch let error {
-                logger.error("Failed to add image to photo collection: \(error.localizedDescription)")
             }
         }
     }
@@ -81,7 +78,6 @@ final class DataModel: ObservableObject {
         
         let authorized = await PhotoLibrary.checkAuthorization()
         guard authorized else {
-            logger.error("Photo library access was not authorized.")
             return
         }
         
@@ -90,7 +86,6 @@ final class DataModel: ObservableObject {
                 try await self.photoCollection.load()
                 await self.loadThumbnail()
             } catch let error {
-                logger.error("Failed to load photo collection: \(error.localizedDescription)")
             }
             self.isPhotosLoaded = true
         }
@@ -139,4 +134,3 @@ fileprivate extension Image.Orientation {
     }
 }
 
-fileprivate let logger = Logger(subsystem: "com.apple.swiftplaygroundscontent.capturingphotos", category: "DataModel")

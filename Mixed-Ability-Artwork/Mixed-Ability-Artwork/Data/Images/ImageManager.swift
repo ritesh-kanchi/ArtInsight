@@ -7,7 +7,6 @@
 
 import Foundation
 import UIKit
-import os
 
 /// Stores artworks on disk. See `ArtworkStorage.swift` for the file formats.
 ///
@@ -43,7 +42,6 @@ final class ImageManager: @unchecked Sendable {
     /// Ids deleted during this session, so a late save can't bring an artwork back.
     private var deletedIDs = Set<String>()
 
-    private let logger = Logger(subsystem: Bundle.main.bundleIdentifier ?? "ArtInsight", category: "ArtworkStorage")
 
     private let exportDateFormatter: DateFormatter = {
         let formatter = DateFormatter()
@@ -93,7 +91,6 @@ final class ImageManager: @unchecked Sendable {
             do {
                 return try loadAllOnQueue()
             } catch {
-                logger.error("Couldn't list artworks: \(error.localizedDescription, privacy: .public)")
                 return []
             }
         }
@@ -105,7 +102,6 @@ final class ImageManager: @unchecked Sendable {
             do {
                 return try loadOnQueue(id: fileName)
             } catch {
-                logger.error("Couldn't load artwork \(fileName, privacy: .public): \(error.localizedDescription, privacy: .public)")
                 return nil
             }
         }
@@ -129,7 +125,6 @@ final class ImageManager: @unchecked Sendable {
             do {
                 try self.saveOnQueue(item)
             } catch {
-                self.logger.error("Couldn't save artwork \(item.id, privacy: .public): \(error.localizedDescription, privacy: .public)")
             }
         }
     }
@@ -146,7 +141,6 @@ final class ImageManager: @unchecked Sendable {
             do {
                 try self.fileManager.removeItem(at: dir)
             } catch {
-                self.logger.error("Couldn't delete artwork \(filename, privacy: .public): \(error.localizedDescription, privacy: .public)")
             }
         }
     }
@@ -158,7 +152,6 @@ final class ImageManager: @unchecked Sendable {
         do {
             try fileManager.createDirectory(at: directory(for: filename), withIntermediateDirectories: true)
         } catch {
-            logger.error("Couldn't create folder for \(filename, privacy: .public): \(error.localizedDescription, privacy: .public)")
         }
     }
 
@@ -178,7 +171,6 @@ final class ImageManager: @unchecked Sendable {
                 let url = try generateDescriptionsOnQueue()
                 return fileManager.fileExists(atPath: url.path) ? url : nil
             } catch {
-                logger.error("Couldn't write descriptions export: \(error.localizedDescription, privacy: .public)")
                 return nil
             }
         }
@@ -242,7 +234,6 @@ final class ImageManager: @unchecked Sendable {
                     artworks.append(artwork)
                 }
             } catch {
-                logger.error("Skipping artwork \(id, privacy: .public): \(error.localizedDescription, privacy: .public)")
             }
         }
         return artworks.sorted { ($0.dateTaken ?? .distantPast) > ($1.dateTaken ?? .distantPast) }
@@ -320,7 +311,6 @@ final class ImageManager: @unchecked Sendable {
             throw ArtworkStorageError.migrationVerificationFailed(id: id)
         }
         removeLegacyTextFiles(legacy, id: id)
-        logger.info("Migrated artwork \(id, privacy: .public) to \(ArtworkFiles.metadata, privacy: .public)")
     }
 
     private func saveOnQueue(_ item: ImageDescription) throws {
@@ -360,7 +350,6 @@ final class ImageManager: @unchecked Sendable {
                 try fileManager.removeItem(at: url)
             } catch {
                 // Harmless: the files are older than the JSON, so the next load removes them.
-                logger.error("Couldn't remove legacy file \(url.lastPathComponent, privacy: .public) for \(id, privacy: .public): \(error.localizedDescription, privacy: .public)")
             }
         }
     }

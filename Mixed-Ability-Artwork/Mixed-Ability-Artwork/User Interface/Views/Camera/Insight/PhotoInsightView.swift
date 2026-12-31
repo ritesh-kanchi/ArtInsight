@@ -187,8 +187,6 @@ struct PhotoInsightView: View {
                 requestCompleted(id: id, insight: insight)
             } catch {
                 isAlertPresented = true
-                print("Failed to describe artwork: \(error.localizedDescription)")
-                LogManager.shared.save(item: LogItem(name: "describeArtworkError", parameters: ["error": error.localizedDescription, "provider": provider.rawValue]))
             }
         }
     }
@@ -197,7 +195,6 @@ struct PhotoInsightView: View {
         withAnimation {
             progress = 100
             
-            LogManager.shared.save(item: LogItem(name: "artworkGenerated", parameters: ["descriptive": insight.descriptiveDescription, "creative": insight.creativeDescription, "title": insight.title, "provider": provider.rawValue]))
             
             newImageDescription = ImageDescription(
                 id: id,

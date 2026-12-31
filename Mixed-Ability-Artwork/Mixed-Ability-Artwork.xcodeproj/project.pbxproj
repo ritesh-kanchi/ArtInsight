@@ -40,8 +40,7 @@
 		00A4A2942BE556CF002B902E /* Mixed_Ability_ArtworkUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 00A4A2932BE556CF002B902E /* Mixed_Ability_ArtworkUITests.swift */; };
 		00A4A2962BE556CF002B902E /* Mixed_Ability_ArtworkUITestsLaunchTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 00A4A2952BE556CF002B902E /* Mixed_Ability_ArtworkUITestsLaunchTests.swift */; };
 		00D07D642C07A66E0035CFEC /* OpenAI+Codable.swift in Sources */ = {isa = PBXBuildFile; fileRef = 00D07D632C07A66E0035CFEC /* OpenAI+Codable.swift */; };
-		2817B6E72C64B91C00616815 /* InternalView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2817B6E52C64B91C00616815 /* InternalView.swift */; };
-		2817B6E92C65F14200616815 /* AITestingSubviews.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2817B6E82C65F14200616815 /* AITestingSubviews.swift */; };
+		2817B6E72C64B91C00616815 /* SettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2817B6E52C64B91C00616815 /* SettingsView.swift */; };
 		2817B6EB2C66DF2C00616815 /* OpenAIHelpers.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2817B6EA2C66DF2A00616815 /* OpenAIHelpers.swift */; };
 		282CF4462C2E38EB009EC98F /* AudioRecorder.swift in Sources */ = {isa = PBXBuildFile; fileRef = 282CF4452C2E38EB009EC98F /* AudioRecorder.swift */; };
 		282CF4482C2E394C009EC98F /* AudioPlayer.swift in Sources */ = {isa = PBXBuildFile; fileRef = 282CF4472C2E394C009EC98F /* AudioPlayer.swift */; };
@@ -69,13 +68,9 @@
 		A612D03F30E6426D00DF25ED /* SwiftUI.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = A612D03E30E6426D00DF25ED /* SwiftUI.framework */; };
 		A612D04A30E6426E00DF25ED /* ArtInsightControlsExtension.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = A612D03A30E6426D00DF25ED /* ArtInsightControlsExtension.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		A6469CE82C675A97003E28A8 /* ArtworkImage.swift in Sources */ = {isa = PBXBuildFile; fileRef = A6469CE72C675A97003E28A8 /* ArtworkImage.swift */; };
-		A68927DB2D3E3D20000C3717 /* LogManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = A68927DA2D3E3D20000C3717 /* LogManager.swift */; };
-		A68927DD2D3E3D91000C3717 /* LogItem.swift in Sources */ = {isa = PBXBuildFile; fileRef = A68927DC2D3E3D91000C3717 /* LogItem.swift */; };
-		A68927DF2D3E41F9000C3717 /* ThreadTesting.swift in Sources */ = {isa = PBXBuildFile; fileRef = A68927DE2D3E41F9000C3717 /* ThreadTesting.swift */; };
 		A696892F2C60B8C1006EFF92 /* ArtworkNavbar.swift in Sources */ = {isa = PBXBuildFile; fileRef = A696892E2C60B8C1006EFF92 /* ArtworkNavbar.swift */; };
 		A69AFC312CF570B900A35079 /* ArtworkEditView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A69AFC302CF570B900A35079 /* ArtworkEditView.swift */; };
 		A69AFC332CF57D1500A35079 /* FSImageInsightView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A69AFC322CF57D1500A35079 /* FSImageInsightView.swift */; };
-		A6B240382C6609F600FD302C /* AITestingSubviews.swift in Sources */ = {isa = PBXBuildFile; fileRef = A6B240372C6609F600FD302C /* AITestingSubviews.swift */; };
 		B2B200000000000000000040 /* AppRouter.swift in Sources */ = {isa = PBXBuildFile; fileRef = B2B200000000000000000010 /* AppRouter.swift */; };
 		B2B200000000000000000070 /* AppRouter.swift in Sources */ = {isa = PBXBuildFile; fileRef = B2B200000000000000000010 /* AppRouter.swift */; };
 		B2B200000000000000000041 /* OpenScreenIntent.swift in Sources */ = {isa = PBXBuildFile; fileRef = B2B200000000000000000011 /* OpenScreenIntent.swift */; };
@@ -161,8 +156,7 @@
 		00A4A2932BE556CF002B902E /* Mixed_Ability_ArtworkUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Mixed_Ability_ArtworkUITests.swift; sourceTree = "<group>"; };
 		00A4A2952BE556CF002B902E /* Mixed_Ability_ArtworkUITestsLaunchTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Mixed_Ability_ArtworkUITestsLaunchTests.swift; sourceTree = "<group>"; };
 		00D07D632C07A66E0035CFEC /* OpenAI+Codable.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "OpenAI+Codable.swift"; sourceTree = "<group>"; };
-		2817B6E52C64B91C00616815 /* InternalView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = InternalView.swift; sourceTree = "<group>"; };
-		2817B6E82C65F14200616815 /* AITestingSubviews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AITestingSubviews.swift; sourceTree = "<group>"; };
+		2817B6E52C64B91C00616815 /* SettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsView.swift; sourceTree = "<group>"; };
 		2817B6EA2C66DF2A00616815 /* OpenAIHelpers.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OpenAIHelpers.swift; sourceTree = "<group>"; };
 		282CF4452C2E38EB009EC98F /* AudioRecorder.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AudioRecorder.swift; sourceTree = "<group>"; };
 		282CF4472C2E394C009EC98F /* AudioPlayer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AudioPlayer.swift; sourceTree = "<group>"; };
@@ -190,13 +184,9 @@
 		A612D03C30E6426D00DF25ED /* WidgetKit.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = WidgetKit.framework; path = /System/Library/Frameworks/WidgetKit.framework; sourceTree = "<absolute>"; };
 		A612D03E30E6426D00DF25ED /* SwiftUI.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = SwiftUI.framework; path = /System/Library/Frameworks/SwiftUI.framework; sourceTree = "<absolute>"; };
 		A6469CE72C675A97003E28A8 /* ArtworkImage.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ArtworkImage.swift; sourceTree = "<group>"; };
-		A68927DA2D3E3D20000C3717 /* LogManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LogManager.swift; sourceTree = "<group>"; };
-		A68927DC2D3E3D91000C3717 /* LogItem.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LogItem.swift; sourceTree = "<group>"; };
-		A68927DE2D3E41F9000C3717 /* ThreadTesting.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ThreadTesting.swift; sourceTree = "<group>"; };
 		A696892E2C60B8C1006EFF92 /* ArtworkNavbar.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ArtworkNavbar.swift; sourceTree = "<group>"; };
 		A69AFC302CF570B900A35079 /* ArtworkEditView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ArtworkEditView.swift; sourceTree = "<group>"; };
 		A69AFC322CF57D1500A35079 /* FSImageInsightView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FSImageInsightView.swift; sourceTree = "<group>"; };
-		A6B240372C6609F600FD302C /* AITestingSubviews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AITestingSubviews.swift; sourceTree = "<group>"; };
 		B2B200000000000000000010 /* AppRouter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppRouter.swift; sourceTree = "<group>"; };
 		B2B200000000000000000011 /* OpenScreenIntent.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OpenScreenIntent.swift; sourceTree = "<group>"; };
 		B2B200000000000000000012 /* ArtworkEntity.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ArtworkEntity.swift; sourceTree = "<group>"; };
@@ -344,7 +334,6 @@
 				B2B2000000000000000000FF /* App Intents */,
 				00D07D662C07BDF30035CFEC /* Data */,
 				005C0BB92BFBDBEB009704DD /* Services */,
-				2817B6E62C64B91C00616815 /* Internal */,
 				00A4A27E2BE556CE002B902E /* Preview Content */,
 				005C0BAC2BEBF4CE009704DD /* Third-Party */,
 			);
@@ -402,7 +391,6 @@
 		00D07D662C07BDF30035CFEC /* Data */ = {
 			isa = PBXGroup;
 			children = (
-				A68927D82D3E3D10000C3717 /* Logging */,
 				008157E72BFFE9750058E13E /* Images */,
 				5A1C0D012F00000000A10009 /* Photos */,
 			);
@@ -417,15 +405,12 @@
 			path = Photos;
 			sourceTree = "<group>";
 		};
-		2817B6E62C64B91C00616815 /* Internal */ = {
+		2817B6E62C64B91C00616815 /* Settings */ = {
 			isa = PBXGroup;
 			children = (
-				2817B6E82C65F14200616815 /* AITestingSubviews.swift */,
-				2817B6E52C64B91C00616815 /* InternalView.swift */,
-				A68927DE2D3E41F9000C3717 /* ThreadTesting.swift */,
-				A6B240372C6609F600FD302C /* AITestingSubviews.swift */,
+				2817B6E52C64B91C00616815 /* SettingsView.swift */,
 			);
-			path = Internal;
+			path = Settings;
 			sourceTree = "<group>";
 		};
 		282CF4442C2E38C8009EC98F /* Audio */ = {
@@ -516,6 +501,7 @@
 				285B774A2C56DF8B0092C02B /* Artwork */,
 				285B77502C56DF8B0092C02B /* Camera */,
 				285B77552C56DF8B0092C02B /* Library */,
+				2817B6E62C64B91C00616815 /* Settings */,
 				285B77562C56DF8B0092C02B /* TabInterfaceView.swift */,
 			);
 			path = Views;
@@ -538,15 +524,6 @@
 				A612D03E30E6426D00DF25ED /* SwiftUI.framework */,
 			);
 			name = Frameworks;
-			sourceTree = "<group>";
-		};
-		A68927D82D3E3D10000C3717 /* Logging */ = {
-			isa = PBXGroup;
-			children = (
-				A68927DA2D3E3D20000C3717 /* LogManager.swift */,
-				A68927DC2D3E3D91000C3717 /* LogItem.swift */,
-			);
-			path = Logging;
 			sourceTree = "<group>";
 		};
 		B2B2000000000000000000FF /* App Intents */ = {
@@ -736,18 +713,16 @@
 				B2B200000000000000000044 /* ArtInsightShortcuts.swift in Sources */,
 				005C0BA92BEBF4B8009704DD /* ViewfinderView.swift in Sources */,
 				285B775A2C56DF8B0092C02B /* ContentView.swift in Sources */,
-				A6B240382C6609F600FD302C /* AITestingSubviews.swift in Sources */,
 				282CF4482C2E394C009EC98F /* AudioPlayer.swift in Sources */,
 				285B77692C56DF8B0092C02B /* CameraContainerView.swift in Sources */,
 				285B776E2C56DF8B0092C02B /* TabInterfaceView.swift in Sources */,
-				2817B6E72C64B91C00616815 /* InternalView.swift in Sources */,
+				2817B6E72C64B91C00616815 /* SettingsView.swift in Sources */,
 				2817B6EB2C66DF2C00616815 /* OpenAIHelpers.swift in Sources */,
 				A1A100000000000000000001 /* ArtworkAI.swift in Sources */,
 				A1A100000000000000000003 /* AppleIntelligenceDescriber.swift in Sources */,
 				A1A100000000000000000005 /* OpenAIDescriber.swift in Sources */,
 				008157F02C01014E0058E13E /* OpenAI+Error.swift in Sources */,
 				005C0BA22BEBF4B8009704DD /* PhotoAssetCollection.swift in Sources */,
-				A68927DF2D3E41F9000C3717 /* ThreadTesting.swift in Sources */,
 				A69AFC312CF570B900A35079 /* ArtworkEditView.swift in Sources */,
 				005C0B9D2BEBF4B8009704DD /* Camera.swift in Sources */,
 				005C0BA12BEBF4B8009704DD /* PhotoAsset.swift in Sources */,
@@ -763,7 +738,6 @@
 				285B776B2C56DF8B0092C02B /* ArtworkListItem.swift in Sources */,
 				5A1C0D012F00000000A1000A /* ArtworkGrid.swift in Sources */,
 				A696892F2C60B8C1006EFF92 /* ArtworkNavbar.swift in Sources */,
-				A68927DB2D3E3D20000C3717 /* LogManager.swift in Sources */,
 				00D07D642C07A66E0035CFEC /* OpenAI+Codable.swift in Sources */,
 				005C0BA62BEBF4B8009704DD /* PhotoLibrary.swift in Sources */,
 				A6469CE82C675A97003E28A8 /* ArtworkImage.swift in Sources */,
@@ -777,7 +751,6 @@
 				285B776C2C56DF8B0092C02B /* LibraryView.swift in Sources */,
 				008157E62BFFE9550058E13E /* OpenAI+Request.swift in Sources */,
 				285B776D2C56DF8B0092C02B /* SearchView.swift in Sources */,
-				A68927DD2D3E3D91000C3717 /* LogItem.swift in Sources */,
 				285B77642C56DF8B0092C02B /* ArtworkBottomSheet.swift in Sources */,
 				005C0BA32BEBF4B8009704DD /* PhotoCollection.swift in Sources */,
 				005C0BA42BEBF4B8009704DD /* PhotoCollectionView.swift in Sources */,
@@ -789,7 +762,6 @@
 				285B77622C56DF8B0092C02B /* RecordingView.swift in Sources */,
 				285B775D2C56DF8B0092C02B /* ButtonStyles.swift in Sources */,
 				005C0BA02BEBF4B8009704DD /* DataModel.swift in Sources */,
-				2817B6E92C65F14200616815 /* AITestingSubviews.swift in Sources */,
 				005C0BA72BEBF4B8009704DD /* PhotoView.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;

@@ -107,7 +107,6 @@ extension OpenAIService.Request {
             let jsonData = try JSONSerialization.data(withJSONObject: json, options: [])
             request.httpBody = jsonData
         } catch {
-            print("Error! Failed to serialize payload [\(error)]")
             return nil
         }
         
@@ -155,7 +154,6 @@ extension OpenAIService.Request {
             let jsonData = try JSONSerialization.data(withJSONObject: json, options: [])
             request.httpBody = jsonData
         } catch {
-            print("Error! Failed to serialize payload [\(error)]")
             return nil
         }
         
@@ -255,7 +253,6 @@ extension OpenAIService.Request {
             let jsonData = try JSONSerialization.data(withJSONObject: json, options: [])
             request.httpBody = jsonData
         } catch {
-            print("Error! Failed to add message to thread: \(error)")
             return nil
         }
         
@@ -282,7 +279,6 @@ extension OpenAIService.Request {
             let jsonData = try JSONSerialization.data(withJSONObject: json, options: [])
             request.httpBody = jsonData
         } catch {
-            print("Error! Failed to thread \(threadId): \(error)")
             return nil
         }
         

@@ -80,7 +80,6 @@ struct OpenAIDescriber: ArtworkDescriber {
     static func parse(_ reply: String) throws -> ArtworkInsight {
         let parts = reply.components(separatedBy: "%%%")
         guard parts.count == 3 else {
-            LogManager.shared.save(item: LogItem(name: "descriptionContentError", parameters: ["components": "\(parts.count)"]))
             throw Failure.unexpectedFormat
         }
 

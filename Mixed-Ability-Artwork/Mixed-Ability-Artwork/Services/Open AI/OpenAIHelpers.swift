@@ -26,8 +26,6 @@ class OpenAIHelpers {
             case .success(let value):
                 success(value)
             case .failure(let error):
-                print("Error! [\(error.localizedDescription)]")
-                LogManager.shared.save(item: LogItem(name: "openAIHandleResultError", parameters: ["error" : error.localizedDescription]));
                 failure(error)
             }
         }

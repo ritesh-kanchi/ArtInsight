@@ -3,7 +3,6 @@ See the License.txt file for this sample’s licensing information.
 */
 
 import Photos
-import os.log
 
 class PhotoCollection: NSObject, ObservableObject {
     
@@ -42,10 +41,8 @@ class PhotoCollection: NSObject, ObservableObject {
 
     init?(albumWithIdentifier identifier: String) {
         guard let assetCollection = PhotoCollection.getAlbum(identifier: identifier) else {
-            logger.error("Photo album not found for identifier: \(identifier)")
             return nil
         }
-        logger.log("Loaded photo album with identifier: \(identifier)")
         self.assetCollection = assetCollection
         super.init()
         Task {
@@ -68,34 +65,28 @@ class PhotoCollection: NSObject, ObservableObject {
         
         if let smartAlbumType = smartAlbumType {
             if let assetCollection = PhotoCollection.getSmartAlbum(subtype: smartAlbumType) {
-                logger.log("Loaded smart album of type: \(smartAlbumType.rawValue)")
                 self.assetCollection = assetCollection
                 await refreshPhotoAssets()
                 return
             } else {
-                logger.error("Unable to load smart album of type: : \(smartAlbumType.rawValue)")
                 throw PhotoCollectionError.unableToLoadSmartAlbum(smartAlbumType)
             }
         }
         
         guard let name = albumName, !name.isEmpty else {
-            logger.error("Unable to load an album without a name.")
             throw PhotoCollectionError.missingAlbumName
         }
         
         if let assetCollection = PhotoCollection.getAlbum(named: name) {
-            logger.log("Loaded photo album named: \(name)")
             self.assetCollection = assetCollection
             await refreshPhotoAssets()
             return
         }
         
         guard createAlbumIfNotFound else {
-            logger.error("Unable to find photo album named: \(name)")
             throw PhotoCollectionError.unableToFindAlbum(name)
         }
 
-        logger.log("Creating photo album named: \(name)")
         
         if let assetCollection = try? await PhotoCollection.createAlbum(named: name) {
             self.assetCollection = assetCollection
@@ -125,7 +116,6 @@ class PhotoCollection: NSObject, ObservableObject {
             await refreshPhotoAssets()
             
         } catch let error {
-            logger.error("Error adding image to photo library: \(error.localizedDescription)")
             throw PhotoCollectionError.addImageError(error)
         }
     }
@@ -145,7 +135,6 @@ class PhotoCollection: NSObject, ObservableObject {
             await refreshPhotoAssets()
             
         } catch let error {
-            logger.error("Error removing all photos from the album: \(error.localizedDescription)")
             throw PhotoCollectionError.removeAllError(error)
         }
     }
@@ -166,7 +155,6 @@ class PhotoCollection: NSObject, ObservableObject {
             await refreshPhotoAssets()
             
         } catch let error {
-            logger.error("Error removing all photos from the album: \(error.localizedDescription)")
             throw PhotoCollectionError.removeAllError(error)
         }
     }
@@ -186,7 +174,6 @@ class PhotoCollection: NSObject, ObservableObject {
         if let newFetchResult = newFetchResult {
             await MainActor.run {
                 photoAssets = PhotoAssetCollection(newFetchResult)
-                logger.debug("PhotoCollection photoAssets refreshed: \(self.photoAssets.count)")
             }
         }
     }
@@ -218,10 +205,8 @@ class PhotoCollection: NSObject, ObservableObject {
                 collectionPlaceholder = createAlbumRequest.placeholderForCreatedAssetCollection
             }
         } catch let error {
-            logger.error("Error creating album in photo library: \(error.localizedDescription)")
             throw PhotoCollectionError.createAlbumError(error)
         }
-        logger.log("Created photo album named: \(name)")
         guard let collectionIdentifier = collectionPlaceholder?.localIdentifier else {
             throw PhotoCollectionError.missingLocalIdentifier
         }
@@ -240,4 +225,3 @@ extension PhotoCollection: PHPhotoLibraryChangeObserver {
     }
 }
 
-fileprivate let logger = Logger(subsystem: "com.apple.swiftplaygroundscontent.capturingphotos", category: "PhotoCollection")

@@ -81,7 +81,7 @@ struct ArtworkDetailView: View {
             sheetPresent = false
             dismiss()
         }
-        .background(Color(.systemBackground))
+        .background { ArtworkBackdrop(image: imageDescription.image) }
         .navigationBarBackButtonHidden(true)
         .overlay(content: {
             if (regenerating) {
@@ -150,6 +150,34 @@ struct ArtworkDetailView: View {
         return proxy.reservedRegions(kind: .division)
             .first { $0.frame.width > $0.frame.height }
             .map(\.frame.minY)
+    }
+}
+
+/// The artwork, blurred and enlarged, filling the screen behind the sharp
+/// picture, so the space around it takes on its colors instead of a blank band.
+private struct ArtworkBackdrop: View {
+    let image: Image
+
+    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
+    @Environment(\.colorScheme) private var colorScheme
+
+    var body: some View {
+        if reduceTransparency {
+            Color(.systemBackground).ignoresSafeArea()
+        } else {
+            // Clear sizes to the screen; the overflowing fill is clipped to it.
+            Color.clear
+                .overlay {
+                    image
+                        .resizable()
+                        .scaledToFill()
+                        .blur(radius: 50, opaque: true)
+                }
+                .overlay(Color(.systemBackground).opacity(colorScheme == .dark ? 0.45 : 0.3))
+                .clipped()
+                .ignoresSafeArea()
+                .accessibilityHidden(true)
+        }
     }
 }
 

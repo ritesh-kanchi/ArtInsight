@@ -51,9 +51,9 @@ struct LibraryView: View {
                     Button {
                         isSettingsPresented = true
                     } label: {
-                        Label("Library Settings", systemImage: "gearshape")
+                        Label("Settings", systemImage: "gearshape")
                     }
-                    .accessibilityHint("Choose whether your library shows a list or a grid.")
+                    .accessibilityHint("Library layout, Apple Intelligence, and export.")
                 }
                 ToolbarItemGroup(placement: .topBarTrailing) {
                     PhotoLibraryImportButton(onImport: { importedImage = $0 })
@@ -68,7 +68,7 @@ struct LibraryView: View {
                 }
             }
             .sheet(isPresented: $isSettingsPresented) {
-                LibrarySettingsView()
+                SettingsView()
                     .presentationDetents([.medium, .large])
             }
             .refreshable {

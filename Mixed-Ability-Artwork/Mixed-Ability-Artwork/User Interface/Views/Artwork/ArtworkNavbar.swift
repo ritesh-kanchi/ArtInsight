@@ -34,7 +34,6 @@ struct ArtworkNavbar: View {
     @Binding var author: String
     @Binding var date: Date
     
-    let instanceID = LogManager.installID
     let formatter = DateFormatter();
     
     @State private var imageWrapper: ImageWrapper?
@@ -143,7 +142,6 @@ struct ArtworkNavbar: View {
         Button(action: {
             sheetPresent = false
             self.imageWrapper = ImageWrapper(text: descriptionTab == 0 ? currentDescriptive : currentCreative, image: imageDescription.uiImage)
-            LogManager.shared.save(item: LogItem(name: "artworkShared", parameters: ["shared_button": "pressed; share method unknown", "user_id": instanceID]))
         }) {
             Label("Share", systemImage: "square.and.arrow.up")
         }
@@ -159,7 +157,6 @@ struct ArtworkNavbar: View {
             withAnimation {
                 openEditView = true
                 formatter.dateFormat = "yyyy-MM-dd"
-                LogManager.shared.save(item: LogItem(name: "artworkDetailsEditOpen", parameters: ["name": imageDescription.name ?? "none", "artist": imageDescription.author ?? "none", "date": formatter.string(from: imageDescription.dateTaken ?? Date()), "user_id": instanceID]))
             }
         }) {
             Label("Edit Information", systemImage: "pencil")
@@ -169,7 +166,6 @@ struct ArtworkNavbar: View {
         Button(action: {
             withAnimation {
                 regenerating = true
-                LogManager.shared.save(item: LogItem(name: "regenerationRequested", parameters: ["description_regeneration": "Requested", "user_id": instanceID]))
                 regenerate()
             }
         }) {
@@ -200,11 +196,9 @@ struct ArtworkNavbar: View {
             do {
                 try await PhotoLibrarySaver.save(image: image, fileURL: fileURL)
                 result = .saved
-                LogManager.shared.save(item: LogItem(name: "artworkSavedToPhotos", parameters: ["result": "saved", "user_id": instanceID]))
             } catch {
                 let saveError = error as? PhotoSaveError ?? .saveFailed(underlying: error)
                 result = .failed(saveError)
-                LogManager.shared.save(item: LogItem(name: "artworkSavedToPhotos", parameters: ["result": "failed", "error": saveError.localizedDescription, "user_id": instanceID]))
             }
             isSavingToPhotos = false
             withAnimation { photoSaveResult = result }
@@ -235,8 +229,6 @@ struct ArtworkNavbar: View {
             } catch {
                 regenError = true
                 isAlertPresented = true
-                print("Failed to regenerate artwork content: \(error.localizedDescription)")
-                LogManager.shared.save(item: LogItem(name: "regenerationError", parameters: ["error": error.localizedDescription]))
             }
         }
     }
@@ -250,11 +242,9 @@ struct ArtworkNavbar: View {
             currentDescriptive = insight.descriptiveDescription
             currentCreative = insight.creativeDescription
             
-            LogManager.shared.save(item: LogItem(name: "artworkUpdatedRegen", parameters: ["descriptive": currentDescriptive, "creative": currentCreative, "title": name]))
             
             regenerating = false
             usingRecording = false
-            LogManager.shared.save(item: LogItem(name: "regenerationSuccessful", parameters: ["description_regeneration": "Successful", "user_id": instanceID]))
         }
     }
 }

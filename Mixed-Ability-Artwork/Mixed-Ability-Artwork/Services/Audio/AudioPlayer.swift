@@ -23,7 +23,6 @@ class AudioPlayer: NSObject, ObservableObject, AVAudioPlayerDelegate {
             audioPlayer?.play()
             isPlaying = true
         } catch {
-            print("Failed to initialize audio player: \(error)")
         }
     }
     

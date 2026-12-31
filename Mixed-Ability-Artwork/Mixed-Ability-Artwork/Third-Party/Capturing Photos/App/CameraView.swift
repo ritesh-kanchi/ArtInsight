@@ -50,7 +50,6 @@ struct CameraView: View {
         return nil
     }()
 
-    let instanceID = LogManager.installID
 
     init(didCapturePhoto: ((UIImage?) -> ())? = nil, selectedTab: Binding<Int>, artworks: Binding<[ImageDescription]>) {
         self.didCapturePhoto = didCapturePhoto
@@ -108,7 +107,6 @@ struct CameraView: View {
             Spacer()
             ShutterButton {
                 photoTaken.toggle()
-                LogManager.shared.save(item: LogItem(name: "photoTaken", parameters: ["photo": "Captured", "user_id": instanceID]))
                 model.camera.takePhoto()
                 guard !reduceMotion else { return }
                 withAnimation(.easeOut(duration: 0.08)) { flash = true }
@@ -117,7 +115,7 @@ struct CameraView: View {
             .sensoryFeedback(.impact(weight: .medium), trigger: photoTaken)
             Spacer()
             // Imported photos take the same path as captured ones.
-            PhotoLibraryImportButton(systemImage: "photo.badge.plus") { image in
+            PhotoLibraryImportButton(systemImage: "photo.on.rectangle.angled") { image in
                 didCapturePhoto?(image)
             }
             .labelStyle(.iconOnly)
@@ -212,14 +210,19 @@ extension CameraView {
 
 /// A 64-point glass circle, matching the library thumbnail across the shutter.
 private struct CaptureGlassButtonStyle: ButtonStyle {
+    /// Smaller than the 64pt library thumbnail and shutter, like the Camera
+    /// app's secondary button, and dark-tinted like the zoom control so it
+    /// stays visible over white paper.
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
             .font(.title3)
-            .fontWeight(.semibold)
+            .fontWeight(.medium)
             .foregroundStyle(.white)
-            .frame(width: 64, height: 64)
-            .glassEffect(.regular.interactive(), in: .circle)
+            .frame(width: 52, height: 52)
             .contentShape([.interaction, .accessibility], .circle)
+            .glassEffect(.regular.tint(.black.opacity(0.6)).interactive(), in: .circle)
+            // Keeps the row's spacing the same as the 64pt library button.
+            .frame(width: 64, height: 64)
     }
 }
 

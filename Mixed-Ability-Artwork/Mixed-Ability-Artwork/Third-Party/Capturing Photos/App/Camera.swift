@@ -5,7 +5,6 @@ See the License.txt file for this sample’s licensing information.
 import AVFoundation
 import CoreImage
 import UIKit
-import os.log
 import SwiftUI
 
 class Camera: NSObject {
@@ -56,7 +55,6 @@ class Camera: NSObject {
     private var captureDevice: AVCaptureDevice? {
         didSet {
             guard let captureDevice = captureDevice else { return }
-            logger.debug("Using capture device: \(captureDevice.localizedName)")
             sessionQueue.async {
                 self.updateSessionForCaptureDevice(captureDevice)
             }
@@ -132,7 +130,6 @@ class Camera: NSObject {
             let captureDevice = captureDevice,
             let deviceInput = try? AVCaptureDeviceInput(device: captureDevice)
         else {
-            logger.error("Failed to obtain video input.")
             return
         }
         
@@ -144,15 +141,12 @@ class Camera: NSObject {
         videoOutput.setSampleBufferDelegate(self, queue: DispatchQueue(label: "VideoDataOutputQueue"))
   
         guard captureSession.canAddInput(deviceInput) else {
-            logger.error("Unable to add device input to capture session.")
             return
         }
         guard captureSession.canAddOutput(photoOutput) else {
-            logger.error("Unable to add photo output to capture session.")
             return
         }
         guard captureSession.canAddOutput(videoOutput) else {
-            logger.error("Unable to add video output to capture session.")
             return
         }
         
@@ -179,19 +173,15 @@ class Camera: NSObject {
     private func checkAuthorization() async -> Bool {
         switch AVCaptureDevice.authorizationStatus(for: .video) {
         case .authorized:
-            logger.debug("Camera access authorized.")
             return true
         case .notDetermined:
-            logger.debug("Camera access not determined.")
             sessionQueue.suspend()
             let status = await AVCaptureDevice.requestAccess(for: .video)
             sessionQueue.resume()
             return status
         case .denied:
-            logger.debug("Camera access denied.")
             return false
         case .restricted:
-            logger.debug("Camera library access restricted.")
             return false
         @unknown default:
             return false
@@ -203,7 +193,6 @@ class Camera: NSObject {
         do {
             return try AVCaptureDeviceInput(device: validDevice)
         } catch let error {
-            logger.error("Error getting capture device input: \(error.localizedDescription)")
             return nil
         }
     }
@@ -242,7 +231,6 @@ class Camera: NSObject {
     func start() async {
         let authorized = await checkAuthorization()
         guard authorized else {
-            logger.error("Camera access was not authorized.")
             return
         }
         
@@ -300,7 +288,6 @@ class Camera: NSObject {
                 device.videoZoomFactor = factor
                 device.unlockForConfiguration()
             } catch {
-                logger.error("Unable to set zoom: \(error.localizedDescription)")
             }
         }
     }
@@ -312,7 +299,6 @@ class Camera: NSObject {
             device.videoZoomFactor = max(device.minAvailableVideoZoomFactor, 1 / device.displayVideoZoomFactorMultiplier)
             device.unlockForConfiguration()
         } catch {
-            logger.error("Unable to reset zoom: \(error.localizedDescription)")
         }
     }
     
@@ -386,14 +372,12 @@ extension Camera: AVCapturePhotoCaptureDelegate {
     func photoOutput(_ output: AVCapturePhotoOutput, didFinishProcessingPhoto photo: AVCapturePhoto, error: Error?) {
         
         if let error = error {
-            logger.error("Error capturing photo: \(error.localizedDescription)")
             return
         }
         
         // Mixed-Ability-Artwork
         
         guard let data = photo.fileDataRepresentation(), let image = UIImage(data: data) else {
-            print("Error! Failed to initialize photo")
             return
         }
         
@@ -439,5 +423,4 @@ fileprivate extension UIScreen {
     }
 }
 
-fileprivate let logger = Logger(subsystem: "com.apple.swiftplaygroundscontent.capturingphotos", category: "Camera")
 

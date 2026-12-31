@@ -12,7 +12,6 @@ struct ArtworkListItem: View {
     @State private var showArtwork: Bool = false
     var imageDescription: ImageDescription
     
-    let instanceID = LogManager.installID
     let formatter = DateFormatter();
     
     var body: some View {
@@ -54,7 +53,6 @@ struct ArtworkListItem: View {
         .accessibilityLabel("Open \(imageDescription.name!) Artwork")
         .onTapGesture {
             formatter.dateFormat = "yyyy-MM-dd"
-            LogManager.shared.save(item: LogItem(name: "previousArtworkOpened", parameters: ["name": imageDescription.name ?? "none", "date": formatter.string(from: imageDescription.dateTaken ?? Date()), "user_id": instanceID]))
         }
     }
 }

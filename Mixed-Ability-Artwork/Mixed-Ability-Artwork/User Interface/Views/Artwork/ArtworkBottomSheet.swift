@@ -28,7 +28,6 @@ struct ArtworkBottomSheet: View {
     @Binding var usingRecording: Bool
     @Binding var toDelete: Bool
     
-    let instanceID = LogManager.installID
     
     init(isAlertPresented: Binding<Bool>, regenError: Binding<Bool>, imageDescription: Binding<ImageDescription>, name: Binding<String>, currentDescriptive: Binding<String>, currentCreative: Binding<String>, descriptionTab: Binding<Int>, regenerating: Binding<Bool>, usingRecording: Binding<Bool>, toDelete: Binding<Bool>){
         _isAlertPresented = isAlertPresented
@@ -111,7 +110,6 @@ struct ArtworkBottomSheet: View {
         let label = Text("Discard")
         
         return Alert.Button.destructive(label) {
-            LogManager.shared.save(item: LogItem(name: "deleteArtwork", parameters: ["artwork" : imageDescription.name ?? "no name", "user_id": instanceID]))
             ImageManager.shared.deleteDirIfExists(for: imageDescription.id)
             toDelete = true
             dismiss()

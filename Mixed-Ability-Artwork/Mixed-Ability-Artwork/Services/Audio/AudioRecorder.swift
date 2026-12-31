@@ -15,20 +15,8 @@ class AudioRecorder: NSObject, AVAudioRecorderDelegate, ObservableObject {
     }
 
     func requestSpeechRecognitionAuthorization() {
-        SFSpeechRecognizer.requestAuthorization { authStatus in
-            switch authStatus {
-            case .authorized:
-                print("Speech recognition authorized")
-            case .denied:
-                print("Speech recognition authorization denied")
-            case .restricted:
-                print("Speech recognition restricted")
-            case .notDetermined:
-                print("Speech recognition not determined")
-            @unknown default:
-                fatalError()
-            }
-        }
+        // Transcription checks the status when it runs, so the result isn't needed here.
+        SFSpeechRecognizer.requestAuthorization { _ in }
     }
 
     func startRecording(fileName: String) {
@@ -48,9 +36,7 @@ class AudioRecorder: NSObject, AVAudioRecorderDelegate, ObservableObject {
             audioRecorder?.delegate = self
             audioRecorder?.record()
             isRecording = true
-            print("Recording started!")
         } catch {
-            print("Failed to set up audio session and recorder: \(error)")
         }
     }
 
@@ -58,7 +44,6 @@ class AudioRecorder: NSObject, AVAudioRecorderDelegate, ObservableObject {
         audioRecorder?.stop()
         audioRecorder = nil
         isRecording = false
-        print("Recording ended!")
     }
 
     func getFileURL(filename: String) -> URL {
@@ -70,7 +55,6 @@ class AudioRecorder: NSObject, AVAudioRecorderDelegate, ObservableObject {
 
     func transcribeAudio(url: URL) {
         guard let recognizer = SFSpeechRecognizer(), recognizer.isAvailable else {
-            print("Speech recognizer is not available")
             return
         }
         
@@ -81,8 +65,6 @@ class AudioRecorder: NSObject, AVAudioRecorderDelegate, ObservableObject {
                 if let result = result {
                     self?.transcription = result.bestTranscription.formattedString
                 } else if let error = error {
-                    print("Transcription error: \(error.localizedDescription)")
-                    LogManager.shared.save(item: LogItem(name: "transcriptionError", parameters: ["error" : error.localizedDescription]));
                 }
             }
         }

@@ -17,7 +17,6 @@ struct ArtworkEditView: View {
     @Binding var artworkArtist: String
     @Binding var artworkDate: Date
     
-    let instanceID = LogManager.installID
     let formatter = DateFormatter();
     
     var body: some View {
@@ -57,7 +56,6 @@ struct ArtworkEditView: View {
                         ImageManager.shared.createDirIfNeeded(for: imageDescription.id)
                         ImageManager.shared.save(item: imageDescription)
                         formatter.dateFormat = "yyyy-MM-dd"
-                        LogManager.shared.save(item: LogItem(name: "artworkDetailsEdited", parameters: ["name": artworkName, "artist": artworkArtist, "date": formatter.string(from: artworkDate), "user_id": instanceID]))
                         openEditView = false
                     }
                 }
