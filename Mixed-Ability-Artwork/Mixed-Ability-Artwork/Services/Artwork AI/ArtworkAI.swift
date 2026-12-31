@@ -176,6 +176,49 @@ enum ArtworkAI {
     /// The describer that makes every artwork's content, with the model chosen in
     /// Settings. Its methods throw `ArtworkAIUnavailable` when the model can't be used.
     static var current: any ArtworkDescriber {
-        AppleIntelligenceDescriber(model: DescriptionModel.current)
+        #if DEBUG
+        if let stub = StubDescriber.fromLaunchArguments { return stub }
+        #endif
+        return AppleIntelligenceDescriber(model: DescriptionModel.current)
     }
 }
+
+#if DEBUG
+/// Debug builds launched with `-StubDescriber` (screen recordings and UI tests)
+/// skip the model: every request returns fixed content after a short wait, so
+/// a recording isn't spent watching it work. The content comes from the
+/// launch environment: `STUB_TITLE`, `STUB_DESCRIPTIVE`, `STUB_CREATIVE`, and
+/// `STUB_SECONDS` for the wait (1.5 by default).
+struct StubDescriber: ArtworkDescriber {
+    let insight: ArtworkInsight
+    let delay: Duration
+
+    static var fromLaunchArguments: StubDescriber? {
+        let process = ProcessInfo.processInfo
+        guard process.arguments.contains("-StubDescriber") else { return nil }
+        let environment = process.environment
+        let insight = ArtworkInsight(
+            title: environment["STUB_TITLE"] ?? "A Sample Artwork",
+            descriptiveDescription: environment["STUB_DESCRIPTIVE"] ?? "A stand-in descriptive description.",
+            creativeDescription: environment["STUB_CREATIVE"] ?? "A stand-in creative description."
+        )
+        let seconds = environment["STUB_SECONDS"].flatMap(Double.init) ?? 1.5
+        return StubDescriber(insight: insight, delay: .seconds(seconds))
+    }
+
+    func describe(_ image: UIImage, progress: @escaping @MainActor (Int) -> Void) async throws -> (id: String, insight: ArtworkInsight) {
+        try await Task.sleep(for: delay)
+        return (UUID().uuidString, insight)
+    }
+
+    func regenerate(_ artwork: ImageDescription) async throws -> ArtworkInsight {
+        try await Task.sleep(for: delay)
+        return insight
+    }
+
+    func incorporate(transcript: String, into artwork: ImageDescription) async throws -> ArtworkInsight {
+        try await Task.sleep(for: delay)
+        return insight
+    }
+}
+#endif

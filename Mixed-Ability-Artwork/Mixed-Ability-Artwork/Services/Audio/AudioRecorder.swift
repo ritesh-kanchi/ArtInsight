@@ -96,6 +96,21 @@ class AudioRecorder: NSObject, AVAudioRecorderDelegate, ObservableObject {
 
     func transcribeAudio(url: URL) {
         cancelTranscription()
+        #if DEBUG
+        // Screen recordings launched with `-StubDescriber` hear only silence in
+        // the simulator, so they're given `STUB_TRANSCRIPT` after a moment.
+        let process = ProcessInfo.processInfo
+        if process.arguments.contains("-StubDescriber"), let stub = process.environment["STUB_TRANSCRIPT"] {
+            let generation = transcriptionGeneration
+            isTranscribing = true
+            DispatchQueue.main.asyncAfter(deadline: .now() + 1) { [weak self] in
+                guard let self, self.transcriptionGeneration == generation else { return }
+                self.transcription = stub
+                self.isTranscribing = false
+            }
+            return
+        }
+        #endif
         guard SFSpeechRecognizer.authorizationStatus() == .authorized,
               let recognizer = SFSpeechRecognizer(), recognizer.isAvailable else {
             return
