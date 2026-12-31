@@ -28,6 +28,7 @@
 		008157E92BFFE9840058E13E /* ImageManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = 008157E82BFFE9840058E13E /* ImageManager.swift */; };
 		008157EC2BFFEA180058E13E /* ImageDescription.swift in Sources */ = {isa = PBXBuildFile; fileRef = 008157EB2BFFEA180058E13E /* ImageDescription.swift */; };
 		008157F02C01014E0058E13E /* OpenAI+Error.swift in Sources */ = {isa = PBXBuildFile; fileRef = 008157EF2C01014E0058E13E /* OpenAI+Error.swift */; };
+		00A4A2F12BE556CE002B902E /* AppIcon.icon in Resources */ = {isa = PBXBuildFile; fileRef = 00A4A2F02BE556CE002B902E /* AppIcon.icon */; };
 		00A4A27C2BE556CE002B902E /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 00A4A27B2BE556CE002B902E /* Assets.xcassets */; };
 		00A4A2802BE556CE002B902E /* Preview Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 00A4A27F2BE556CE002B902E /* Preview Assets.xcassets */; };
 		00A4A28A2BE556CF002B902E /* Mixed_Ability_ArtworkTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 00A4A2892BE556CF002B902E /* Mixed_Ability_ArtworkTests.swift */; };
@@ -140,6 +141,7 @@
 		008157EB2BFFEA180058E13E /* ImageDescription.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ImageDescription.swift; sourceTree = "<group>"; };
 		008157EF2C01014E0058E13E /* OpenAI+Error.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "OpenAI+Error.swift"; sourceTree = "<group>"; };
 		00A4A2742BE556CD002B902E /* Mixed-Ability-Artwork.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = "Mixed-Ability-Artwork.app"; sourceTree = BUILT_PRODUCTS_DIR; };
+		00A4A2F02BE556CE002B902E /* AppIcon.icon */ = {isa = PBXFileReference; lastKnownFileType = folder.iconcomposer.icon; path = AppIcon.icon; sourceTree = "<group>"; };
 		00A4A27B2BE556CE002B902E /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		00A4A27D2BE556CE002B902E /* Mixed_Ability_Artwork.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = Mixed_Ability_Artwork.entitlements; sourceTree = "<group>"; };
 		00A4A27F2BE556CE002B902E /* Preview Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = "Preview Assets.xcassets"; sourceTree = "<group>"; };
@@ -324,6 +326,7 @@
 		00A4A2762BE556CD002B902E /* Mixed-Ability-Artwork */ = {
 			isa = PBXGroup;
 			children = (
+				00A4A2F02BE556CE002B902E /* AppIcon.icon */,
 				00A4A27B2BE556CE002B902E /* Assets.xcassets */,
 				00A4A27D2BE556CE002B902E /* Mixed_Ability_Artwork.entitlements */,
 				00A4A2A22BE55770002B902E /* User Interface */,
@@ -670,6 +673,7 @@
 				005C0BAA2BEBF4B8009704DD /* License.txt in Resources */,
 				00A4A2802BE556CE002B902E /* Preview Assets.xcassets in Resources */,
 				005C0BAB2BEBF4B8009704DD /* README.md in Resources */,
+				00A4A2F12BE556CE002B902E /* AppIcon.icon in Resources */,
 				00A4A27C2BE556CE002B902E /* Assets.xcassets in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
