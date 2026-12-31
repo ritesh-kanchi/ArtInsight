@@ -15,6 +15,8 @@ struct Mixed_Ability_ArtworkApp: App {
                 // preferredColorScheme (not just the environment value) so the window
                 // and its presentations resolve Liquid Glass in dark appearance too.
                 .preferredColorScheme(.dark)
+                // Keep Spotlight and Siri's artwork names in step with the library.
+                .task(priority: .utility) { await ArtworkIndex.refresh() }
         }
     }
 }

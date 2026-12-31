@@ -67,6 +67,11 @@ struct CameraContainerView: View {
                 isHeaderFocused = true
             }
         }
+        .onChange(of: AppRouter.shared.returnToRootCount) {
+            // An App Intent opened another screen: close the analysis screen or new artwork.
+            uiImage = nil
+            imageDescription = nil
+        }
     }
 }
 

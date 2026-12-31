@@ -71,6 +71,11 @@ struct ArtworkDetailView: View {
             ImageManager.shared.createDirIfNeeded(for: imageDescription.id)
             ImageManager.shared.save(item: imageDescription)
         })
+        .onChange(of: AppRouter.shared.returnToRootCount) {
+            // An App Intent opened another screen: close like the back button does.
+            sheetPresent = false
+            dismiss()
+        }
         .background(.black)
         .navigationBarBackButtonHidden(true)
         .overlay(content: {

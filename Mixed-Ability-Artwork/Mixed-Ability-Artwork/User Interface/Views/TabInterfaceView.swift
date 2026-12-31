@@ -11,6 +11,10 @@ struct TabInterfaceView: View {
     
     @State private var selectedTab = 1
     @State private var artworks: [ImageDescription]
+    /// An artwork opened by an App Intent (Siri, Shortcuts, or Spotlight).
+    @State private var routedArtwork: ImageDescription?
+
+    private let router = AppRouter.shared
     
     init() {
         artworks = ImageManager.shared.getAllImageDescriptions()
@@ -33,6 +37,53 @@ struct TabInterfaceView: View {
             .background(.black)
             .foregroundStyle(.white)
             .navigationBarHidden(true)
+            .navigationDestination(item: $routedArtwork) { artwork in
+                ArtworkDetailView(imageDescription: artwork, showSave: false)
+            }
+        }
+        .onChange(of: router.pendingDestination, initial: true) { oldValue, newValue in
+            // On the initial call (old == new) the interface was just created, so
+            // nothing is open on top of the tabs yet.
+            handlePendingDestination(isInitial: oldValue == newValue)
+        }
+    }
+
+    /// Carries out a navigation request from an App Intent or the Capture Artwork control.
+    private func handlePendingDestination(isInitial: Bool) {
+        guard let destination = router.takePendingDestination() else { return }
+
+        // Close any open artwork, sheet, or photo analysis before switching screens.
+        let hadOpenContent = !isInitial
+        if hadOpenContent {
+            routedArtwork = nil
+            router.returnToRoot()
+        }
+
+        switch destination {
+        case .camera:
+            selectedTab = 1
+            announceScreenChange()
+        case .library:
+            artworks = ImageManager.shared.getAllImageDescriptions()
+            selectedTab = 0
+            announceScreenChange()
+        case .artwork(let id):
+            artworks = ImageManager.shared.getAllImageDescriptions()
+            selectedTab = 0
+            guard let artwork = ImageManager.shared.getImageDescription(fileName: id) else { return }
+            Task {
+                // Let any closing navigation finish before pushing the artwork.
+                if hadOpenContent { try? await Task.sleep(for: .milliseconds(600)) }
+                routedArtwork = artwork
+            }
+        }
+    }
+
+    /// Moves VoiceOver to the top of the new screen, as when someone switches tabs themselves.
+    private func announceScreenChange() {
+        Task {
+            try? await Task.sleep(for: .milliseconds(600))
+            UIAccessibility.post(notification: .screenChanged, argument: nil)
         }
     }
 }

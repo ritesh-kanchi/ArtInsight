@@ -3,13 +3,10 @@
 	archiveVersion = 1;
 	classes = {
 	};
-	objectVersion = 56;
+	objectVersion = 70;
 	objects = {
 
 /* Begin PBXBuildFile section */
-		A1A100000000000000000001 /* ArtworkAI.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1A100000000000000000002 /* ArtworkAI.swift */; };
-		A1A100000000000000000003 /* AppleIntelligenceDescriber.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1A100000000000000000004 /* AppleIntelligenceDescriber.swift */; };
-		A1A100000000000000000005 /* OpenAIDescriber.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1A100000000000000000006 /* OpenAIDescriber.swift */; };
 		005C0B9C2BEBF4B8009704DD /* CachedImageManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = 005C0B8A2BEBF4B8009704DD /* CachedImageManager.swift */; };
 		005C0B9D2BEBF4B8009704DD /* Camera.swift in Sources */ = {isa = PBXBuildFile; fileRef = 005C0B8B2BEBF4B8009704DD /* Camera.swift */; };
 		005C0B9E2BEBF4B8009704DD /* CameraApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 005C0B8C2BEBF4B8009704DD /* CameraApp.swift */; };
@@ -59,6 +56,12 @@
 		285B776C2C56DF8B0092C02B /* LibraryView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 285B77532C56DF8B0092C02B /* LibraryView.swift */; };
 		285B776D2C56DF8B0092C02B /* SearchView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 285B77542C56DF8B0092C02B /* SearchView.swift */; };
 		285B776E2C56DF8B0092C02B /* TabInterfaceView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 285B77562C56DF8B0092C02B /* TabInterfaceView.swift */; };
+		A1A100000000000000000001 /* ArtworkAI.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1A100000000000000000002 /* ArtworkAI.swift */; };
+		A1A100000000000000000003 /* AppleIntelligenceDescriber.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1A100000000000000000004 /* AppleIntelligenceDescriber.swift */; };
+		A1A100000000000000000005 /* OpenAIDescriber.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1A100000000000000000006 /* OpenAIDescriber.swift */; };
+		A612D03D30E6426D00DF25ED /* WidgetKit.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = A612D03C30E6426D00DF25ED /* WidgetKit.framework */; };
+		A612D03F30E6426D00DF25ED /* SwiftUI.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = A612D03E30E6426D00DF25ED /* SwiftUI.framework */; };
+		A612D04A30E6426E00DF25ED /* ArtInsightControlsExtension.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = A612D03A30E6426D00DF25ED /* ArtInsightControlsExtension.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		A6469CE82C675A97003E28A8 /* ArtworkImage.swift in Sources */ = {isa = PBXBuildFile; fileRef = A6469CE72C675A97003E28A8 /* ArtworkImage.swift */; };
 		A68927DB2D3E3D20000C3717 /* LogManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = A68927DA2D3E3D20000C3717 /* LogManager.swift */; };
 		A68927DD2D3E3D91000C3717 /* LogItem.swift in Sources */ = {isa = PBXBuildFile; fileRef = A68927DC2D3E3D91000C3717 /* LogItem.swift */; };
@@ -67,6 +70,13 @@
 		A69AFC312CF570B900A35079 /* ArtworkEditView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A69AFC302CF570B900A35079 /* ArtworkEditView.swift */; };
 		A69AFC332CF57D1500A35079 /* FSImageInsightView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A69AFC322CF57D1500A35079 /* FSImageInsightView.swift */; };
 		A6B240382C6609F600FD302C /* AITestingSubviews.swift in Sources */ = {isa = PBXBuildFile; fileRef = A6B240372C6609F600FD302C /* AITestingSubviews.swift */; };
+		B2B200000000000000000040 /* AppRouter.swift in Sources */ = {isa = PBXBuildFile; fileRef = B2B200000000000000000010 /* AppRouter.swift */; };
+		B2B200000000000000000070 /* AppRouter.swift in Sources */ = {isa = PBXBuildFile; fileRef = B2B200000000000000000010 /* AppRouter.swift */; };
+		B2B200000000000000000041 /* OpenScreenIntent.swift in Sources */ = {isa = PBXBuildFile; fileRef = B2B200000000000000000011 /* OpenScreenIntent.swift */; };
+		B2B200000000000000000071 /* OpenScreenIntent.swift in Sources */ = {isa = PBXBuildFile; fileRef = B2B200000000000000000011 /* OpenScreenIntent.swift */; };
+		B2B200000000000000000042 /* ArtworkEntity.swift in Sources */ = {isa = PBXBuildFile; fileRef = B2B200000000000000000012 /* ArtworkEntity.swift */; };
+		B2B200000000000000000043 /* ArtworkIntents.swift in Sources */ = {isa = PBXBuildFile; fileRef = B2B200000000000000000013 /* ArtworkIntents.swift */; };
+		B2B200000000000000000044 /* ArtInsightShortcuts.swift in Sources */ = {isa = PBXBuildFile; fileRef = B2B200000000000000000014 /* ArtInsightShortcuts.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -84,12 +94,30 @@
 			remoteGlobalIDString = 00A4A2732BE556CD002B902E;
 			remoteInfo = "Mixed-Ability-Artwork";
 		};
+		A612D04830E6426E00DF25ED /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 00A4A26C2BE556CD002B902E /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = A612D03930E6426D00DF25ED;
+			remoteInfo = ArtInsightControlsExtension;
+		};
 /* End PBXContainerItemProxy section */
 
+/* Begin PBXCopyFilesBuildPhase section */
+		A612D04B30E6426E00DF25ED /* Embed Foundation Extensions */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "";
+			dstSubfolderSpec = 13;
+			files = (
+				A612D04A30E6426E00DF25ED /* ArtInsightControlsExtension.appex in Embed Foundation Extensions */,
+			);
+			name = "Embed Foundation Extensions";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXCopyFilesBuildPhase section */
+
 /* Begin PBXFileReference section */
-		A1A100000000000000000002 /* ArtworkAI.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ArtworkAI.swift; sourceTree = "<group>"; };
-		A1A100000000000000000004 /* AppleIntelligenceDescriber.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppleIntelligenceDescriber.swift; sourceTree = "<group>"; };
-		A1A100000000000000000006 /* OpenAIDescriber.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OpenAIDescriber.swift; sourceTree = "<group>"; };
 		005C0B8A2BEBF4B8009704DD /* CachedImageManager.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = CachedImageManager.swift; sourceTree = "<group>"; };
 		005C0B8B2BEBF4B8009704DD /* Camera.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = Camera.swift; sourceTree = "<group>"; };
 		005C0B8C2BEBF4B8009704DD /* CameraApp.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = CameraApp.swift; sourceTree = "<group>"; };
@@ -143,6 +171,12 @@
 		285B77532C56DF8B0092C02B /* LibraryView.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = LibraryView.swift; sourceTree = "<group>"; };
 		285B77542C56DF8B0092C02B /* SearchView.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = SearchView.swift; sourceTree = "<group>"; };
 		285B77562C56DF8B0092C02B /* TabInterfaceView.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = TabInterfaceView.swift; sourceTree = "<group>"; };
+		A1A100000000000000000002 /* ArtworkAI.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ArtworkAI.swift; sourceTree = "<group>"; };
+		A1A100000000000000000004 /* AppleIntelligenceDescriber.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppleIntelligenceDescriber.swift; sourceTree = "<group>"; };
+		A1A100000000000000000006 /* OpenAIDescriber.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OpenAIDescriber.swift; sourceTree = "<group>"; };
+		A612D03A30E6426D00DF25ED /* ArtInsightControlsExtension.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = ArtInsightControlsExtension.appex; sourceTree = BUILT_PRODUCTS_DIR; };
+		A612D03C30E6426D00DF25ED /* WidgetKit.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = WidgetKit.framework; path = /System/Library/Frameworks/WidgetKit.framework; sourceTree = "<absolute>"; };
+		A612D03E30E6426D00DF25ED /* SwiftUI.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = SwiftUI.framework; path = /System/Library/Frameworks/SwiftUI.framework; sourceTree = "<absolute>"; };
 		A6469CE72C675A97003E28A8 /* ArtworkImage.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ArtworkImage.swift; sourceTree = "<group>"; };
 		A68927DA2D3E3D20000C3717 /* LogManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LogManager.swift; sourceTree = "<group>"; };
 		A68927DC2D3E3D91000C3717 /* LogItem.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LogItem.swift; sourceTree = "<group>"; };
@@ -151,7 +185,26 @@
 		A69AFC302CF570B900A35079 /* ArtworkEditView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ArtworkEditView.swift; sourceTree = "<group>"; };
 		A69AFC322CF57D1500A35079 /* FSImageInsightView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FSImageInsightView.swift; sourceTree = "<group>"; };
 		A6B240372C6609F600FD302C /* AITestingSubviews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AITestingSubviews.swift; sourceTree = "<group>"; };
+		B2B200000000000000000010 /* AppRouter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppRouter.swift; sourceTree = "<group>"; };
+		B2B200000000000000000011 /* OpenScreenIntent.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OpenScreenIntent.swift; sourceTree = "<group>"; };
+		B2B200000000000000000012 /* ArtworkEntity.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ArtworkEntity.swift; sourceTree = "<group>"; };
+		B2B200000000000000000013 /* ArtworkIntents.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ArtworkIntents.swift; sourceTree = "<group>"; };
+		B2B200000000000000000014 /* ArtInsightShortcuts.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ArtInsightShortcuts.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
+
+/* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
+		A612D04E30E6426E00DF25ED /* PBXFileSystemSynchronizedBuildFileExceptionSet */ = {
+			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
+			membershipExceptions = (
+				Info.plist,
+			);
+			target = A612D03930E6426D00DF25ED /* ArtInsightControlsExtension */;
+		};
+/* End PBXFileSystemSynchronizedBuildFileExceptionSet section */
+
+/* Begin PBXFileSystemSynchronizedRootGroup section */
+		A612D04030E6426D00DF25ED /* ArtInsightControls */ = {isa = PBXFileSystemSynchronizedRootGroup; exceptions = (A612D04E30E6426E00DF25ED /* PBXFileSystemSynchronizedBuildFileExceptionSet */, ); explicitFileTypes = {}; explicitFolders = (); path = ArtInsightControls; sourceTree = "<group>"; };
+/* End PBXFileSystemSynchronizedRootGroup section */
 
 /* Begin PBXFrameworksBuildPhase section */
 		00A4A2712BE556CD002B902E /* Frameworks */ = {
@@ -175,19 +228,18 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		A612D03730E6426D00DF25ED /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				A612D03F30E6426D00DF25ED /* SwiftUI.framework in Frameworks */,
+				A612D03D30E6426D00DF25ED /* WidgetKit.framework in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
-		A1A1000000000000000000FF /* Artwork AI */ = {
-			isa = PBXGroup;
-			children = (
-				A1A100000000000000000002 /* ArtworkAI.swift */,
-				A1A100000000000000000004 /* AppleIntelligenceDescriber.swift */,
-				A1A100000000000000000006 /* OpenAIDescriber.swift */,
-			);
-			path = "Artwork AI";
-			sourceTree = "<group>";
-		};
 		005C0B882BEBF4A0009704DD /* Capturing Photos */ = {
 			isa = PBXGroup;
 			children = (
@@ -252,6 +304,8 @@
 				00A4A2762BE556CD002B902E /* Mixed-Ability-Artwork */,
 				00A4A2882BE556CF002B902E /* Mixed-Ability-ArtworkTests */,
 				00A4A2922BE556CF002B902E /* Mixed-Ability-ArtworkUITests */,
+				A612D04030E6426D00DF25ED /* ArtInsightControls */,
+				A612D03B30E6426D00DF25ED /* Frameworks */,
 				00A4A2752BE556CD002B902E /* Products */,
 			);
 			sourceTree = "<group>";
@@ -262,6 +316,7 @@
 				00A4A2742BE556CD002B902E /* Mixed-Ability-Artwork.app */,
 				00A4A2852BE556CF002B902E /* Mixed-Ability-ArtworkTests.xctest */,
 				00A4A28F2BE556CF002B902E /* Mixed-Ability-ArtworkUITests.xctest */,
+				A612D03A30E6426D00DF25ED /* ArtInsightControlsExtension.appex */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -272,6 +327,7 @@
 				00A4A27B2BE556CE002B902E /* Assets.xcassets */,
 				00A4A27D2BE556CE002B902E /* Mixed_Ability_Artwork.entitlements */,
 				00A4A2A22BE55770002B902E /* User Interface */,
+				B2B2000000000000000000FF /* App Intents */,
 				00D07D662C07BDF30035CFEC /* Data */,
 				005C0BB92BFBDBEB009704DD /* Services */,
 				2817B6E62C64B91C00616815 /* Internal */,
@@ -439,6 +495,25 @@
 			path = Views;
 			sourceTree = "<group>";
 		};
+		A1A1000000000000000000FF /* Artwork AI */ = {
+			isa = PBXGroup;
+			children = (
+				A1A100000000000000000002 /* ArtworkAI.swift */,
+				A1A100000000000000000004 /* AppleIntelligenceDescriber.swift */,
+				A1A100000000000000000006 /* OpenAIDescriber.swift */,
+			);
+			path = "Artwork AI";
+			sourceTree = "<group>";
+		};
+		A612D03B30E6426D00DF25ED /* Frameworks */ = {
+			isa = PBXGroup;
+			children = (
+				A612D03C30E6426D00DF25ED /* WidgetKit.framework */,
+				A612D03E30E6426D00DF25ED /* SwiftUI.framework */,
+			);
+			name = Frameworks;
+			sourceTree = "<group>";
+		};
 		A68927D82D3E3D10000C3717 /* Logging */ = {
 			isa = PBXGroup;
 			children = (
@@ -446,6 +521,18 @@
 				A68927DC2D3E3D91000C3717 /* LogItem.swift */,
 			);
 			path = Logging;
+			sourceTree = "<group>";
+		};
+		B2B2000000000000000000FF /* App Intents */ = {
+			isa = PBXGroup;
+			children = (
+				B2B200000000000000000010 /* AppRouter.swift */,
+				B2B200000000000000000011 /* OpenScreenIntent.swift */,
+				B2B200000000000000000012 /* ArtworkEntity.swift */,
+				B2B200000000000000000013 /* ArtworkIntents.swift */,
+				B2B200000000000000000014 /* ArtInsightShortcuts.swift */,
+			);
+			path = "App Intents";
 			sourceTree = "<group>";
 		};
 /* End PBXGroup section */
@@ -458,10 +545,12 @@
 				00A4A2702BE556CD002B902E /* Sources */,
 				00A4A2712BE556CD002B902E /* Frameworks */,
 				00A4A2722BE556CD002B902E /* Resources */,
+				A612D04B30E6426E00DF25ED /* Embed Foundation Extensions */,
 			);
 			buildRules = (
 			);
 			dependencies = (
+				A612D04930E6426E00DF25ED /* PBXTargetDependency */,
 			);
 			name = "Mixed-Ability-Artwork";
 			productName = "Mixed-Ability-Artwork";
@@ -504,6 +593,28 @@
 			productReference = 00A4A28F2BE556CF002B902E /* Mixed-Ability-ArtworkUITests.xctest */;
 			productType = "com.apple.product-type.bundle.ui-testing";
 		};
+		A612D03930E6426D00DF25ED /* ArtInsightControlsExtension */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = A612D04F30E6426E00DF25ED /* Build configuration list for PBXNativeTarget "ArtInsightControlsExtension" */;
+			buildPhases = (
+				A612D03630E6426D00DF25ED /* Sources */,
+				A612D03730E6426D00DF25ED /* Frameworks */,
+				A612D03830E6426D00DF25ED /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			fileSystemSynchronizedGroups = (
+				A612D04030E6426D00DF25ED /* ArtInsightControls */,
+			);
+			name = ArtInsightControlsExtension;
+			packageProductDependencies = (
+			);
+			productName = ArtInsightControlsExtension;
+			productReference = A612D03A30E6426D00DF25ED /* ArtInsightControlsExtension.appex */;
+			productType = "com.apple.product-type.app-extension";
+		};
 /* End PBXNativeTarget section */
 
 /* Begin PBXProject section */
@@ -511,7 +622,7 @@
 			isa = PBXProject;
 			attributes = {
 				BuildIndependentTargetsInParallel = 1;
-				LastSwiftUpdateCheck = 1530;
+				LastSwiftUpdateCheck = 2730;
 				LastUpgradeCheck = 1530;
 				TargetAttributes = {
 					00A4A2732BE556CD002B902E = {
@@ -524,6 +635,9 @@
 					00A4A28E2BE556CF002B902E = {
 						CreatedOnToolsVersion = 15.3;
 						TestTargetID = 00A4A2732BE556CD002B902E;
+					};
+					A612D03930E6426D00DF25ED = {
+						CreatedOnToolsVersion = 27.3;
 					};
 				};
 			};
@@ -543,6 +657,7 @@
 				00A4A2732BE556CD002B902E /* Mixed-Ability-Artwork */,
 				00A4A2842BE556CF002B902E /* Mixed-Ability-ArtworkTests */,
 				00A4A28E2BE556CF002B902E /* Mixed-Ability-ArtworkUITests */,
+				A612D03930E6426D00DF25ED /* ArtInsightControlsExtension */,
 			);
 		};
 /* End PBXProject section */
@@ -573,6 +688,13 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		A612D03830E6426D00DF25ED /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXResourcesBuildPhase section */
 
 /* Begin PBXSourcesBuildPhase section */
@@ -580,6 +702,11 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				B2B200000000000000000040 /* AppRouter.swift in Sources */,
+				B2B200000000000000000041 /* OpenScreenIntent.swift in Sources */,
+				B2B200000000000000000042 /* ArtworkEntity.swift in Sources */,
+				B2B200000000000000000043 /* ArtworkIntents.swift in Sources */,
+				B2B200000000000000000044 /* ArtInsightShortcuts.swift in Sources */,
 				005C0BA92BEBF4B8009704DD /* ViewfinderView.swift in Sources */,
 				285B775A2C56DF8B0092C02B /* ContentView.swift in Sources */,
 				A6B240382C6609F600FD302C /* AITestingSubviews.swift in Sources */,
@@ -653,6 +780,15 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		A612D03630E6426D00DF25ED /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				B2B200000000000000000070 /* AppRouter.swift in Sources */,
+				B2B200000000000000000071 /* OpenScreenIntent.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXSourcesBuildPhase section */
 
 /* Begin PBXTargetDependency section */
@@ -665,6 +801,11 @@
 			isa = PBXTargetDependency;
 			target = 00A4A2732BE556CD002B902E /* Mixed-Ability-Artwork */;
 			targetProxy = 00A4A2902BE556CF002B902E /* PBXContainerItemProxy */;
+		};
+		A612D04930E6426E00DF25ED /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = A612D03930E6426D00DF25ED /* ArtInsightControlsExtension */;
+			targetProxy = A612D04830E6426E00DF25ED /* PBXContainerItemProxy */;
 		};
 /* End PBXTargetDependency section */
 
@@ -969,6 +1110,74 @@
 			};
 			name = Release;
 		};
+		A612D04C30E6426E00DF25ED /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				ASSETCATALOG_COMPILER_WIDGET_BACKGROUND_COLOR_NAME = WidgetBackground;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = 43A35F7GKU;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = ArtInsightControls/Info.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = "Art Insight Controls";
+				INFOPLIST_KEY_NSHumanReadableCopyright = "";
+				IPHONEOS_DEPLOYMENT_TARGET = 27.0;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = edu.uw.chheda.ArtInsight.ArtInsightControls;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SKIP_INSTALL = YES;
+				STRING_CATALOG_GENERATE_SYMBOLS = YES;
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SUPPORTS_MACCATALYST = NO;
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 1;
+			};
+			name = Debug;
+		};
+		A612D04D30E6426E00DF25ED /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				ASSETCATALOG_COMPILER_WIDGET_BACKGROUND_COLOR_NAME = WidgetBackground;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = 43A35F7GKU;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = ArtInsightControls/Info.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = "Art Insight Controls";
+				INFOPLIST_KEY_NSHumanReadableCopyright = "";
+				IPHONEOS_DEPLOYMENT_TARGET = 27.0;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = edu.uw.chheda.ArtInsight.ArtInsightControls;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SKIP_INSTALL = YES;
+				STRING_CATALOG_GENERATE_SYMBOLS = YES;
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SUPPORTS_MACCATALYST = NO;
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 1;
+			};
+			name = Release;
+		};
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
@@ -1008,8 +1217,16 @@
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
 		};
+		A612D04F30E6426E00DF25ED /* Build configuration list for PBXNativeTarget "ArtInsightControlsExtension" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				A612D04C30E6426E00DF25ED /* Debug */,
+				A612D04D30E6426E00DF25ED /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
 /* End XCConfigurationList section */
-
 	};
 	rootObject = 00A4A26C2BE556CD002B902E /* Project object */;
 }
