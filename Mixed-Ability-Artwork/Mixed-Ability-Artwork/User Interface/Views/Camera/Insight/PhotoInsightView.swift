@@ -35,6 +35,10 @@ struct PhotoInsightView: View {
     @State private var unavailable: ArtworkAIUnavailable? = nil
     /// Set when saving the undescribed picture to Photos fails.
     @State private var photoSaveError: PhotoSaveError? = nil
+    /// Settings' Save Captures to Photos.
+    @AppStorage(PhotoAutoSave.storageKey) private var savesCapturesToPhotos = false
+    /// Set once the picture is in Photos, so a failed description doesn't offer to save it again.
+    @State private var isInPhotos = false
     
     let uiImage: UIImage
     /// Whether to offer saving the picture to Photos when it can't be described.
@@ -74,7 +78,10 @@ struct PhotoInsightView: View {
             }
             .navigationBarHiddenOffRail()
         }
-        .onAppear { sendRequest() }
+        .onAppear {
+            saveCaptureIfOn()
+            sendRequest()
+        }
         .onDisappear() { dismiss() }
         .alert(isPresented: $isAlertPresented, content: { alert })
         .environment(\.colorScheme, .dark)
@@ -185,7 +192,7 @@ struct PhotoInsightView: View {
         if let unavailable {
             let title = Text(unavailable.title)
             let message = Text(unavailable.message)
-            guard offersSaveToPhotos else {
+            guard offersSaveToPhotos, !isInPhotos else {
                 return Alert(title: title, message: message, dismissButton: dismissButton)
             }
             // Without a description there's no artwork to add to the library, so
@@ -204,6 +211,20 @@ struct PhotoInsightView: View {
         return Alert(title: title, message: message, dismissButton: dismissButton)
     }
     
+    /// Adds a camera picture to Photos when Settings says to, before it's described,
+    /// so it's kept even if describing fails. Imported pictures are already there.
+    private func saveCaptureIfOn() {
+        guard offersSaveToPhotos, savesCapturesToPhotos else { return }
+        Task { @MainActor in
+            do {
+                try await PhotoLibrarySaver.save(image: uiImage, fileURL: nil)
+                isInPhotos = true
+            } catch {
+                AccessibilityAnnouncer.announce("Couldn't save to Photos.")
+            }
+        }
+    }
+
     private func savePhotoWithoutDescription() {
         Task { @MainActor in
             do {

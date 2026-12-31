@@ -117,16 +117,46 @@ enum PhotoLibrarySaver {
             throw PhotoSaveError.accessDenied
         }
 
+        // Photos rejects some in-memory images (error 3302), such as ones drawn
+        // from an asset catalog, so hand it encoded JPEG data instead.
+        let jpegData = fileURL == nil ? image.jpegData(compressionQuality: 0.95) : nil
         do {
             try await PHPhotoLibrary.shared().performChanges {
                 if let fileURL {
                     PHAssetCreationRequest.forAsset().addResource(with: .photo, fileURL: fileURL, options: nil)
+                } else if let jpegData {
+                    PHAssetCreationRequest.forAsset().addResource(with: .photo, data: jpegData, options: nil)
                 } else {
                     PHAssetChangeRequest.creationRequestForAsset(from: image)
                 }
             }
         } catch {
             throw PhotoSaveError.saveFailed(underlying: error)
+        }
+    }
+}
+
+// MARK: - Saving captures automatically
+
+/// Settings' Save Captures to Photos: also adds each picture taken with the
+/// camera to Photos. Off by default; ArtInsight keeps its own copy either way.
+enum PhotoAutoSave {
+    /// `UserDefaults` key, for `@AppStorage`.
+    static let storageKey = "saveCapturesToPhotos"
+
+    /// Asks for add-only access, if it hasn't been decided. True when ArtInsight may add photos.
+    static func requestAccess() async -> Bool {
+        switch await PHPhotoLibrary.requestAuthorization(for: .addOnly) {
+        case .authorized, .limited: return true
+        default: return false
+        }
+    }
+
+    /// Whether add-only access was turned off or is restricted.
+    static var isAccessDenied: Bool {
+        switch PHPhotoLibrary.authorizationStatus(for: .addOnly) {
+        case .denied, .restricted: return true
+        default: return false
         }
     }
 }

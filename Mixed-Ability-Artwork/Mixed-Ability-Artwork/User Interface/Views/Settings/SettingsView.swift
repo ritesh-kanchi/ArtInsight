@@ -14,6 +14,10 @@ struct SettingsView: View {
     @Environment(\.openURL) private var openURL
 
     @AppStorage(LibraryLayout.storageKey) private var layout: LibraryLayout = .list
+    @AppStorage(PhotoAutoSave.storageKey) private var savesCapturesToPhotos = false
+    /// Set when Photos access is off, so the switch can't save anything.
+    @State private var photosAccessDenied = PhotoAutoSave.isAccessDenied
+    @Environment(\.scenePhase) private var scenePhase
 
     /// The descriptions export, written when the screen opens so Share has a file to send.
     @State private var exportURL: URL?
@@ -23,6 +27,7 @@ struct SettingsView: View {
             Form {
                 librarySection
                 descriptionsSection
+                photosSection
                 dataSection
                 permissionsSection
                 aboutSection
@@ -32,6 +37,12 @@ struct SettingsView: View {
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
                     Button(role: .close) { dismiss() }
+                }
+            }
+            .onChange(of: scenePhase) {
+                // Picks up a change made in the Settings app.
+                if scenePhase == .active {
+                    photosAccessDenied = PhotoAutoSave.isAccessDenied
                 }
             }
             .task {
@@ -77,6 +88,45 @@ struct SettingsView: View {
             Text("Descriptions")
         } footer: {
             Text(modelStatus.footer)
+        }
+    }
+
+    private var photosSection: some View {
+        Section {
+            Toggle(isOn: Binding(
+                get: { savesCapturesToPhotos && !photosAccessDenied },
+                set: setSavesCapturesToPhotos
+            )) {
+                Label("Save Captures to Photos", systemImage: "photo.badge.arrow.down")
+            }
+            if photosAccessDenied {
+                Button("Open Settings", systemImage: "gear") { openAppSettings() }
+                    .accessibilityHint("Opens ArtInsight in the Settings app, where you can choose Add Photos Only.")
+            }
+        } header: {
+            Text("Photos")
+        } footer: {
+            if photosAccessDenied {
+                Text("ArtInsight isn't allowed to add photos. In Settings, choose Photos, then Add Photos Only.")
+            } else {
+                Text("Also adds each picture you take to your Photos library. ArtInsight keeps its own copy either way, and pictures you import from Photos aren't added again.")
+            }
+        }
+    }
+
+    /// Turning the switch on asks for add-only Photos access, then and there.
+    private func setSavesCapturesToPhotos(_ isOn: Bool) {
+        guard isOn else {
+            savesCapturesToPhotos = false
+            return
+        }
+        savesCapturesToPhotos = true
+        Task {
+            let allowed = await PhotoAutoSave.requestAccess()
+            if !allowed {
+                savesCapturesToPhotos = false
+                photosAccessDenied = true
+            }
         }
     }
 
