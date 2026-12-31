@@ -6,13 +6,16 @@ import SwiftUI
 
 struct CameraApp: App {
 
+    @StateObject private var model = DataModel()
+
     init() {
         UINavigationBar.applyCustomAppearance()
     }
     
     var body: some Scene {
         WindowGroup {
-            CameraView(selectedTab: .constant(1), artworks: .constant([]))
+            CameraView(model: model, selectedTab: .constant(1), artworks: .constant([]))
+                .background { ViewfinderView(model: model) }
         }
     }
 }

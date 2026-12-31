@@ -17,71 +17,62 @@ struct TabInterfaceView: View {
     private let router = AppRouter.shared
 
     @Environment(\.usesToolbarRail) private var usesToolbarRail
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var isSettingsPresented = false
-    /// Whether the Library's navigation bar shows. It trails `selectedTab`:
-    /// changing bar visibility while the pager is still moving changes the
-    /// pager's safe area mid-scroll, and the page it's moving to never draws.
-    @State private var showsLibraryBar: Bool
+    
+    /// The camera and its live feed, shared by the camera's controls and
+    /// the feed it draws.
+    @StateObject private var cameraModel = DataModel()
 
     /// - Parameter initialTab: 0 for the Library, 1 for the camera (the default).
     init(initialTab: Int = 1) {
         _selectedTab = State(initialValue: initialTab)
-        _showsLibraryBar = State(initialValue: initialTab == 0)
     }
 
     var body: some View {
-        GeometryReader { window in
         NavigationStack {
-            TabView(selection: $selectedTab) {
-                // The Library supplies its own title and toolbar to this stack.
-                LibraryView(selectedTab: $selectedTab, artworks: $artworks)
-                    .tag(0)
-                // The camera stays dark in both appearances, like the system Camera app.
-                CameraContainerView(selectedTab: $selectedTab, artworks: $artworks)
-                    // A paging TabView lays its pages out inside the safe area
-                    // whatever they ask for, so reach past it into the status bar
-                    // and home indicator areas to run the feed edge to edge, and
-                    // hand the camera's controls those insets back.
-                    .safeAreaPadding(.top, window.safeAreaInsets.top)
-                    .safeAreaPadding(.bottom, window.safeAreaInsets.bottom)
-                    .padding(.top, -window.safeAreaInsets.top)
-                    .padding(.bottom, -window.safeAreaInsets.bottom)
-                    .ignoresSafeArea()
-                    .background(.black)
+            // No swiping between the screens: a swipe while aiming at artwork
+            // could leave the camera by accident. The camera's Library button
+            // and the Library's Capture button switch screens.
+            ZStack {
+                // The live feed, edge to edge, under iPhone Duo's rail too.
+                // It keeps running under the Library.
+                ViewfinderView(model: cameraModel)
+                // Always there, so the screens the camera opens (photo
+                // analysis, the new artwork) stay open while the Library
+                // shows; it draws its controls only while the camera shows.
+                // Dark in both appearances, like the system Camera app.
+                CameraContainerView(selectedTab: $selectedTab, artworks: $artworks, model: cameraModel)
                     .foregroundStyle(.white)
                     .environment(\.colorScheme, .dark)
-                    .tag(1)
-                    .navigationTitleOffRail("Capture")
-            }
-            .tabViewStyle(.page(indexDisplayMode: .never))
-            // Vertical only. iPhone Duo's outer display puts system controls in a
-            // trailing inset, and a paging TabView that ignores horizontal insets
-            // shifts its pages, clipping the library's leading edge.
-            .ignoresSafeArea(.all, edges: .vertical)
-            // Fills the status bar, home indicator, and Duo rail areas behind the
-            // pages: black behind the camera, the system background behind the Library.
-            .background {
-                (selectedTab == 1 ? Color.black : Color(.systemBackground))
-                    .ignoresSafeArea()
-            }
-            // Light status bar and rail text over the camera in both appearances.
-            .toolbarColorScheme(selectedTab == 1 ? .dark : nil, for: .navigationBar)
-            // The bar belongs to the Library. The camera page draws its own
-            // floating controls and stays full-bleed, except on iPhone Duo's
-            // rail, where its toolbar items live in the bar.
-            .toolbar(showsLibraryBar || usesToolbarRail ? .visible : .hidden, for: .navigationBar)
-            .onChange(of: selectedTab) { _, tab in
-                Task {
-                    // Hide at once for the camera; show once the Library page has landed.
-                    if tab == 0 { try? await Task.sleep(for: .milliseconds(450)) }
-                    guard selectedTab == tab else { return }
-                    withAnimation(.easeOut(duration: 0.2)) { showsLibraryBar = tab == 0 }
+                if selectedTab == 0 {
+                    // The Library supplies its own title and toolbar to this stack,
+                    // and covers the camera, bars and all.
+                    LibraryView(selectedTab: $selectedTab, artworks: $artworks)
+                        .background(Color(.systemBackground))
+                        .transition(reduceMotion ? .opacity : .move(edge: .leading))
                 }
             }
+            // The camera's title, set out here: the camera stays under the
+            // Library, and a title set on it would hide the Library's own.
+            .navigationTitleOffRail("Capture")
+            // Light status bar and rail text over the camera in both appearances.
+            .toolbarColorScheme(selectedTab == 1 ? .dark : nil, for: .navigationBar)
+            // The bar belongs to the Library. The camera draws its own
+            // floating controls and stays full-bleed, except on iPhone Duo's
+            // rail, where its toolbar items live in the bar.
+            .toolbar(selectedTab == 0 || usesToolbarRail ? .visible : .hidden, for: .navigationBar)
             .navigationDestination(item: $routedArtwork) { artwork in
                 ArtworkDetailView(imageDescription: artwork, showSave: false)
             }
-        }
+            .onChange(of: selectedTab) {
+                // Opening the Library moves VoiceOver to the top of the screen
+                // (its title), as opening the camera does. The Library can't
+                // post this itself: it is created as it opens.
+                if selectedTab == 0 {
+                    AccessibilityNotification.ScreenChanged(nil).post()
+                }
+            }
         }
         .environment(\.showSettings, { isSettingsPresented = true })
         .sheet(isPresented: $isSettingsPresented) {

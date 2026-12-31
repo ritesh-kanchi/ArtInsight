@@ -4,6 +4,7 @@ See the License.txt file for this sample’s licensing information.
 
 import AVFoundation
 import CoreImage
+import Synchronization
 import UIKit
 import SwiftUI
 
@@ -75,8 +76,6 @@ class Camera: NSObject {
         return backCaptureDevices.contains(captureDevice)
     }
 
-    private var addToPhotoStream: ((AVCapturePhoto) -> Void)?
-    
     private var addToPreviewStream: ((CIImage) -> Void)?
     
     var isPreviewPaused = false
@@ -87,14 +86,6 @@ class Camera: NSObject {
                 if !self.isPreviewPaused {
                     continuation.yield(ciImage)
                 }
-            }
-        }
-    }()
-    
-    lazy var photoStream: AsyncStream<AVCapturePhoto> = {
-        AsyncStream { continuation in
-            addToPhotoStream = { photo in
-                continuation.yield(photo)
             }
         }
     }()
@@ -234,16 +225,15 @@ class Camera: NSObject {
             return
         }
         
-        if isCaptureSessionConfigured {
-            if !captureSession.isRunning {
-                sessionQueue.async { [self] in
+        // Decided on the session queue, which runs one block at a time, so
+        // two quick calls configure the session once and start it once.
+        sessionQueue.async { [self] in
+            if self.isCaptureSessionConfigured {
+                if !self.captureSession.isRunning {
                     self.captureSession.startRunning()
                 }
+                return
             }
-            return
-        }
-        
-        sessionQueue.async { [self] in
             self.configureCaptureSession { success in
                 guard success else { return }
                 self.captureSession.startRunning()
@@ -277,26 +267,43 @@ class Camera: NSObject {
         return lower...max(lower, upper)
     }
     
+    /// Display zooms at which the camera changes to a longer lens (1 for
+    /// the main camera on a device with an ultra wide; 2, 3 or 5 for a
+    /// telephoto). Empty for a single-lens camera.
+    var lensSwitchOverZooms: [CGFloat] {
+        guard let device = captureDevice else { return [] }
+        let multiplier = device.displayVideoZoomFactorMultiplier
+        return device.virtualDeviceSwitchOverVideoZoomFactors.map { CGFloat(truncating: $0) * multiplier }
+    }
+    
+    /// The last zoom asked for, applied again whenever the session is
+    /// (re)configured. Only used on the session queue.
+    private var requestedDisplayZoom: CGFloat = 1
+    
     /// Sets the zoom, clamped to what the camera supports.
     func setDisplayZoom(_ displayZoom: CGFloat) {
-        guard let device = captureDevice else { return }
-        let range = displayZoomRange
-        let factor = min(max(displayZoom, range.lowerBound), range.upperBound) / device.displayVideoZoomFactorMultiplier
         sessionQueue.async {
-            do {
-                try device.lockForConfiguration()
-                device.videoZoomFactor = factor
-                device.unlockForConfiguration()
-            } catch {
-            }
+            self.requestedDisplayZoom = displayZoom
+            guard let device = self.captureDevice else { return }
+            self.applyDisplayZoom(displayZoom, to: device)
         }
     }
     
-    /// Starts at 1x (the main camera), not the virtual device's ultra wide.
+    /// Starts at the last zoom asked for (1x, the main camera, unless the
+    /// viewfinder asked for another before the session was ready), not the
+    /// virtual device's ultra wide.
     private func resetZoom(on device: AVCaptureDevice) {
+        applyDisplayZoom(requestedDisplayZoom, to: device)
+    }
+    
+    private func applyDisplayZoom(_ displayZoom: CGFloat, to device: AVCaptureDevice) {
+        let multiplier = device.displayVideoZoomFactorMultiplier
+        let lower = device.minAvailableVideoZoomFactor
+        let upper = max(lower, min(device.maxAvailableVideoZoomFactor, Self.maxDisplayZoom / multiplier))
+        let factor = min(max(displayZoom / multiplier, lower), upper)
         do {
             try device.lockForConfiguration()
-            device.videoZoomFactor = max(device.minAvailableVideoZoomFactor, 1 / device.displayVideoZoomFactorMultiplier)
+            device.videoZoomFactor = factor
             device.unlockForConfiguration()
         } catch {
         }
@@ -334,7 +341,16 @@ class Camera: NSObject {
         }
     }
     
-    func takePhoto() {
+    /// The share of each photo's width and height to keep, centred, by
+    /// capture ID. Written on the session queue, read on the photo output's.
+    private let pendingPhotoCrops = Mutex<[Int64: CGFloat]>([:])
+    
+    /// Takes a photo.
+    /// - Parameter crop: The share of the photo's width and height to keep,
+    ///   centred (1 keeps it all). The viewfinder can hold the camera wider
+    ///   than the zoom people chose, to fill a tall screen; this crops the
+    ///   photo back to what the 3:4 capture frame showed.
+    func takePhoto(crop: CGFloat = 1) {
         guard let photoOutput = self.photoOutput else { return }
         
         sessionQueue.async {
@@ -362,6 +378,10 @@ class Camera: NSObject {
                 }
             }
             
+            if crop < 1 {
+                let id = photoSettings.uniqueID
+                self.pendingPhotoCrops.withLock { $0[id] = crop }
+            }
             photoOutput.capturePhoto(with: photoSettings, delegate: self)
         }
     }
@@ -370,24 +390,38 @@ class Camera: NSObject {
 extension Camera: AVCapturePhotoCaptureDelegate {
     
     func photoOutput(_ output: AVCapturePhotoOutput, didFinishProcessingPhoto photo: AVCapturePhoto, error: Error?) {
+        let crop = pendingPhotoCrops.withLock { $0.removeValue(forKey: photo.resolvedSettings.uniqueID) } ?? 1
         
-        if let error = error {
-            return
-        }
+        guard error == nil else { return }
         
         // Mixed-Ability-Artwork
         
         guard let data = photo.fileDataRepresentation(), let image = UIImage(data: data) else {
             return
         }
+        let captured = Self.centerCropped(image, keeping: crop)
         
         DispatchQueue.main.async {
-            if let uiImage = UIImage(data: data) {
-                self.didCapturePhoto?(uiImage)
-            } else {
-                self.didCapturePhoto?(nil)
-            }
+            self.didCapturePhoto?(captured)
         }
+    }
+    
+    func photoOutput(_ output: AVCapturePhotoOutput, didFinishCaptureFor resolvedSettings: AVCaptureResolvedPhotoSettings, error: Error?) {
+        // A capture that failed before delivering a photo leaves its crop behind.
+        pendingPhotoCrops.withLock { _ = $0.removeValue(forKey: resolvedSettings.uniqueID) }
+    }
+    
+    /// Keeps the centred `share` of the image's width and height. A centred
+    /// crop is the same whichever way the pixels are stored, so the image
+    /// keeps its orientation as it is.
+    private static func centerCropped(_ image: UIImage, keeping share: CGFloat) -> UIImage {
+        guard share < 1, let cgImage = image.cgImage else { return image }
+        let width = CGFloat(cgImage.width), height = CGFloat(cgImage.height)
+        let cropWidth = (width * share).rounded(), cropHeight = (height * share).rounded()
+        let rect = CGRect(x: ((width - cropWidth) / 2).rounded(), y: ((height - cropHeight) / 2).rounded(),
+                          width: cropWidth, height: cropHeight)
+        guard let cropped = cgImage.cropping(to: rect) else { return image }
+        return UIImage(cgImage: cropped, scale: image.scale, orientation: image.imageOrientation)
     }
 }
 
