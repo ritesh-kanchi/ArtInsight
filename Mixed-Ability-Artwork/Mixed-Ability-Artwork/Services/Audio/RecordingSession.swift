@@ -64,6 +64,8 @@ final class RecordingSession {
 
     @ObservationIgnored private var recorder: AudioRecorder?
     @ObservationIgnored private var player: AudioPlayer?
+    /// Set while playback is starting, so a second tap doesn't start it twice.
+    @ObservationIgnored private var isStartingPlayback = false
     @ObservationIgnored private var subscriptions: Set<AnyCancellable> = []
     @ObservationIgnored private var captureTask: Task<Void, Never>?
     @ObservationIgnored private var playbackTask: Task<Void, Never>?
@@ -222,7 +224,13 @@ final class RecordingSession {
             guard !Task.isCancelled else { return }
         }
 
-        recorder.startRecording(fileName: artworkID)
+        await recorder.startRecording(fileName: artworkID)
+        if Task.isCancelled {
+            // Stopped while the microphone was starting: nothing was meant to be kept.
+            recorder.stopRecording()
+            try? FileManager.default.removeItem(at: fileURL)
+            return
+        }
         guard recorder.isRecording else {
             phase = .idle
             problem = .couldNotRecord
@@ -280,14 +288,19 @@ final class RecordingSession {
             if playbackTime >= duration - 0.05 {
                 playbackTime = 0
             }
-            if player.audioPlayer != nil {
-                player.seek(to: playbackTime)
-                player.resume()
-            } else {
-                player.playAudio(url: fileURL, from: playbackTime)
+            guard !isStartingPlayback else { return }
+            isStartingPlayback = true
+            Task {
+                if player.audioPlayer != nil {
+                    player.seek(to: playbackTime)
+                    await player.resume()
+                } else {
+                    await player.playAudio(url: fileURL, from: playbackTime)
+                }
+                isStartingPlayback = false
+                isPlaying = player.isPlaying
+                followPlayback()
             }
-            isPlaying = player.isPlaying
-            followPlayback()
         }
     }
 

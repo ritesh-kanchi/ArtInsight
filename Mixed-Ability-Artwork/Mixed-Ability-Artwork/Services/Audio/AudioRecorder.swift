@@ -2,6 +2,19 @@ import Foundation
 import AVFoundation
 import Speech
 
+/// Audio work that can block for seconds, such as turning on the audio system
+/// or starting the microphone or speaker, runs on this queue instead of the
+/// main thread, so the screen never freezes while it waits.
+enum AudioWork {
+    private static let queue = DispatchQueue(label: "ArtInsight.audio", qos: .userInitiated)
+
+    static func run<T>(_ work: @escaping () -> T) async -> T {
+        await withCheckedContinuation { continuation in
+            queue.async { continuation.resume(returning: work()) }
+        }
+    }
+}
+
 class AudioRecorder: NSObject, AVAudioRecorderDelegate, ObservableObject {
     @Published var recordingURL: URL?
     @Published var isRecording: Bool = false
@@ -27,33 +40,36 @@ class AudioRecorder: NSObject, AVAudioRecorderDelegate, ObservableObject {
         }
     }
 
-    func startRecording(fileName: String) {
-        let audioSession = AVAudioSession.sharedInstance()
-        do {
-            try audioSession.setCategory(.playAndRecord, mode: .default, options: [.mixWithOthers, .defaultToSpeaker])
-            try audioSession.setActive(true)
-            let settings = [
-                AVFormatIDKey: Int(kAudioFormatMPEG4AAC),
-                AVSampleRateKey: 12000,
-                AVNumberOfChannelsKey: 1,
-                AVEncoderAudioQualityKey: AVAudioQuality.high.rawValue
-            ]
-            
-            recordingURL = getFileURL(filename: fileName)
-            audioRecorder = try AVAudioRecorder(url: recordingURL!, settings: settings)
-            audioRecorder?.delegate = self
-            isRecording = audioRecorder?.record() ?? false
-        } catch {
-            isRecording = false
-        }
-        if !isRecording {
+    /// Turns on the audio system and starts the microphone on `AudioWork`'s queue,
+    /// since either can block for seconds. Returns once recording has started or failed;
+    /// check `isRecording`.
+    func startRecording(fileName: String) async {
+        let url = getFileURL(filename: fileName)
+        let settings: [String: Any] = [
+            AVFormatIDKey: Int(kAudioFormatMPEG4AAC),
+            AVSampleRateKey: 12000,
+            AVNumberOfChannelsKey: 1,
+            AVEncoderAudioQualityKey: AVAudioQuality.high.rawValue
+        ]
+        let recorder: AVAudioRecorder? = await AudioWork.run { [weak self] in
+            do {
+                let audioSession = AVAudioSession.sharedInstance()
+                try audioSession.setCategory(.playAndRecord, mode: .default, options: [.mixWithOthers, .defaultToSpeaker])
+                try audioSession.setActive(true)
+                let recorder = try AVAudioRecorder(url: url, settings: settings)
+                recorder.delegate = self
+                if recorder.record() {
+                    return recorder
+                }
+                recorder.deleteRecording()
+            } catch {}
             // Don't leave an empty file behind: it would look like a saved recording.
-            audioRecorder?.deleteRecording()
-            audioRecorder = nil
-            if let url = recordingURL {
-                try? FileManager.default.removeItem(at: url)
-            }
+            try? FileManager.default.removeItem(at: url)
+            return nil
         }
+        recordingURL = url
+        audioRecorder = recorder
+        isRecording = recorder != nil
     }
 
     func stopRecording() {

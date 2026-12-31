@@ -15,22 +15,27 @@ class AudioPlayer: NSObject, ObservableObject, AVAudioPlayerDelegate {
     /// The playback position, or 0 when nothing is loaded.
     var currentTime: TimeInterval { audioPlayer?.currentTime ?? 0 }
 
-    /// Plays `url` from the start, or from `startTime` when given.
-    func playAudio(url: URL, from startTime: TimeInterval = 0) {
-        let audioSession = AVAudioSession.sharedInstance()
-        do {
-            try audioSession.setCategory(.playback, mode: .default, options: [])
-            try audioSession.setActive(true)
-            
-            audioPlayer = try AVAudioPlayer(contentsOf: url)
-            audioPlayer?.delegate = self
-            if startTime > 0, let player = audioPlayer, startTime < player.duration {
+    /// Plays `url` from the start, or from `startTime` when given. The audio system
+    /// starts on `AudioWork`'s queue, since that can block for seconds.
+    func playAudio(url: URL, from startTime: TimeInterval = 0) async {
+        let player: AVAudioPlayer? = await AudioWork.run { [weak self] in
+            guard (try? Self.activatePlayback()) != nil,
+                  let player = try? AVAudioPlayer(contentsOf: url) else { return nil }
+            player.delegate = self
+            if startTime > 0, startTime < player.duration {
                 player.currentTime = startTime
             }
-            isPlaying = audioPlayer?.play() ?? false
-        } catch {
-            isPlaying = false
+            player.play()
+            return player
         }
+        audioPlayer = player
+        isPlaying = player?.isPlaying ?? false
+    }
+
+    private static func activatePlayback() throws {
+        let audioSession = AVAudioSession.sharedInstance()
+        try audioSession.setCategory(.playback, mode: .default, options: [])
+        try audioSession.setActive(true)
     }
 
     func pause() {
@@ -40,13 +45,14 @@ class AudioPlayer: NSObject, ObservableObject, AVAudioPlayerDelegate {
 
     /// Continues after `pause()`. Returns false when nothing is loaded.
     @discardableResult
-    func resume() -> Bool {
+    func resume() async -> Bool {
         guard let player = audioPlayer else { return false }
-        try? AVAudioSession.sharedInstance().setCategory(.playback, mode: .default, options: [])
-        try? AVAudioSession.sharedInstance().setActive(true)
-        isPlaying = player.play()
-        return true
+        isPlaying = await AudioWork.run {
+            try? Self.activatePlayback()
+            return player.play()
         }
+        return true
+    }
 
     func seek(to time: TimeInterval) {
         guard let player = audioPlayer else { return }
