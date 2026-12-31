@@ -12,19 +12,9 @@
 		5A1C0D012F00000000A10003 /* PhotoLibraryService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5A1C0D012F00000000A10004 /* PhotoLibraryService.swift */; };
 		5A1C0D012F00000000A10005 /* PhotoLibraryImport.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5A1C0D012F00000000A10006 /* PhotoLibraryImport.swift */; };
 		5A1C0D012F00000000A10007 /* ArtworkStorageMigrationTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5A1C0D012F00000000A10008 /* ArtworkStorageMigrationTests.swift */; };
-		005C0B9C2BEBF4B8009704DD /* CachedImageManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = 005C0B8A2BEBF4B8009704DD /* CachedImageManager.swift */; };
 		005C0B9D2BEBF4B8009704DD /* Camera.swift in Sources */ = {isa = PBXBuildFile; fileRef = 005C0B8B2BEBF4B8009704DD /* Camera.swift */; };
-		005C0B9E2BEBF4B8009704DD /* CameraApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 005C0B8C2BEBF4B8009704DD /* CameraApp.swift */; };
 		005C0B9F2BEBF4B8009704DD /* CameraView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 005C0B8D2BEBF4B8009704DD /* CameraView.swift */; };
 		005C0BA02BEBF4B8009704DD /* DataModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 005C0B8E2BEBF4B8009704DD /* DataModel.swift */; };
-		005C0BA12BEBF4B8009704DD /* PhotoAsset.swift in Sources */ = {isa = PBXBuildFile; fileRef = 005C0B8F2BEBF4B8009704DD /* PhotoAsset.swift */; };
-		005C0BA22BEBF4B8009704DD /* PhotoAssetCollection.swift in Sources */ = {isa = PBXBuildFile; fileRef = 005C0B902BEBF4B8009704DD /* PhotoAssetCollection.swift */; };
-		005C0BA32BEBF4B8009704DD /* PhotoCollection.swift in Sources */ = {isa = PBXBuildFile; fileRef = 005C0B912BEBF4B8009704DD /* PhotoCollection.swift */; };
-		005C0BA42BEBF4B8009704DD /* PhotoCollectionView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 005C0B922BEBF4B8009704DD /* PhotoCollectionView.swift */; };
-		005C0BA52BEBF4B8009704DD /* PhotoItemView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 005C0B932BEBF4B8009704DD /* PhotoItemView.swift */; };
-		005C0BA62BEBF4B8009704DD /* PhotoLibrary.swift in Sources */ = {isa = PBXBuildFile; fileRef = 005C0B942BEBF4B8009704DD /* PhotoLibrary.swift */; };
-		005C0BA72BEBF4B8009704DD /* PhotoView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 005C0B952BEBF4B8009704DD /* PhotoView.swift */; };
-		005C0BA82BEBF4B8009704DD /* ThumbnailView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 005C0B962BEBF4B8009704DD /* ThumbnailView.swift */; };
 		005C0BA92BEBF4B8009704DD /* ViewfinderView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 005C0B972BEBF4B8009704DD /* ViewfinderView.swift */; };
 		005C0BAA2BEBF4B8009704DD /* License.txt in Resources */ = {isa = PBXBuildFile; fileRef = 005C0B992BEBF4B8009704DD /* License.txt */; };
 		005C0BAB2BEBF4B8009704DD /* README.md in Resources */ = {isa = PBXBuildFile; fileRef = 005C0B9A2BEBF4B8009704DD /* README.md */; };
@@ -74,6 +64,7 @@
 		B2B200000000000000000042 /* ArtworkEntity.swift in Sources */ = {isa = PBXBuildFile; fileRef = B2B200000000000000000012 /* ArtworkEntity.swift */; };
 		B2B200000000000000000043 /* ArtworkIntents.swift in Sources */ = {isa = PBXBuildFile; fileRef = B2B200000000000000000013 /* ArtworkIntents.swift */; };
 		B2B200000000000000000044 /* ArtInsightShortcuts.swift in Sources */ = {isa = PBXBuildFile; fileRef = B2B200000000000000000014 /* ArtInsightShortcuts.swift */; };
+		9CF82E88B66418C97FE27C1A /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = 77BC9315C9850E647908C394 /* PrivacyInfo.xcprivacy */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -120,19 +111,9 @@
 		5A1C0D012F00000000A10004 /* PhotoLibraryService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PhotoLibraryService.swift; sourceTree = "<group>"; };
 		5A1C0D012F00000000A10006 /* PhotoLibraryImport.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PhotoLibraryImport.swift; sourceTree = "<group>"; };
 		5A1C0D012F00000000A10008 /* ArtworkStorageMigrationTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ArtworkStorageMigrationTests.swift; sourceTree = "<group>"; };
-		005C0B8A2BEBF4B8009704DD /* CachedImageManager.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = CachedImageManager.swift; sourceTree = "<group>"; };
 		005C0B8B2BEBF4B8009704DD /* Camera.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = Camera.swift; sourceTree = "<group>"; };
-		005C0B8C2BEBF4B8009704DD /* CameraApp.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = CameraApp.swift; sourceTree = "<group>"; };
 		005C0B8D2BEBF4B8009704DD /* CameraView.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = CameraView.swift; sourceTree = "<group>"; };
 		005C0B8E2BEBF4B8009704DD /* DataModel.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = DataModel.swift; sourceTree = "<group>"; };
-		005C0B8F2BEBF4B8009704DD /* PhotoAsset.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = PhotoAsset.swift; sourceTree = "<group>"; };
-		005C0B902BEBF4B8009704DD /* PhotoAssetCollection.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = PhotoAssetCollection.swift; sourceTree = "<group>"; };
-		005C0B912BEBF4B8009704DD /* PhotoCollection.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = PhotoCollection.swift; sourceTree = "<group>"; };
-		005C0B922BEBF4B8009704DD /* PhotoCollectionView.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = PhotoCollectionView.swift; sourceTree = "<group>"; };
-		005C0B932BEBF4B8009704DD /* PhotoItemView.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = PhotoItemView.swift; sourceTree = "<group>"; };
-		005C0B942BEBF4B8009704DD /* PhotoLibrary.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = PhotoLibrary.swift; sourceTree = "<group>"; };
-		005C0B952BEBF4B8009704DD /* PhotoView.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = PhotoView.swift; sourceTree = "<group>"; };
-		005C0B962BEBF4B8009704DD /* ThumbnailView.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = ThumbnailView.swift; sourceTree = "<group>"; };
 		005C0B972BEBF4B8009704DD /* ViewfinderView.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = ViewfinderView.swift; sourceTree = "<group>"; };
 		005C0B992BEBF4B8009704DD /* License.txt */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = text; path = License.txt; sourceTree = "<group>"; };
 		005C0B9A2BEBF4B8009704DD /* README.md */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = net.daringfireball.markdown; path = README.md; sourceTree = "<group>"; };
@@ -184,6 +165,7 @@
 		B2B200000000000000000012 /* ArtworkEntity.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ArtworkEntity.swift; sourceTree = "<group>"; };
 		B2B200000000000000000013 /* ArtworkIntents.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ArtworkIntents.swift; sourceTree = "<group>"; };
 		B2B200000000000000000014 /* ArtInsightShortcuts.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ArtInsightShortcuts.swift; sourceTree = "<group>"; };
+		77BC9315C9850E647908C394 /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; lastKnownFileType = text.xml; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
@@ -247,19 +229,9 @@
 		005C0B982BEBF4B8009704DD /* App */ = {
 			isa = PBXGroup;
 			children = (
-				005C0B8A2BEBF4B8009704DD /* CachedImageManager.swift */,
 				005C0B8B2BEBF4B8009704DD /* Camera.swift */,
-				005C0B8C2BEBF4B8009704DD /* CameraApp.swift */,
 				005C0B8D2BEBF4B8009704DD /* CameraView.swift */,
 				005C0B8E2BEBF4B8009704DD /* DataModel.swift */,
-				005C0B8F2BEBF4B8009704DD /* PhotoAsset.swift */,
-				005C0B902BEBF4B8009704DD /* PhotoAssetCollection.swift */,
-				005C0B912BEBF4B8009704DD /* PhotoCollection.swift */,
-				005C0B922BEBF4B8009704DD /* PhotoCollectionView.swift */,
-				005C0B932BEBF4B8009704DD /* PhotoItemView.swift */,
-				005C0B942BEBF4B8009704DD /* PhotoLibrary.swift */,
-				005C0B952BEBF4B8009704DD /* PhotoView.swift */,
-				005C0B962BEBF4B8009704DD /* ThumbnailView.swift */,
 				005C0B972BEBF4B8009704DD /* ViewfinderView.swift */,
 			);
 			path = App;
@@ -320,6 +292,7 @@
 			children = (
 				00A4A2F02BE556CE002B902E /* AppIcon.icon */,
 				00A4A27B2BE556CE002B902E /* Assets.xcassets */,
+				77BC9315C9850E647908C394 /* PrivacyInfo.xcprivacy */,
 				00A4A27D2BE556CE002B902E /* Mixed_Ability_Artwork.entitlements */,
 				00A4A2A22BE55770002B902E /* User Interface */,
 				B2B2000000000000000000FF /* App Intents */,
@@ -655,6 +628,7 @@
 				005C0BAB2BEBF4B8009704DD /* README.md in Resources */,
 				00A4A2F12BE556CE002B902E /* AppIcon.icon in Resources */,
 				00A4A27C2BE556CE002B902E /* Assets.xcassets in Resources */,
+				9CF82E88B66418C97FE27C1A /* PrivacyInfo.xcprivacy in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -700,14 +674,10 @@
 				2817B6E72C64B91C00616815 /* SettingsView.swift in Sources */,
 				A1A100000000000000000001 /* ArtworkAI.swift in Sources */,
 				A1A100000000000000000003 /* AppleIntelligenceDescriber.swift in Sources */,
-				005C0BA22BEBF4B8009704DD /* PhotoAssetCollection.swift in Sources */,
 				A69AFC312CF570B900A35079 /* ArtworkEditView.swift in Sources */,
 				005C0B9D2BEBF4B8009704DD /* Camera.swift in Sources */,
-				005C0BA12BEBF4B8009704DD /* PhotoAsset.swift in Sources */,
 				285B775E2C56DF8B0092C02B /* Extensions.swift in Sources */,
-				005C0B9C2BEBF4B8009704DD /* CachedImageManager.swift in Sources */,
 				285B775F2C56DF8B0092C02B /* Variables.swift in Sources */,
-				005C0B9E2BEBF4B8009704DD /* CameraApp.swift in Sources */,
 				282CF4462C2E38EB009EC98F /* AudioRecorder.swift in Sources */,
 				285B776A2C56DF8B0092C02B /* ArtworkList.swift in Sources */,
 				285B77632C56DF8B0092C02B /* SheetHeader.swift in Sources */,
@@ -716,20 +686,15 @@
 				285B776B2C56DF8B0092C02B /* ArtworkListItem.swift in Sources */,
 				5A1C0D012F00000000A1000A /* ArtworkGrid.swift in Sources */,
 				A696892F2C60B8C1006EFF92 /* ArtworkNavbar.swift in Sources */,
-				005C0BA62BEBF4B8009704DD /* PhotoLibrary.swift in Sources */,
 				A6469CE82C675A97003E28A8 /* ArtworkImage.swift in Sources */,
 				008157EC2BFFEA180058E13E /* ImageDescription.swift in Sources */,
 				005C0B9F2BEBF4B8009704DD /* CameraView.swift in Sources */,
 				285B775B2C56DF8B0092C02B /* Mixed_Ability_ArtworkApp.swift in Sources */,
-				005C0BA82BEBF4B8009704DD /* ThumbnailView.swift in Sources */,
 				A69AFC332CF57D1500A35079 /* FSImageInsightView.swift in Sources */,
 				285B77652C56DF8B0092C02B /* ArtworkDetailView.swift in Sources */,
-				005C0BA52BEBF4B8009704DD /* PhotoItemView.swift in Sources */,
 				285B776C2C56DF8B0092C02B /* LibraryView.swift in Sources */,
 				285B776D2C56DF8B0092C02B /* SearchView.swift in Sources */,
 				285B77642C56DF8B0092C02B /* ArtworkBottomSheet.swift in Sources */,
-				005C0BA32BEBF4B8009704DD /* PhotoCollection.swift in Sources */,
-				005C0BA42BEBF4B8009704DD /* PhotoCollectionView.swift in Sources */,
 				008157E92BFFE9840058E13E /* ImageManager.swift in Sources */,
 				5A1C0D012F00000000A10001 /* ArtworkStorage.swift in Sources */,
 				5A1C0D012F00000000A10003 /* PhotoLibraryService.swift in Sources */,
@@ -737,7 +702,6 @@
 				285B77622C56DF8B0092C02B /* RecordingView.swift in Sources */,
 				285B775D2C56DF8B0092C02B /* ButtonStyles.swift in Sources */,
 				005C0BA02BEBF4B8009704DD /* DataModel.swift in Sources */,
-				005C0BA72BEBF4B8009704DD /* PhotoView.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -923,7 +887,6 @@
 				INFOPLIST_KEY_NSCameraUsageDescription = "Allow access to your camera to take photos of artwork and generate AI descriptions";
 				INFOPLIST_KEY_NSPhotoLibraryAddUsageDescription = "Allow Art Insight to save pictures of artwork to your Photos library.";
 				INFOPLIST_KEY_NSMicrophoneUsageDescription = "Accessibility feature for blind and low-vision families to modify the AI generated description of an image to enhance discussion regarding children's artwork.";
-				INFOPLIST_KEY_NSPhotoLibraryUsageDescription = "Allow access to your photo library to save photos and AI descriptions for later use";
 				INFOPLIST_KEY_NSSpeechRecognitionUsageDescription = "Allow access for speech recognition to be used to update enhanced artwork understanding.";
 				"INFOPLIST_KEY_UIApplicationSceneManifest_Generation[sdk=iphoneos*]" = YES;
 				"INFOPLIST_KEY_UIApplicationSceneManifest_Generation[sdk=iphonesimulator*]" = YES;
@@ -970,7 +933,6 @@
 				INFOPLIST_KEY_NSCameraUsageDescription = "Allow access to your camera to take photos of artwork and generate AI descriptions";
 				INFOPLIST_KEY_NSPhotoLibraryAddUsageDescription = "Allow Art Insight to save pictures of artwork to your Photos library.";
 				INFOPLIST_KEY_NSMicrophoneUsageDescription = "Accessibility feature for blind and low-vision families to modify the AI generated description of an image to enhance discussion regarding children's artwork.";
-				INFOPLIST_KEY_NSPhotoLibraryUsageDescription = "Allow access to your photo library to save photos and AI descriptions for later use";
 				INFOPLIST_KEY_NSSpeechRecognitionUsageDescription = "Allow access for speech recognition to be used to update enhanced artwork understanding.";
 				"INFOPLIST_KEY_UIApplicationSceneManifest_Generation[sdk=iphoneos*]" = YES;
 				"INFOPLIST_KEY_UIApplicationSceneManifest_Generation[sdk=iphonesimulator*]" = YES;
