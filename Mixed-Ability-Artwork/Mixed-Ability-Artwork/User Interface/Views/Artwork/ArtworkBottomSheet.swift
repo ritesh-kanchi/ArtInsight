@@ -329,5 +329,5 @@ struct TabViewContainer: View {
 
 
 #Preview {
-    ArtworkDetailView(imageDescription: ImageDescription(id: "Image-1", uiImage: UIImage(named: "Placeholder")!, descriptiveDescription: "Description 1", creativeDescription: "creative 1", lastTab: 0, name: "demo1", dateTaken: Date()), showSave: true)
+    ArtworkDetailView(imageDescription: ImageDescription(id: "Image-1", uiImage: UIImage(named: "Placeholder")!, descriptiveDescription: "Description 1", creativeDescription: "creative 1", lastTab: 0, name: "demo1", author: "Max", dateTaken: Date()), showSave: true)
 }
