@@ -45,7 +45,8 @@ final class CaptureZoomTests: XCTestCase {
         let lenses = Camera.Lenses(wide: 0.532...5, main: 1...10)
         assertPresets(lenses, fill: duoFill, [0.532, 1, 2])
         let zoom = CaptureZoom(lenses: lenses, captureFill: duoFill)
-        XCTAssertFalse(zoom.wideFeedFillsScreen(at: 0.532), "Thin strips get the blur at the ultra wide's own zoom")
+        XCTAssertFalse(zoom.wideFeedFillsScreen(at: 0.532), "Thin strips at the ultra wide's own zoom")
+        XCTAssertFalse(zoom.blursAroundFeed(at: 0.532), "Black, not blurred: nothing is wider than the ultra wide")
         XCTAssertEqual(zoom.wideDeviceZoom(at: 0.532), 0.532, accuracy: 0.001)
         XCTAssertTrue(zoom.wideFeedFillsScreen(at: 0.6), "From about .58 the ultra wide fills the screen again")
         XCTAssertTrue(zoom.wideFeedFillsScreen(at: 1), "At 1x the ultra wide fills around the main camera")
@@ -64,6 +65,7 @@ final class CaptureZoomTests: XCTestCase {
         XCTAssertEqual(zoom.range.lowerBound, 1)
         XCTAssertEqual(zoom.wideDeviceZoom(at: 1), 1)
         XCTAssertFalse(zoom.wideFeedFillsScreen(at: 1), "No wider lens, so a blur fills the screen")
+        XCTAssertTrue(zoom.blursAroundFeed(at: 1))
         // Far enough in, the camera fills the screen again.
         XCTAssertTrue(zoom.wideFeedFillsScreen(at: 2))
     }
@@ -80,12 +82,26 @@ final class CaptureZoomTests: XCTestCase {
     // MARK: Ultra wide and main camera
 
     func testUltraWideAndMainOnATallScreen() {
-        assertPresets(ultraWideAndMain, fill: tallFill, [0.5 / tallFill, 1, 2])
+        // .5, the ultra wide's own zoom, even though it fills a tall screen only from about .8.
+        assertPresets(ultraWideAndMain, fill: tallFill, [0.5, 1, 2])
         let zoom = CaptureZoom(lenses: ultraWideAndMain, captureFill: tallFill)
+        XCTAssertEqual(zoom.range.lowerBound, 0.5)
         XCTAssertTrue(zoom.showsMainFeed(at: 1))
         XCTAssertEqual(zoom.mainDeviceZoom(at: 1), 1, "1x photos come from the main camera")
-        XCTAssertTrue(zoom.wideFeedFillsScreen(at: zoom.range.lowerBound), "The ultra wide fills the screen")
         XCTAssertTrue(zoom.wideFeedFillsScreen(at: 1))
+    }
+
+    func testUltraWideAtPointFiveOnATallScreenIsTheWholeFrameWithBlackAround() {
+        let zoom = CaptureZoom(lenses: ultraWideAndMain, captureFill: tallFill)
+        // At .5 the photo is the ultra wide's whole frame (no crop)...
+        XCTAssertEqual(zoom.wideDeviceZoom(at: 0.5), 0.5, accuracy: 0.001)
+        // ...and the screen above and below it is black, not blurred.
+        XCTAssertFalse(zoom.wideFeedFillsScreen(at: 0.5))
+        XCTAssertFalse(zoom.blursAroundFeed(at: 0.5))
+        XCTAssertFalse(zoom.blursAroundFeed(at: 0.7))
+        // From about .81 (0.5 / 0.614) the ultra wide fills the screen again.
+        XCTAssertFalse(zoom.wideFeedFillsScreen(at: 0.8))
+        XCTAssertTrue(zoom.wideFeedFillsScreen(at: 0.82))
     }
 
     func testUltraWideAndMainOnA3By4Screen() {
@@ -95,12 +111,12 @@ final class CaptureZoomTests: XCTestCase {
     // MARK: Ultra wide, main camera and telephoto
 
     func testTelephotoAddsItsOwnStop() {
-        assertPresets(ultraWideMainAndTelephoto(5), fill: tallFill, [0.5 / tallFill, 1, 2, 5])
+        assertPresets(ultraWideMainAndTelephoto(5), fill: tallFill, [0.5, 1, 2, 5])
         assertPresets(ultraWideMainAndTelephoto(5), fill: squareFill, [0.5, 1, 2, 5])
-        assertPresets(ultraWideMainAndTelephoto(3), fill: tallFill, [0.5 / tallFill, 1, 2, 3])
-        assertPresets(ultraWideMainAndTelephoto(4), fill: tallFill, [0.5 / tallFill, 1, 2, 4])
+        assertPresets(ultraWideMainAndTelephoto(3), fill: tallFill, [0.5, 1, 2, 3])
+        assertPresets(ultraWideMainAndTelephoto(4), fill: tallFill, [0.5, 1, 2, 4])
         // A telephoto below 3x stands in for the 2x crop.
-        assertPresets(ultraWideMainAndTelephoto(2.5), fill: tallFill, [0.5 / tallFill, 1, 2.5])
+        assertPresets(ultraWideMainAndTelephoto(2.5), fill: tallFill, [0.5, 1, 2.5])
     }
 
     func testTelephotoTakesThePhotoFromItsOwnZoom() {
@@ -120,17 +136,19 @@ final class CaptureZoomTests: XCTestCase {
         let zoom = CaptureZoom(lenses: lenses, captureFill: tallFill)
         XCTAssertEqual(zoom.wideDeviceZoom(at: 2), 2)
         XCTAssertFalse(zoom.wideFeedFillsScreen(at: 2))
+        XCTAssertTrue(zoom.blursAroundFeed(at: 2), "Staying on the telephoto, so a blur fills the rest")
     }
 
     func testUltraWideMainAndTelephotoAsOneCamera() {
         let lenses = Camera.Lenses(wide: 0.5...10, telephotos: [3])
-        assertPresets(lenses, fill: tallFill, [0.5 / tallFill, 1, 2, 3])
+        assertPresets(lenses, fill: tallFill, [0.5, 1, 2, 3])
         let zoom = CaptureZoom(lenses: lenses, captureFill: tallFill)
         // Below 1x the ultra wide fills the screen; from 1x the camera stays
         // on the main lens and a blur fills the rest.
         XCTAssertTrue(zoom.wideFeedFillsScreen(at: 0.9))
         XCTAssertEqual(zoom.wideDeviceZoom(at: 1), 1)
         XCTAssertFalse(zoom.wideFeedFillsScreen(at: 1))
+        XCTAssertTrue(zoom.blursAroundFeed(at: 1))
         XCTAssertEqual(zoom.wideDeviceZoom(at: 3), 3)
     }
 }

@@ -186,9 +186,9 @@ extension DataModel {
     var wideFrameScale: CGFloat { zoom / wideDeviceZoom }
     var mainFrameScale: CGFloat { zoom / mainDeviceZoom }
     
-    /// Whether the screen-filling feed reaches the screen's edges; if not,
-    /// a blurred copy of it fills the rest; see `CaptureZoom.wideFeedFillsScreen(at:)`.
-    var wideFeedFillsScreen: Bool { optics.wideFeedFillsScreen(at: zoom) }
+    /// Whether a blurred copy of the screen-filling feed fills the screen
+    /// around it; elsewhere the screen is black. See `CaptureZoom.blursAroundFeed(at:)`.
+    var blursAroundFeed: Bool { optics.blursAroundFeed(at: zoom) }
     
     /// The stand-in feed has no lens: it is the frame at the widest zoom,
     /// magnified to look like the frame at `deviceZoom`.
@@ -225,34 +225,25 @@ extension DataModel {
 /// camera taking the photo stays on that lens rather than cropping a wider
 /// one. Wherever that leaves the screen uncovered, a wider feed fills it:
 /// the ultra wide's, running alongside, or a blurred copy of the same feed
-/// when there's no wider lens to fill with.
+/// when there's no wider lens to fill with. Below 1x the ultra wide is the
+/// widest there is, so where it doesn't reach (from .5 to about .8 on a tall
+/// iPhone) the screen is black.
 struct CaptureZoom: Equatable {
     var lenses: Camera.Lenses
     /// The capture frame's share of the screen in its shorter direction: 1
     /// on a 3:4 screen, about 0.61 on a tall iPhone.
     var captureFill: CGFloat = 1
     
-    /// A capture frame this share of the screen or more leaves strips thin
-    /// enough to blur rather than give up the ultra wide's own zoom.
-    static let nearlyFullFill: CGFloat = 0.85
-    
     static func captureFill(frame: CGSize, screen: CGSize) -> CGFloat {
         min(frame.width / screen.width, frame.height / screen.height, 1)
     }
     
-    /// From the widest zoom at which the screen-filling camera still fills
-    /// the screen (about .8 on a tall iPhone with an ultra wide, .5 on a 3:4
-    /// screen), but never narrower than 1x: without an ultra wide, 1x shows
-    /// in the capture frame and a blur fills the rest of the screen.
-    ///
-    /// On a screen close to 3:4 (iPhone Duo's are a little taller), filling it
-    /// would only shave the ultra wide to about .6, so the range starts at the
-    /// ultra wide's own zoom instead, the .5 people expect, and a blur fills
-    /// the thin strips above and below the photo at that zoom.
+    /// From the widest lens's own zoom: .5 with an ultra wide, whatever the
+    /// screen's shape, so the photo at .5 is the ultra wide's whole frame.
+    /// On a tall iPhone the ultra wide fills the screen only from about .8;
+    /// below that, the screen is black above and below its feed.
     var range: ClosedRange<CGFloat> {
-        let widest = captureFill >= Self.nearlyFullFill
-            ? lenses.wide.lowerBound
-            : min(lenses.wide.lowerBound / captureFill, max(1, lenses.wide.lowerBound))
+        let widest = lenses.wide.lowerBound
         let upper = lenses.main?.upperBound ?? lenses.wide.upperBound
         return widest...max(widest, upper)
     }
@@ -313,6 +304,15 @@ struct CaptureZoom: Equatable {
     /// zoom out far enough (no ultra wide) or stays on a lens.
     func wideFeedFillsScreen(at zoom: CGFloat) -> Bool {
         wideDeviceZoom(at: zoom) <= zoom * captureFill + 0.001
+    }
+
+    /// Whether a blurred copy of the screen-filling feed fills the screen
+    /// around it: from 1x, when its camera stays on a lens on purpose (no
+    /// ultra wide, or a telephoto from its own zoom). Below 1x the ultra
+    /// wide is already as wide as the phone sees, so the screen beyond it
+    /// is black: a blur there would suggest more picture than there is.
+    func blursAroundFeed(at zoom: CGFloat) -> Bool {
+        !wideFeedFillsScreen(at: zoom) && zoom >= 1 - 0.001
     }
 }
 
