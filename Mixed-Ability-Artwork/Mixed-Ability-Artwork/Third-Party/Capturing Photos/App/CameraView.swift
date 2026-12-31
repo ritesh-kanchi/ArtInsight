@@ -76,6 +76,12 @@ struct CameraView: View {
                 .padding(.horizontal, 28)
                 .padding(.bottom, 6)
         }
+            // The full screen with or without the controls: the viewfinder
+            // layer goes with them, and without it this would shrink to the
+            // capture row, squeezing the describing stage drawn over the
+            // camera into a band and lifting the Library button (which the
+            // Library grows out of) off the bottom.
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)
             .task(id: isCameraOnHold) {
                 guard !isCameraOnHold else { return }
                 await model.camera.start()
