@@ -202,8 +202,8 @@ struct ArtworkNavbar: View {
             isOptionsMenuFocused = true
             AccessibilityAnnouncer.announce(result.announcement)
             
-            // Long enough to read and use. Show in Photos also stays in the Options menu.
-            try? await Task.sleep(for: .seconds(8))
+            // Failures stay up longer so there's time to read them.
+            try? await Task.sleep(for: result.isSuccess ? .seconds(3) : .seconds(8))
             if photoSaveResult == result {
                 withAnimation { photoSaveResult = nil }
             }
@@ -271,7 +271,7 @@ enum PhotoSaveResult: Equatable {
     var announcement: String {
         switch self {
         case .saved:
-            return "Saved to Photos."
+            return "Saved to Photos. Show in Photos is in the Options menu."
         case .failed(let error):
             return "Couldn't save to Photos. \(error.localizedDescription)"
         }
@@ -295,15 +295,10 @@ struct PhotoSaveStatusView: View {
     var body: some View {
         switch result {
         case .saved:
-            Button {
-                PhotosApp.open(with: openURL)
-            } label: {
-                statusLabel("Saved · Show in Photos", systemImage: "checkmark.circle.fill")
-                    .statusCapsule()
-            }
-            .buttonStyle(.plain)
-            .accessibilityLabel("Saved to Photos. Show in Photos")
-            .accessibilityHint(PhotosApp.hint)
+            statusLabel("Saved to Photos", systemImage: "checkmark.circle.fill")
+                .statusCapsule()
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel("Saved to Photos")
         case .failed(let error) where error.canOpenSettings:
             Button {
                 if let url = URL(string: UIApplication.openSettingsURLString) {
