@@ -74,6 +74,8 @@ class Camera: NSObject {
     /// phone lies flat. Set up on the session queue.
     private var rotationCoordinator: AVCaptureDevice.RotationCoordinator?
     private var rotationObservation: NSKeyValueObservation?
+    /// Watches how hot the two-camera session is running; see `followSystemPressure`.
+    private var pressureObservation: NSKeyValueObservation?
     /// Called on the main queue with the rotation a photo needs to come out
     /// upright (90 when the phone is upright, 0 or 180 held sideways).
     var captureRotationDidChange: ((CGFloat) -> Void)?
@@ -316,10 +318,12 @@ class Camera: NSObject {
             Self.selectMultiCamFormat(for: main, maxWidth: mainWidth),
             let wide = addFeed(from: ultraWide, to: session),
             let primary = addFeed(from: main, to: session),
-            // Above 1 the session won't run (hardware), or can't keep up
-            // and is throttled as the phone heats up (system pressure).
-            session.hardwareCost <= 1,
-            session.systemPressureCost <= 1
+            // Above 1 the session won't run. `systemPressureCost` isn't
+            // checked here: on some phones it stays above 1 whatever the
+            // resolution or frame rate, which would rule out two cameras
+            // entirely. Heat is handled as it happens instead; see
+            // `followSystemPressure`.
+            session.hardwareCost <= 1
         else { return nil }
         
         // The two cameras' fields of view line their feeds up: the ultra
@@ -342,8 +346,41 @@ class Camera: NSObject {
             Self.setRotation(Self.previewRotation, of: output.connection(with: .video))
         }
         trackRotation(of: main)
+        followSystemPressure(of: main, and: ultraWide)
         applyRequestedZooms()
         return session
+    }
+    
+    /// Lowers both cameras' frame rates while the phone reports serious or
+    /// critical system pressure (heat, power), and restores them once it
+    /// eases, so the two-camera session slows down instead of being stopped.
+    /// The ultra wide drops furthest: from 1x it only fills the screen
+    /// around the photo.
+    private func followSystemPressure(of main: AVCaptureDevice, and ultraWide: AVCaptureDevice) {
+        pressureObservation = main.observe(\.systemPressureState, options: [.initial, .new]) { [weak self] device, _ in
+            let level = device.systemPressureState.level
+            let isUnderPressure = level == .serious || level == .critical
+            self?.sessionQueue.async {
+                Self.setFrameRate(isUnderPressure ? 20 : 30, of: main)
+                Self.setFrameRate(isUnderPressure ? 10 : 30, of: ultraWide)
+            }
+        }
+    }
+    
+    private static func setFrameRate(_ framesPerSecond: Int32, of device: AVCaptureDevice) {
+        let supported = device.activeFormat.videoSupportedFrameRateRanges.contains {
+            Double(framesPerSecond) >= $0.minFrameRate && Double(framesPerSecond) <= $0.maxFrameRate
+        }
+        guard supported else { return }
+        let duration = CMTime(value: 1, timescale: framesPerSecond)
+        guard device.activeVideoMinFrameDuration != duration else { return }
+        do {
+            try device.lockForConfiguration()
+            device.activeVideoMinFrameDuration = duration
+            device.activeVideoMaxFrameDuration = duration
+            device.unlockForConfiguration()
+        } catch {
+        }
     }
     
     /// A 4:3 format both cameras can stream at once: the largest preview

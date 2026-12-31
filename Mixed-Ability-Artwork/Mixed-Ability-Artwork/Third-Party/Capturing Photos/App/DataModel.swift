@@ -232,6 +232,10 @@ struct CaptureZoom: Equatable {
     /// on a 3:4 screen, about 0.61 on a tall iPhone.
     var captureFill: CGFloat = 1
     
+    /// A capture frame this share of the screen or more leaves strips thin
+    /// enough to blur rather than give up the ultra wide's own zoom.
+    static let nearlyFullFill: CGFloat = 0.85
+    
     static func captureFill(frame: CGSize, screen: CGSize) -> CGFloat {
         min(frame.width / screen.width, frame.height / screen.height, 1)
     }
@@ -240,8 +244,15 @@ struct CaptureZoom: Equatable {
     /// the screen (about .8 on a tall iPhone with an ultra wide, .5 on a 3:4
     /// screen), but never narrower than 1x: without an ultra wide, 1x shows
     /// in the capture frame and a blur fills the rest of the screen.
+    ///
+    /// On a screen close to 3:4 (iPhone Duo's are a little taller), filling it
+    /// would only shave the ultra wide to about .6, so the range starts at the
+    /// ultra wide's own zoom instead, the .5 people expect, and a blur fills
+    /// the thin strips above and below the photo at that zoom.
     var range: ClosedRange<CGFloat> {
-        let widest = min(lenses.wide.lowerBound / captureFill, max(1, lenses.wide.lowerBound))
+        let widest = captureFill >= Self.nearlyFullFill
+            ? lenses.wide.lowerBound
+            : min(lenses.wide.lowerBound / captureFill, max(1, lenses.wide.lowerBound))
         let upper = lenses.main?.upperBound ?? lenses.wide.upperBound
         return widest...max(widest, upper)
     }
