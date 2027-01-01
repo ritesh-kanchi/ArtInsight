@@ -45,13 +45,18 @@ struct PhotoInsightView: View {
     /// it closes by calling this, and its picture grows out of the camera's
     /// capture frame, so the feed seems to freeze into the picture.
     let closeInPlace: (() -> Void)?
+    /// After a capture, the camera whose feed, frozen at the shutter, is
+    /// the picture: the stage draws none over it, so the viewfinder stays
+    /// as it was, and the feed takes the scanning light.
+    let frozenFeed: DataModel?
     let completion: Completion?
     
     init(uiImage: UIImage, offersSaveToPhotos: Bool = true, closeInPlace: (() -> Void)? = nil,
-         completion: Completion? = nil) {
+         frozenFeed: DataModel? = nil, completion: Completion? = nil) {
         self.uiImage = uiImage
         self.offersSaveToPhotos = offersSaveToPhotos
         self.closeInPlace = closeInPlace
+        self.frozenFeed = frozenFeed
         self.completion = completion
     }
     
@@ -88,17 +93,22 @@ struct PhotoInsightView: View {
         .alert(isPresented: $isAlertPresented, content: { alert })
         .environment(\.colorScheme, .dark)
         .sensoryFeedback(.impact(flexibility: .soft, intensity: 0.5), trigger: newImageDescription != nil)
+        // The frozen feed scans until the picture is described.
+        .onChange(of: newImageDescription == nil, initial: true) { _, isDescribing in
+            frozenFeed?.isScanningFeed = isDescribing
+        }
     }
     
     private var stage: some View {
         InsightStage(
-            image: Image(uiImage: uiImage),
+            image: frozenFeed == nil ? Image(uiImage: uiImage) : nil,
             status: newImageDescription != nil ? "Described" : "Describing…",
             finishedTitle: describedName,
             statusAccessibilityLabel: describedName ?? "Describing artwork",
             // On iPhone Duo's outer display, Cancel is on the rail instead.
             onCancel: usesToolbarRail ? nil : cancel,
-            growsFromCaptureFrame: isInPlace
+            growsFromCaptureFrame: isInPlace,
+            dropsInStatus: frozenFeed != nil
         )
         .toolbar {
             if usesToolbarRail && newImageDescription == nil {

@@ -70,18 +70,28 @@ class Camera: NSObject {
     private let deliversMainFeed = Mutex(false)
     
     /// Tracks how the phone is held, from its motion, so photos come out
-    /// upright. Unlike `UIDevice.orientation` it holds steady when the
-    /// phone lies flat. Set up on the session queue.
+    /// upright, and how the interface is turned, for the live feed. Unlike
+    /// `UIDevice.orientation` it holds steady when the phone lies flat.
+    /// Created on the main queue, where it reports its angles.
     private var rotationCoordinator: AVCaptureDevice.RotationCoordinator?
-    private var rotationObservation: NSKeyValueObservation?
+    private var rotationObservations: [NSKeyValueObservation] = []
+    /// The camera the coordinator follows, and the layer the feed is drawn
+    /// in (see `setPreviewLayer(_:)`). Main queue.
+    private var rotationDevice: AVCaptureDevice?
+    private weak var previewLayer: CALayer?
+    /// The rotation a photo needs to come out upright, read on the session queue.
+    private let captureRotation = Mutex<CGFloat>(Camera.previewRotation)
     /// Watches how hot the two-camera session is running; see `followSystemPressure`.
     private var pressureObservation: NSKeyValueObservation?
     /// Called on the main queue with the rotation a photo needs to come out
-    /// upright (90 when the phone is upright, 0 or 180 held sideways).
-    var captureRotationDidChange: ((CGFloat) -> Void)?
-    /// The interface is portrait only, so the live feed is always upright
-    /// for portrait.
-    private static let previewRotation: CGFloat = 90
+    /// upright (90 when the phone is upright, 0 or 180 held sideways), and
+    /// the rotation that makes the feed upright in the interface (90 while
+    /// the interface is portrait; 0 or 180 when it turns to landscape, as
+    /// on iPhone Duo's inner display).
+    var rotationDidChange: ((_ capture: CGFloat, _ preview: CGFloat) -> Void)?
+    /// The live feed's frames come out upright for a portrait interface;
+    /// `rotationDidChange` says how far to turn them for any other.
+    static let previewRotation: CGFloat = 90
     
     private var allCaptureDevices: [AVCaptureDevice] {
         // Virtual multi-camera devices first: they switch lenses as the zoom
@@ -259,12 +269,45 @@ class Camera: NSObject {
     /// Follows how the phone is held, for upright photos and for the
     /// controls' glyphs, which turn to face the way the phone is held.
     private func trackRotation(of device: AVCaptureDevice) {
-        let coordinator = AVCaptureDevice.RotationCoordinator(device: device, previewLayer: nil)
-        rotationCoordinator = coordinator
-        rotationObservation = coordinator.observe(\.videoRotationAngleForHorizonLevelCapture, options: [.initial, .new]) { [weak self] coordinator, _ in
-            let angle = coordinator.videoRotationAngleForHorizonLevelCapture
-            DispatchQueue.main.async { self?.captureRotationDidChange?(angle) }
+        DispatchQueue.main.async {
+            self.rotationDevice = device
+            self.startRotationCoordinator()
         }
+    }
+
+    /// The layer the live feed is drawn in, once it's in a window: the
+    /// coordinator measures how the interface is turned from it. Main queue.
+    func setPreviewLayer(_ layer: CALayer) {
+        guard layer !== previewLayer else { return }
+        previewLayer = layer
+        startRotationCoordinator()
+    }
+
+    /// A coordinator binds to one camera and one layer, and one made
+    /// without a layer never reports a preview angle, so this makes a new
+    /// one whenever either arrives. Main queue.
+    private func startRotationCoordinator() {
+        guard let device = rotationDevice else { return }
+        rotationObservations.forEach { $0.invalidate() }
+        let coordinator = AVCaptureDevice.RotationCoordinator(device: device, previewLayer: previewLayer)
+        rotationCoordinator = coordinator
+        let hasLayer = previewLayer != nil
+        let report = { [weak self] (coordinator: AVCaptureDevice.RotationCoordinator) in
+            guard let self else { return }
+            let capture = coordinator.videoRotationAngleForHorizonLevelCapture
+            let preview = hasLayer ? coordinator.videoRotationAngleForHorizonLevelPreview : Self.previewRotation
+            captureRotation.withLock { $0 = capture }
+            rotationDidChange?(capture, preview)
+        }
+        // Both report on the main queue.
+        rotationObservations = [
+            coordinator.observe(\.videoRotationAngleForHorizonLevelCapture, options: [.initial, .new]) { coordinator, _ in
+                report(coordinator)
+            },
+            coordinator.observe(\.videoRotationAngleForHorizonLevelPreview, options: [.new]) { coordinator, _ in
+                report(coordinator)
+            },
+        ]
     }
     
     // MARK: Two cameras
@@ -622,19 +665,36 @@ class Camera: NSObject {
         //TODO: Figure out if we need this for anything.
     }
     
-    /// The share of each photo's width and height to keep, centred, by
-    /// capture ID. Written on the session queue, read on the photo output's.
-    private let pendingPhotoCrops = Mutex<[Int64: CGFloat]>([:])
+    /// How to crop a photo to what the capture frame showed.
+    private struct PhotoCrop {
+        /// The share of the photo's width and height to keep, centred.
+        var share: CGFloat
+        /// The shape to keep, width over height as the photo is shown:
+        /// the capture frame's. Nil keeps the photo's own.
+        var aspect: CGFloat?
+    }
+    
+    /// Each photo's crop, by capture ID. Written on the session queue, read
+    /// on the photo output's.
+    private let pendingPhotoCrops = Mutex<[Int64: PhotoCrop]>([:])
     
     /// Takes a photo.
-    /// - Parameter crop: The share of the photo's width and height to keep,
-    ///   centred (1 keeps it all). The viewfinder can hold the camera wider
-    ///   than the zoom people chose, to fill a tall screen; this crops the
-    ///   photo back to what the 3:4 capture frame showed.
-    func takePhoto(from feed: Feed = .wide, crop: CGFloat = 1) {
+    /// - Parameters:
+    ///   - crop: The share of the photo's width and height to keep, centred
+    ///     (1 keeps it all). The viewfinder can hold the camera wider than
+    ///     the zoom people chose, to fill a tall screen; this crops the
+    ///     photo back to what the 3:4 capture frame showed.
+    ///   - aspect: The capture frame's shape, width over height as the
+    ///     photo is shown, when it isn't the photo's own (a 3:4 frame on
+    ///     iPhone Duo's inner display sideways, a 4:3 one upright): the
+    ///     photo is cropped to the centred part of that shape.
+    func takePhoto(from feed: Feed = .wide, crop: CGFloat = 1, aspect: CGFloat? = nil) {
         sessionQueue.async {
             let usesMainCamera = feed == .main && self.mainPhotoOutput != nil
-            guard let photoOutput = usesMainCamera ? self.mainPhotoOutput : self.photoOutput else { return }
+            guard let photoOutput = usesMainCamera ? self.mainPhotoOutput : self.photoOutput else {
+                self.deliverFailedCapture()
+                return
+            }
             let device = usesMainCamera ? self.mainDevice : self.deviceInput?.device
 
         
@@ -661,12 +721,11 @@ class Camera: NSObject {
             // Upright for the way the phone is held. The crop below is
             // centred and the same share both ways, so it still matches the
             // capture frame when the photo comes out landscape.
-            Self.setRotation(self.rotationCoordinator?.videoRotationAngleForHorizonLevelCapture ?? Self.previewRotation,
-                             of: photoOutput.connection(with: .video))
+            Self.setRotation(self.captureRotation.withLock { $0 }, of: photoOutput.connection(with: .video))
             
-            if crop < 1 {
+            if crop < 1 || aspect != nil {
                 let id = photoSettings.uniqueID
-                self.pendingPhotoCrops.withLock { $0[id] = crop }
+                self.pendingPhotoCrops.withLock { $0[id] = PhotoCrop(share: crop, aspect: aspect) }
             }
             photoOutput.capturePhoto(with: photoSettings, delegate: self)
         }
@@ -676,19 +735,24 @@ class Camera: NSObject {
 extension Camera: AVCapturePhotoCaptureDelegate {
     
     func photoOutput(_ output: AVCapturePhotoOutput, didFinishProcessingPhoto photo: AVCapturePhoto, error: Error?) {
-        let crop = pendingPhotoCrops.withLock { $0.removeValue(forKey: photo.resolvedSettings.uniqueID) } ?? 1
+        let crop = pendingPhotoCrops.withLock { $0.removeValue(forKey: photo.resolvedSettings.uniqueID) }
         
-        guard error == nil else { return }
-        
-        // Mixed-Ability-Artwork
-        
-        guard let data = photo.fileDataRepresentation(), let image = UIImage(data: data) else {
+        guard error == nil, let data = photo.fileDataRepresentation(), let image = UIImage(data: data) else {
+            deliverFailedCapture()
             return
         }
-        let captured = Self.centerCropped(image, keeping: crop)
+        let captured = Self.centerCropped(image, keeping: crop?.share ?? 1, aspect: crop?.aspect)
         
         DispatchQueue.main.async {
             self.didCapturePhoto?(captured)
+        }
+    }
+    
+    /// Reports a capture that gave no photo as `nil`, so the feed, frozen
+    /// at the shutter (see `DataModel.isFeedFrozen`), runs again.
+    private func deliverFailedCapture() {
+        DispatchQueue.main.async {
+            self.didCapturePhoto?(nil)
         }
     }
     
@@ -697,13 +761,30 @@ extension Camera: AVCapturePhotoCaptureDelegate {
         pendingPhotoCrops.withLock { _ = $0.removeValue(forKey: resolvedSettings.uniqueID) }
     }
     
-    /// Keeps the centred `share` of the image's width and height. A centred
-    /// crop is the same whichever way the pixels are stored, so the image
-    /// keeps its orientation as it is.
-    private static func centerCropped(_ image: UIImage, keeping share: CGFloat) -> UIImage {
-        guard share < 1, let cgImage = image.cgImage else { return image }
+    /// Keeps the centred `share` of the image's width and height, and with
+    /// `aspect` (width over height as the image is shown), only the centred
+    /// part of that shape. A centred crop is the same whichever way the
+    /// pixels are stored, so the image keeps its orientation as it is.
+    static func centerCropped(_ image: UIImage, keeping share: CGFloat, aspect: CGFloat? = nil) -> UIImage {
+        guard let cgImage = image.cgImage else { return image }
         let width = CGFloat(cgImage.width), height = CGFloat(cgImage.height)
-        let cropWidth = (width * share).rounded(), cropHeight = (height * share).rounded()
+        var widthShare = share, heightShare = share
+        if let aspect, aspect > 0, image.size.height > 0 {
+            // The shares of the image's width and height, as it's shown, to keep.
+            let shown = image.size.width / image.size.height
+            let keepAcross = min(1, aspect / shown), keepDown = min(1, shown / aspect)
+            // Stored sideways (as photos usually are), its shown width runs down the pixels.
+            switch image.imageOrientation {
+            case .left, .right, .leftMirrored, .rightMirrored:
+                widthShare *= keepDown
+                heightShare *= keepAcross
+            default:
+                widthShare *= keepAcross
+                heightShare *= keepDown
+            }
+        }
+        guard widthShare < 1 || heightShare < 1 else { return image }
+        let cropWidth = (width * widthShare).rounded(), cropHeight = (height * heightShare).rounded()
         let rect = CGRect(x: ((width - cropWidth) / 2).rounded(), y: ((height - cropHeight) / 2).rounded(),
                           width: cropWidth, height: cropHeight)
         guard let cropped = cgImage.cropping(to: rect) else { return image }

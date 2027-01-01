@@ -14,7 +14,9 @@ import SwiftUI
 /// Used when a new picture is described and when an artwork is regenerated,
 /// so both look and behave the same.
 struct InsightStage: View {
-    let image: Image
+    /// The picture, or `nil` when the camera's frozen feed under the stage
+    /// is the picture (after a capture), which scans itself.
+    let image: Image?
     /// The status pill's text, such as "Describing…" or "Described".
     let status: String
     /// The title to show once done, or `nil` while working.
@@ -27,12 +29,24 @@ struct InsightStage: View {
     /// Starts the picture where the camera's capture frame was, so the feed
     /// seems to freeze, then grows it to fill the screen.
     var growsFromCaptureFrame = false
+    /// After a capture, the status drops in from just above as the stage
+    /// appears: the stage's only movement, since the picture (the frozen
+    /// feed) stays put. A fade alone with Reduce Motion. Animated here
+    /// rather than as the stage's transition, which showed no animation
+    /// over the camera.
+    var dropsInStatus = false
+
+    @State private var statusHasArrived = false
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     private var isDone: Bool { finishedTitle != nil }
+    private var statusIsUp: Bool { !dropsInStatus || statusHasArrived }
 
     var body: some View {
         ZStack {
-            FSImageInsightView(isScanning: !isDone, image: image, growsFromCaptureFrame: growsFromCaptureFrame)
+            if let image {
+                FSImageInsightView(isScanning: !isDone, image: image, growsFromCaptureFrame: growsFromCaptureFrame)
+            }
             if isDone {
                 Rectangle()
                     .fill(.ultraThinMaterial)
@@ -47,6 +61,8 @@ struct InsightStage: View {
                     accessibilityLabel: statusAccessibilityLabel,
                     onCancel: onCancel
                 )
+                .opacity(statusIsUp ? 1 : 0)
+                .offset(y: statusIsUp || reduceMotion ? 0 : -18)
                 .accessibilitySortPriority(10)
                 .frame(maxWidth: .infinity)
                 .padding(.horizontal)
@@ -74,10 +90,14 @@ struct InsightStage: View {
                     .ignoresSafeArea(edges: .bottom)
             }
         }
-        // After a capture the camera's feed shows around the picture until it
-        // has grown to fill the screen, so only the capture frame seems to
-        // freeze, with no black around it. Elsewhere (regenerating) it's black.
-        .background(growsFromCaptureFrame ? Color.clear : Color.black)
+        // Over the camera the feed shows through: after a capture it's the
+        // picture itself, and around an imported picture until it has grown
+        // to fill the screen. Elsewhere (regenerating) it's black.
+        .background(growsFromCaptureFrame || image == nil ? Color.clear : Color.black)
+        .task {
+            guard dropsInStatus else { return }
+            withAnimation(.spring(duration: 0.55, bounce: 0.2)) { statusHasArrived = true }
+        }
     }
 }
 
@@ -95,28 +115,32 @@ struct FSImageInsightView: View {
 
     @State private var hasGrown = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    /// Tells iPhone Duo's displays apart, for the capture frame's place.
+    @Environment(\.horizontalSizeClass) private var horizontalSizeClass
 
     var body: some View {
         // Size to the scene's own bounds. UIScreen.main can describe the other
         // display on iPhone Duo, which left this backdrop short of the edges.
         // The same bounds `ViewfinderView` draws the capture frame in.
+        // Read inside the safe area for its insets, then drawn past it.
         GeometryReader { proxy in
-            let screen = proxy.size
+            let insets = proxy.safeAreaInsets
+            let screen = CGSize(width: proxy.size.width + insets.leading + insets.trailing,
+                                height: proxy.size.height + insets.top + insets.bottom)
             let fills = !growsFromCaptureFrame || hasGrown || reduceMotion
-            let size = fills ? screen : DataModel.captureFrameSize(in: screen)
-            ZStack {
-                image
-                    .resizable()
-                    .aspectRatio(contentMode: .fill)
-                    .frame(width: size.width, height: size.height)
-                    .clipped()
-                    .scanningLight(isScanning, period: 4)
-                    .accessibilityAddTraits(.isImage)
-                    .accessibilityValue("Image")
-            }
-            .frame(width: screen.width, height: screen.height)
+            let frame = fills ? CGRect(origin: .zero, size: screen)
+                : DataModel.captureFrame(in: screen, safeArea: insets,
+                                         layout: CameraLayout(screen: screen, horizontalSizeClass: horizontalSizeClass))
+            image
+                .resizable()
+                .aspectRatio(contentMode: .fill)
+                .frame(width: frame.width, height: frame.height)
+                .clipped()
+                .scanningLight(isScanning, period: 4)
+                .accessibilityAddTraits(.isImage)
+                .accessibilityValue("Image")
+                .position(x: frame.midX - insets.leading, y: frame.midY - insets.top)
         }
-        .ignoresSafeArea()
         .accessibilityAddTraits(.isImage)
         .task {
             guard growsFromCaptureFrame, !reduceMotion else { return }

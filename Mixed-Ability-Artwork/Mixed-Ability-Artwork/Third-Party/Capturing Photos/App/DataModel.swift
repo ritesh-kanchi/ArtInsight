@@ -27,10 +27,23 @@ final class DataModel: ObservableObject {
     @ObservationIgnored let stubFeed: Image?
     
     /// How far the controls' glyphs turn to face the way the phone is held,
-    /// like the Camera app's: the layout itself stays portrait. Accumulated,
-    /// so each turn takes the short way round.
+    /// like the Camera app's, where the interface doesn't turn with it.
+    /// Accumulated, so each turn takes the short way round.
     var controlRotation: Angle = .zero
     @ObservationIgnored private var orientationObserver: NSObjectProtocol?
+    
+    /// How far the live feed's frames turn to be upright in the interface:
+    /// none while it's portrait, a quarter turn when it turns to landscape
+    /// (iPhone Duo's inner display), when the feed is landscape on screen.
+    var feedRotation: Angle = .zero
+    
+    /// Whether the feed is landscape on screen, so the 3:4 capture frame
+    /// shows a portrait part of it (see `feedRotation`).
+    var isFeedSideways: Bool { abs(abs(feedRotation.degrees) - 90) < 1 }
+
+    /// The layout the feed was last drawn in; the photo is cropped to its
+    /// capture frame's shape. Read only when a photo is taken.
+    @ObservationIgnored private(set) var layout: CameraLayout = .portrait
     
     /// The zoom people chose, kept as chosen while the screen size or the
     /// cameras settle; see `zoom` and `setZoom(_:)`.
@@ -44,6 +57,8 @@ final class DataModel: ObservableObject {
         guard stubFeed == nil else {
             // No camera to track how the phone is held (the simulator), so
             // the device orientation stands in, ignoring the phone lying flat.
+            // The stand-in feed is already upright, whichever way the
+            // interface is turned.
             orientationObserver = NotificationCenter.default.addObserver(
                 forName: UIDevice.orientationDidChangeNotification, object: nil, queue: .main) { [weak self] _ in
                     let degrees: Double? = switch UIDevice.current.orientation {
@@ -53,13 +68,30 @@ final class DataModel: ObservableObject {
                     case .portraitUpsideDown: 180
                     default: nil
                     }
-                    if let degrees { self?.turnControls(toDegrees: degrees) }
+                    guard let degrees else { return }
+                    let scene = UIApplication.shared.connectedScenes.first as? UIWindowScene
+                    let interface: Double = switch scene?.effectiveGeometry.interfaceOrientation {
+                    case .landscapeRight: 90
+                    case .landscapeLeft: -90
+                    case .portraitUpsideDown: 180
+                    default: 0
+                    }
+                    self?.turnControls(toDegrees: degrees - interface)
                 }
             return
         }
-        // A photo needs 90 degrees of rotation when the phone is upright.
-        camera.captureRotationDidChange = { [weak self] angle in
-            self?.turnControls(toDegrees: 90 - angle)
+        // A photo needs 90 degrees of rotation when the phone is upright,
+        // and the feed 90 while the interface is portrait: the difference is
+        // how far the phone is turned from the interface.
+        camera.rotationDidChange = { [weak self] capture, preview in
+            guard let self else { return }
+            turnControls(toDegrees: preview - capture)
+            let feed = Angle.degrees(preview - Camera.previewRotation)
+            if feed != feedRotation {
+                feedRotation = feed
+                // The frame shows a different part of the feed: settle the zoom.
+                applyDeviceZoom()
+            }
         }
         camera.lensesDidChange = { [weak self] in
             guard let self else { return }
@@ -83,11 +115,34 @@ final class DataModel: ObservableObject {
         }
     }
     
+    /// Set at the shutter, until the picture is put away: the feed holds
+    /// the frame the photo was taken from, and stands in for the photo
+    /// while it's described, so nothing replaces the viewfinder.
+    var isFeedFrozen = false
+    /// The scanning light over the frozen feed's capture frame, while the
+    /// photo is described.
+    var isScanningFeed = false
+    
+    /// Runs the feed again after a capture, and stops its scanning light.
+    /// The controls come back and the frozen frame gives way to the live
+    /// feed with the same soft fade they went with.
+    func unfreezeFeed() {
+        withAnimation(Self.freezeAnimation) {
+            isFeedFrozen = false
+            isScanningFeed = false
+        }
+    }
+    
+    /// How the camera's controls fade as the feed freezes and runs again.
+    static let freezeAnimation = Animation.smooth(duration: 0.45)
+    
     func handleCameraPreviews() async {
         for await frame in camera.previewStream {
             let feed = frame.feed
             let image = frame.image.image
             Task { @MainActor in
+                // Frames already on their way when the feed froze are dropped.
+                guard !isFeedFrozen else { return }
                 switch feed {
                 case .wide: wideImage = image
                 case .main: mainImage = image
@@ -170,14 +225,73 @@ extension DataModel {
     /// within about 8% (outer) and 6% (inner); a tall iPhone's, 39%.
     private static let nearly3By4: CGFloat = 0.9
     
-    /// Tells the model the size of the screen the feed fills.
-    func setScreenSize(_ screen: CGSize) {
+    /// Where the capture frame is on the whole display (`screen`, past the
+    /// safe area, which is `safeArea` in from its edges), for `layout`:
+    ///
+    /// - `.portrait`: 3:4, centred (see `captureFrameSize(in:)`).
+    /// - `.sideBySide`: 3:4, as tall as the screen and centred too, unless
+    ///   that leaves the controls' column too little room on its right,
+    ///   when it moves left as far as it must.
+    /// - `.letterbox`: 4:3, as wide as the screen, centred, unless that
+    ///   leaves the controls too little room below, when it moves up.
+    /// - `.landscapeFill`: 4:3, covering the screen, centred.
+    static func captureFrame(in screen: CGSize, safeArea: EdgeInsets, layout: CameraLayout) -> CGRect {
+        guard screen.width > 0, screen.height > 0 else { return .zero }
+        switch layout {
+        case .portrait:
+            let size = captureFrameSize(in: screen)
+            return CGRect(origin: CGPoint(x: (screen.width - size.width) / 2, y: (screen.height - size.height) / 2),
+                          size: size)
+        case .sideBySide:
+            let width = min(screen.height * 3 / 4, screen.width - safeArea.leading - safeArea.trailing - sideBySideControlsWidth)
+            let height = width * 4 / 3
+            let centred = (screen.width - width) / 2
+            let leftmostForControls = screen.width - safeArea.trailing - sideBySideControlsWidth - width
+            return CGRect(x: max(safeArea.leading, min(centred, leftmostForControls)), y: (screen.height - height) / 2,
+                          width: width, height: height)
+        case .letterbox:
+            let width = screen.width
+            let height = width * 3 / 4
+            let centred = (screen.height - height) / 2
+            let highestForControls = screen.height - safeArea.bottom - letterboxControlsHeight - height
+            return CGRect(x: 0, y: max(safeArea.top, min(centred, highestForControls)), width: width, height: height)
+        case .landscapeFill:
+            let width = max(screen.width, screen.height * 4 / 3)
+            let height = width * 3 / 4
+            return CGRect(x: (screen.width - width) / 2, y: (screen.height - height) / 2, width: width, height: height)
+        }
+    }
+
+    /// The room the controls take beside the capture frame, side by side:
+    /// the upright zoom and the gap before it, then the shutter's column
+    /// with a margin either side.
+    static let sideBySideControlsWidth: CGFloat =
+        CameraView.zoomControlGap + CameraView.zoomControlWidth + 116
+
+    /// The room the controls take below the capture frame, letterboxed:
+    /// the zoom, the capture row, and a margin.
+    static let letterboxControlsHeight: CGFloat = 46 + 20 + 84 + 18
+
+    /// Tells the model the size of the screen the feed fills, and its layout.
+    func setScreenSize(_ screen: CGSize, layout: CameraLayout) {
+        self.layout = layout
         let frame = Self.captureFrameSize(in: screen)
         guard frame != .zero else { return }
-        let fill = CaptureZoom.captureFill(frame: frame, screen: screen)
+        // Outside portrait, the capture frame shows the feed alone (the
+        // black around it) or covers the screen: nothing around it for
+        // the camera to fill by being held wider.
+        let fill = layout == .portrait ? CaptureZoom.captureFill(frame: frame, screen: screen) : 1
         guard abs(fill - optics.captureFill) > 0.001 else { return }
         optics.captureFill = fill
         applyDeviceZoom()
+    }
+
+    /// Whether the phone is held a quarter turn from the interface (an
+    /// iPhone, its interface kept portrait, held sideways), so its photos
+    /// come out the other way round from the capture frame.
+    private var isTurnedFromInterface: Bool {
+        let degrees = abs(controlRotation.degrees.truncatingRemainder(dividingBy: 180))
+        return abs(degrees - 90) < 1
     }
     
     /// The capture frame's share of the screen; see `CaptureZoom.captureFill`.
@@ -205,13 +319,41 @@ extension DataModel {
         isStubFeed ? deviceZoom / optics.lenses.wide.lowerBound : 1
     }
     
+    /// The layer the feed is drawn in, for the camera to tell how the
+    /// interface is turned (see `feedRotation`).
+    func setPreviewLayer(_ layer: CALayer) {
+        camera.setPreviewLayer(layer)
+    }
+    
     /// Takes a photo cropped to what the capture frame shows, from the main
     /// camera from 1x where it runs alongside the ultra wide.
     func takePhoto() {
+        // One photo at a time: the feed is frozen on the last one.
+        guard !isFeedFrozen else { return }
+        // At the press, not when the photo arrives a moment later: the
+        // controls start fading now, and the stage's status follows once
+        // the photo is in, so the change is spread out rather than sudden.
+        withAnimation(Self.freezeAnimation) { isFeedFrozen = true }
+        if isStubFeed {
+            // No camera to take it (the simulator): the stand-in artwork
+            // arrives as the photo, about as late as a real one.
+            Task { @MainActor [camera] in
+                try? await Task.sleep(for: .milliseconds(400))
+                camera.didCapturePhoto?(UIImage(named: "preview-artwork"))
+            }
+            return
+        }
+        // Cropped to the capture frame's shape, as the world sees it. In
+        // portrait the photo is already 3:4 (or, the phone held sideways,
+        // 4:3 like the Camera app's), so it keeps its shape.
+        var aspect: CGFloat?
+        if layout != .portrait {
+            aspect = isTurnedFromInterface ? 1 / layout.frameAspect : layout.frameAspect
+        }
         if showsMainFeed {
-            camera.takePhoto(from: .main, crop: mainDeviceZoom / zoom)
+            camera.takePhoto(from: .main, crop: mainDeviceZoom / zoom, aspect: aspect)
         } else {
-            camera.takePhoto(from: .wide, crop: wideDeviceZoom / zoom)
+            camera.takePhoto(from: .wide, crop: wideDeviceZoom / zoom, aspect: aspect)
         }
     }
     
@@ -221,6 +363,50 @@ extension DataModel {
         guard !isStubFeed else { return }
         camera.setDisplayZooms(wide: wideDeviceZoom, main: showsMainFeed ? mainDeviceZoom : nil)
     }
+}
+
+/// How the camera lays out for the shape of the screen and its size class,
+/// which tells iPhone Duo's displays apart: the outer one is compact
+/// across either way up, the inner one regular.
+enum CameraLayout: Equatable {
+    /// A 3:4 capture frame filling a tall screen, the controls below (an
+    /// iPhone, and iPhone Duo's outer display upright).
+    case portrait
+    /// A 4:3 capture frame as wide as the screen, black above and below,
+    /// the controls below (iPhone Duo's inner display upright).
+    case letterbox
+    /// A 3:4 capture frame as tall as the screen, black either side, the
+    /// controls in a column on its right (iPhone Duo's inner display
+    /// sideways).
+    case sideBySide
+    /// A 4:3 capture frame covering the screen, the controls in a column
+    /// over its right (iPhone Duo's outer display sideways).
+    case landscapeFill
+
+    init(screen: CGSize, horizontalSizeClass: UserInterfaceSizeClass?) {
+        let isRegular = horizontalSizeClass == .regular
+        if screen.width > screen.height {
+            self = isRegular ? .sideBySide : .landscapeFill
+        } else {
+            self = isRegular ? .letterbox : .portrait
+        }
+    }
+
+    /// The capture frame's width over its height.
+    var frameAspect: CGFloat {
+        switch self {
+        case .portrait, .sideBySide: 3 / 4
+        case .letterbox, .landscapeFill: 4 / 3
+        }
+    }
+
+    /// Whether the controls stand in a column on the right, Settings and
+    /// Import among them, rather than in a row below.
+    var hasControlColumn: Bool { self == .sideBySide || self == .landscapeFill }
+
+    /// Whether the screen around the capture frame is black, so the feed
+    /// shows exactly the photo.
+    var clipsFeed: Bool { self == .sideBySide || self == .letterbox }
 }
 
 /// The zoom maths for the 3:4 capture frame on a screen of any shape, from

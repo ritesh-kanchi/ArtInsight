@@ -11,6 +11,12 @@ import UIKit
 /// under iPhone Duo's rail too, and marks out the 3:4 photo. This view's
 /// clear layer takes the pinch to zoom and is the "Camera Viewfinder" for
 /// VoiceOver.
+///
+/// On iPhone Duo the layout follows the display (see `CameraLayout`):
+/// sideways, Settings and the capture row, turned upright into a column,
+/// stand on the right, in the black beside the photo on the inner display
+/// and over the feed on the outer one; on the inner display upright, the
+/// photo is letterboxed and the controls are below it, as on an iPhone.
 struct CameraView: View {
 
     /// Owned by `TabInterfaceView`.
@@ -38,42 +44,43 @@ struct CameraView: View {
     /// (hiding them in place didn't take). The Library button's thumbnail
     /// stays, for the Library to shrink back into.
     private var showsControls: Bool
+    /// Where the photo and the controls go; see `CameraLayout`.
+    private var layout: CameraLayout
+    
+    @Environment(\.showSettings) private var showSettings
 
     init(model: DataModel, didCapturePhoto: ((UIImage?) -> ())? = nil, selectedTab: Binding<Int>, artworks: Binding<[ImageDescription]>,
-         libraryButtonFocus: AccessibilityFocusState<Bool>.Binding? = nil, showsControls: Bool = true) {
+         libraryButtonFocus: AccessibilityFocusState<Bool>.Binding? = nil, showsControls: Bool = true,
+         layout: CameraLayout = .portrait) {
         self.model = model
         self.didCapturePhoto = didCapturePhoto
         self._selectedTab = selectedTab
         self._artworks = artworks
         self.libraryButtonFocus = libraryButtonFocus
         self.showsControls = showsControls
+        self.layout = layout
     }
 
     var body: some View {
-        // The controls float at the bottom like the Camera app's, inside the
-        // safe area, so they clear the home indicator and iPhone Duo's rail.
-        ZStack(alignment: .bottom) {
-            if showsControls {
-            Rectangle()
-                .fill(.clear)
-                .contentShape(.rect)
-                .accessibilityElement()
-                .accessibilityLabel("Camera Viewfinder")
-                .accessibilityAddTraits([.isImage])
-                .gesture(
-                    MagnifyGesture()
-                        .onChanged { value in
-                            let start = pinchStartZoom ?? zoom
-                            pinchStartZoom = start
-                            setZoom(start * value.magnification)
-                        }
-                        .onEnded { _ in pinchStartZoom = nil }
-                )
-                .ignoresSafeArea()
+        Group {
+            switch layout {
+            case .sideBySide:
+                sideBySide
+            case .landscapeFill:
+                landscapeFill
+            case .portrait, .letterbox:
+                // The controls float at the bottom like the Camera app's, inside the
+                // safe area, so they clear the home indicator and iPhone Duo's rail.
+                ZStack(alignment: .bottom) {
+                    if showsControls {
+                        viewfinder
+                            .ignoresSafeArea()
+                    }
+                    controls()
+                        .padding(.horizontal, 28)
+                        .padding(.bottom, 6)
+                }
             }
-            controls()
-                .padding(.horizontal, 28)
-                .padding(.bottom, 6)
         }
             // The full screen with or without the controls: the viewfinder
             // layer goes with them, and without it this would shrink to the
@@ -90,10 +97,131 @@ struct CameraView: View {
             }
     }
     
+    /// The photo's area: takes the pinch to zoom, and is the "Camera
+    /// Viewfinder" for VoiceOver.
+    private var viewfinder: some View {
+        Rectangle()
+            .fill(.clear)
+            .contentShape(.rect)
+            .accessibilityElement()
+            .accessibilityLabel("Camera Viewfinder")
+            .accessibilityAddTraits([.isImage])
+            .gesture(
+                MagnifyGesture()
+                    .onChanged { value in
+                        let start = pinchStartZoom ?? zoom
+                        pinchStartZoom = start
+                        setZoom(start * value.magnification)
+                    }
+                    .onEnded { _ in pinchStartZoom = nil }
+            )
+    }
+    
+    /// The photo in the middle, as tall as the screen (where
+    /// `ViewfinderView` draws it); Settings and the capture row, as a
+    /// column, in the black on its right, like the Camera app's shutter
+    /// when the phone is held sideways. The zoom stands upright between the
+    /// two, off the photo so it hides nothing of the artwork, level with
+    /// the shutter.
+    private var sideBySide: some View {
+        GeometryReader { proxy in
+            let insets = proxy.safeAreaInsets
+            let screen = CGSize(width: proxy.size.width + insets.leading + insets.trailing,
+                                height: proxy.size.height + insets.top + insets.bottom)
+            let frame = DataModel.captureFrame(in: screen, safeArea: insets, layout: .sideBySide)
+            HStack(spacing: 0) {
+                Color.clear
+                    .frame(width: max(0, frame.minX - insets.leading))
+                ZStack {
+                    if showsControls {
+                        viewfinder
+                            .ignoresSafeArea(edges: .vertical)
+                    }
+                }
+                .frame(width: frame.width)
+                // Centred in the safe area's height, like the column's shutter.
+                Group {
+                    if showsControls {
+                        zoomControl(vertical: true)
+                    } else {
+                        // Keeps the Library where it shrinks back into.
+                        Color.clear.frame(width: Self.zoomControlWidth)
+                    }
+                }
+                .padding(.leading, Self.zoomControlGap)
+                controlColumn(topPadding: max(0, 20 - insets.top))
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+            }
+        }
+    }
+    
+    /// The feed covering the screen, and over its right, inside the safe
+    /// area (clear of iPhone Duo's rail), the upright zoom and the column
+    /// of controls, as side by side.
+    private var landscapeFill: some View {
+        GeometryReader { proxy in
+            ZStack(alignment: .trailing) {
+                if showsControls {
+                    viewfinder
+                        .ignoresSafeArea()
+                }
+                HStack(spacing: Self.zoomControlGap) {
+                    Group {
+                        if showsControls {
+                            zoomControl(vertical: true)
+                        } else {
+                            Color.clear.frame(width: Self.zoomControlWidth)
+                        }
+                    }
+                    controlColumn(topPadding: max(0, 20 - proxy.safeAreaInsets.top))
+                        .frame(width: 84)
+                }
+                .padding(.trailing, 8)
+            }
+        }
+    }
+    
+    /// Settings at the top, then the capture row turned upright, as the
+    /// Camera app's turns when the phone is held sideways: Import, the
+    /// shutter, then the Library, no longer than the row is across a phone.
+    /// An empty space as tall as Settings balances it at the foot, so the
+    /// shutter stays level with the zoom beside it, and Settings sits in the
+    /// column rather than over it, so the two can't overlap on a short
+    /// screen (iPhone Duo's outer display).
+    /// - Parameter topPadding: Keeps Settings off the top edge where there's
+    ///   no status bar above it.
+    private func controlColumn(topPadding: CGFloat) -> some View {
+        VStack(spacing: 0) {
+            Group {
+                if showsControls {
+                    CameraSettingsButton(action: showSettings)
+                } else {
+                    Color.clear.frame(width: 44, height: 44)
+                }
+            }
+            .padding(.top, topPadding)
+            Spacer(minLength: 12)
+            VStack(spacing: 0) {
+                importButton
+                Spacer(minLength: 20)
+                shutter
+                Spacer(minLength: 20)
+                LibraryButton(selectedTab: $selectedTab, artworks: $artworks,
+                              showsButton: showsControls, focus: libraryButtonFocus)
+            }
+            .frame(maxHeight: 346)
+            Spacer(minLength: 12)
+            Color.clear
+                .frame(width: 44, height: 44)
+                .padding(.bottom, topPadding)
+        }
+        .padding(.vertical, 8)
+    }
+    
     private func controls() -> some View {
         VStack(spacing: 20) {
             // Above the capture row, which stays put without it.
-            if showsControls { zoomControl }
+            if showsControls { zoomControl() }
             captureRow
         }
     }
@@ -103,31 +231,46 @@ struct CameraView: View {
             LibraryButton(selectedTab: $selectedTab, artworks: $artworks,
                           showsButton: showsControls, focus: libraryButtonFocus)
             Spacer()
-            if showsControls {
+            shutter
+            Spacer()
+            if usesToolbarRail {
+                // On iPhone Duo's outer display, Import is on the rail.
+                // This keeps the shutter centred.
+                Color.clear.frame(width: 64, height: 64)
+            } else {
+                importButton
+            }
+        }
+    }
+    
+    @ViewBuilder
+    private var shutter: some View {
+        if showsControls {
             ShutterButton {
-                // No white flash: the picture freezes over the feed instead
-                // (the describing stage), and the haptic marks the moment.
+                // No white flash: the feed freezes in place as the photo
+                // being described, with a soft dim (`ShutterBlink`) and the
+                // haptic marking the moment.
                 photoTaken.toggle()
                 model.takePhoto()
             }
             .sensoryFeedback(.impact(weight: .medium), trigger: photoTaken)
-            } else {
-                Color.clear.frame(width: 84, height: 84)
+        } else {
+            // Keeps the layout while the Library covers the camera.
+            Color.clear.frame(width: 84, height: 84)
+        }
+    }
+    
+    @ViewBuilder
+    private var importButton: some View {
+        if showsControls {
+            // Imported photos take the same path as captured ones.
+            PhotoLibraryImportButton(systemImage: "photo.badge.plus") { image in
+                didCapturePhoto?(image)
             }
-            Spacer()
-            if usesToolbarRail || !showsControls {
-                // On iPhone Duo's outer display, Import is on the rail.
-                // This keeps the shutter centred (and the layout while the
-                // Library covers the camera).
-                Color.clear.frame(width: 64, height: 64)
-            } else {
-                // Imported photos take the same path as captured ones.
-                PhotoLibraryImportButton(systemImage: "photo.badge.plus") { image in
-                    didCapturePhoto?(image)
-                }
-                .labelStyle(.iconOnly)
-                .buttonStyle(CaptureGlassButtonStyle())
-            }
+            .labelStyle(.iconOnly)
+            .buttonStyle(CaptureGlassButtonStyle())
+        } else {
+            Color.clear.frame(width: 64, height: 64)
         }
     }
 }
@@ -172,9 +315,17 @@ extension CameraView {
         }
     }
     
-    var zoomControl: some View {
-        HStack(spacing: 2) {
-            ForEach(zoomPresets, id: \.self) { preset in
+    /// How wide the zoom capsule is: a 40-point stop and its margin.
+    static let zoomControlWidth: CGFloat = 46
+    /// The black between the photo and the upright zoom, side by side.
+    static let zoomControlGap: CGFloat = 12
+    
+    /// The quick-zoom stops in a capsule: across, over the capture row, or
+    /// `vertical`, beside the shutter side by side, highest zoom at the top.
+    func zoomControl(vertical: Bool = false) -> some View {
+        let layout = vertical ? AnyLayout(VStackLayout(spacing: 2)) : AnyLayout(HStackLayout(spacing: 2))
+        return layout {
+            ForEach(vertical ? zoomPresets.reversed() : zoomPresets, id: \.self) { preset in
                 let isActive = preset == activePreset
                 Button {
                     withAnimation(.snappy) { setZoom(preset) }
@@ -272,6 +423,15 @@ private struct ShutterPressStyle: ButtonStyle {
         .environment(\.colorScheme, .dark)
 }
 
+#Preview("Side by side", traits: .fixedLayout(width: 951, height: 669)) {
+    // iPhone Duo's inner display, open in landscape.
+    let model = DataModel(stubFeed: Image(decorative: "preview-artwork"))
+    CameraView(model: model, selectedTab: .constant(1), artworks: .constant(samples), layout: .sideBySide)
+        .background { ViewfinderView(model: model) }
+        .environment(\.colorScheme, .dark)
+        .environment(\.horizontalSizeClass, .regular)
+}
+
 /// The latest artwork in a glass circle, like the Camera app's thumbnail,
 /// which the Library grows out of and shrinks back into.
 ///
@@ -294,8 +454,13 @@ struct LibraryButton: View {
     static let transitionID = "LibraryButton"
     @Environment(\.libraryTransition) private var libraryTransition
     
+    /// Set while a picture is described over the camera: the thumbnail
+    /// fades, but stays in place for the Library to shrink back into.
+    @Environment(\.hidesLibraryThumbnail) private var hidesThumbnail
+    
     var body: some View {
         thumbnail
+            .opacity(hidesThumbnail ? 0 : 1)
             .accessibilityHidden(true)
             .modifier(TransitionSource(id: Self.transitionID, namespace: libraryTransition))
             .overlay {
@@ -355,6 +520,8 @@ extension EnvironmentValues {
     /// How far the camera's controls turn their glyphs to face the way the
     /// phone is held (see `DataModel.controlRotation`).
     @Entry var controlRotation: Angle = .zero
+    /// Fades the Library button's thumbnail (see `LibraryButton`).
+    @Entry var hidesLibraryThumbnail = false
 }
 
 /// Marks a view as the source of a zoom transition, when there is a namespace.
